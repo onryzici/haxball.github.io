@@ -48,7 +48,8 @@
       cd: [0, 0, 0], cdMax: [1, 1, 1], rocket: 0, curve: 0, magnet: 0, giant: 0, dash: 0, stun: 0,
       ix: 0, iy: 0, stamina: 1, stDelay: 0, exhausted: false, sprinting: false, kickBuf: 0, kickRel: 0,
       ghost: 0, turbo: 0, mini: 0, inv: 0, hits: 0, hitT: 0, hitImm: 0, tackleCd: 0, lastEmo: 0, emoCd: 0, fly: 0, flyGoal: false, fullT: 0, perfect: false,
-      glove: 0, hold: 0,
+      glove: 0, hold: 0, frz: 0,
+      mod: { acc: 1, kick: 1, aim: 1, mass: 1, drain: 1, regen: 1 },
     };
     p.ability = deck[0];
     return p;
@@ -115,19 +116,25 @@
       const cnt = [0, 0];
       this.players = opts.chars.map((ch, i) => { const p = makePlayer(teams[i], ch, decks[i]); p.i = i; p.slot = cnt[p.team]++; return p; });
       this.teamSize = cnt;
-      this.shields = []; this.mines = []; this.pickups = []; this.wind = null; this.fog = 0; this.bouncy = 0; this.pickTimer = 0; this.client = !!opts.client; this.hitstop = 0;
+      // oyuncu özellikleri (kariyer): opts.mods[i] = { acc, kick, aim, mass, drain, regen }
+      if (opts.mods) this.players.forEach((p, i) => { if (opts.mods[i]) Object.assign(p.mod, opts.mods[i]); });
+      if (opts.startScore) this.score = opts.startScore.slice();
+      // boss: rakip takımın son oyuncusu kalıcı dev
+      if (opts.boss) { const bp = this.players.filter(p => p.team === 1).pop(); if (bp) bp.boss = 1; }
+      this.chain = [0, 0]; this.combo = [0, 0]; // tiki-taka: takım içi ardışık pas
+      this.shields = []; this.mines = []; this.holes = []; this.decoys = []; this.portals = []; this.oils = []; this.bigT = 0; this.pickups = []; this.wind = null; this.fog = 0; this.bouncy = 0; this.fogTeam = -1; this.bouncyTeam = -1; this.pickTimer = 0; this.client = !!opts.client; this.hitstop = 0;
       this.map = opts.map || 'klasik';
       this.bumpers = this.map === 'langirt'
-        ? [{ x: 0, y: -125, r: 20 }, { x: 0, y: 125, r: 20 }, { x: -265, y: 0, r: 16 }, { x: 265, y: 0, r: 16 }].map(b => Object.assign(b, { invMass: 0, vx: 0, vy: 0 }))
+        ? [{ x: 0, y: -125 * C.FH / 200, r: 20 }, { x: 0, y: 125 * C.FH / 200, r: 20 }, { x: -265 * C.FW / 420, y: 0, r: 16 }, { x: 265 * C.FW / 420, y: 0, r: 16 }].map(b => Object.assign(b, { invMass: 0, vx: 0, vy: 0 }))
         : [];
       this.chaosOn = !!opts.chaos; this.chaos = null; this.chaosTimer = 0; this.meteors = [];
-      this.ball = { x: 0, y: 0, vx: 0, vy: 0, r: C.BALL_R, invMass: C.BALL_INVMASS, fire: 0, fireTeam: -1, spin: 0, bomb: 0, bombTeam: -1, curveT: 0, curveTeam: -1, curveBy: -1, rocketT: 0 };
+      this.ball = { x: 0, y: 0, vx: 0, vy: 0, r: C.BALL_R, invMass: C.BALL_INVMASS, fire: 0, fireTeam: -1, spin: 0, bomb: 0, bombTeam: -1, curveT: 0, curveTeam: -1, curveBy: -1, rocketT: 0, callT: 0, callBy: -1 };
       this.score = [0, 0];
       this.tick = 0;
       this.timeLeft = this.opts.timeLimit > 0 ? this.opts.timeLimit * 60 : -1;
       this.overtime = false;
       this.phase = 'kickoff';
-      this.kickoffTeam = Math.random() < 0.5 ? 0 : 1;
+      this.kickoffTeam = opts.drill ? 0 : opts.kickoff != null ? opts.kickoff : Math.random() < 0.5 ? 0 : 1;
       this.freeze = 0;
       this.goalTimer = 0;
       this.lastTouch = -1;
@@ -151,33 +158,34 @@
 
     resetKickoff(first) {
       const b = this.ball;
-      b.x = 0; b.y = 0; b.vx = 0; b.vy = 0; b.fire = 0; b.spin = 0; b.curveT = 0; b.rocketT = 0;
-      this.shields = []; this.mines = []; this.wind = null; this.fog = 0; this.bouncy = 0; b.bomb = 0; this.meteors = [];
+      b.x = 0; b.y = 0; b.vx = 0; b.vy = 0; b.fire = 0; b.spin = 0; b.curveT = 0; b.rocketT = 0; b.callT = 0;
+      this.shields = []; this.mines = []; this.holes = []; this.decoys = []; this.portals = []; this.oils = []; this.bigT = 0; this.wind = null; this.fog = 0; this.bouncy = 0; b.bomb = 0; this.meteors = [];
       this.players.forEach((p, i) => {
         const side = p.team === 0 ? -1 : 1;
         const n = this.teamSize[p.team], k = p.slot;
         // 1: ortada; 2: üst-alt; 3: biri önde, ikisi arkada kanatlarda
-        const F = n === 1 ? [[200, 0]] : n === 2 ? [[200, -85], [200, 85]] : [[170, 0], [300, -125], [300, 125]];
+        const F = n === 1 ? [[200, 0]] : n === 2 ? [[200, -85], [200, 85]] : n === 3 ? [[170, 0], [300, -125], [300, 125]]
+          : n === 4 ? [[150, -70], [150, 70], [300, 0], [395, 0]] : [[140, -95], [140, 95], [270, -110], [270, 110], [395, 0]];
         const f = F[k] || [200 + 60 * k, 0];
-        p.x = side * f[0]; p.y = f[1]; p.vx = 0; p.vy = 0;
+        p.x = side * f[0] * C.FW / 420; p.y = f[1] * C.FH / 200; p.vx = 0; p.vy = 0;
         p.kickReady = false; p.charge = 0; p.dash = 0; p.stun = 0; p.magnet = 0; p.giant = 0; p.kickBuf = 0; p.slow = 0;
         p.kickRel = 0; p.ghost = 0; p.turbo = 0; p.mini = 0; p.inv = 0; p.hits = 0; p.hitT = 0; p.fly = 0;
-        p.glove = 0; p.hold = 0;
+        p.glove = 0; p.hold = 0; p.frz = 0;
         p.stamina = Math.max(p.stamina, 0.6); p.exhausted = false;
-        p.r = C.PLAYER_R; p.invMass = C.PLAYER_INVMASS;
+        p.r = C.PLAYER_R; p.invMass = C.PLAYER_INVMASS * p.mod.mass;
       });
+      this.chain = [0, 0]; this.combo = [0, 0];
       this.phase = 'kickoff';
       this.freeze = first ? 90 : C.KICKOFF_FREEZE;
       this.emit('kickoff', { team: this.kickoffTeam, first: !!first });
     }
 
-    useAbility(p, ax, ay, k) {
-      const used = p.deck[k];
+    useAbility(p, ax, ay, k, override) {
+      const used = override || p.deck[k];
       const A = TP.ABILITIES[used];
       const opp = this.nearestFoe(p);
       const b = this.ball;
-      p.cd[k] = p.cdMax[k] = Math.round(A.cd * 60);
-      this.stats.abil[p.team]++;
+      if (!override) { p.cd[k] = p.cdMax[k] = Math.round(A.cd * 60); this.stats.abil[p.team]++; }
       const extra = {};
       switch (used) {
         case 'buz': {
@@ -215,11 +223,15 @@
         case 'kalkan': {
           const sx = p.team === 0 ? -1 : 1;
           this.shields = this.shields.filter(s => s.team !== p.team);
-          const y = Math.max(-C.GH + 30, Math.min(C.GH - 30, b.y * 0.4));
-          this.shields.push({ team: p.team, x: sx * (C.FW - 30), y, r: 30, t: 270, invMass: 0, vx: 0, vy: 0 });
+          this.shields.push({ team: p.team, x: sx * (C.FW - 28), y: Math.max(-C.GH + 32, Math.min(C.GH - 32, b.y * 0.6)), r: 24, t: 210, invMass: 0, vx: 0, vy: 0, mv: 1 });
           break;
         }
-        case 'roket': p.rocket = 360; break;
+        case 'roket': {
+          p.rocket = 480;
+          // top ayağının dibindeyse beklemeden ateşle
+          if (Math.hypot(b.x - p.x, b.y - p.y) - p.r - b.r < C.KICK_RANGE + 22) { p.charge = 1; this.kick(p); extra.now = 1; }
+          break;
+        }
         case 'hayalet': p.ghost = 240; break;
         case 'turbo': p.turbo = 260; p.stamina = 1; p.exhausted = false; break;
         case 'kucult': opp.mini = 300; break;
@@ -227,23 +239,96 @@
         case 'bomba': b.bomb = 100; b.bombTeam = p.team; break;
         case 'mayin': {
           const mine = this.mines.filter(m => m.team === p.team);
-          if (mine.length >= 2) this.mines.splice(this.mines.indexOf(mine[0]), 1);
+          if (mine.length >= 3) this.mines.splice(this.mines.indexOf(mine[0]), 1);
           this.mines.push({ team: p.team, x: p.x, y: p.y, t: 900, arm: 45 });
           break;
         }
         case 'ruzgar': this.wind = { team: p.team, t: 210 }; break;
-        case 'lastik': this.bouncy = 420; break;
-        case 'sis': this.fog = 170; break;
+        case 'lastik': this.bouncy = 360; this.bouncyTeam = p.team; break;
+        case 'sis': this.fog = 240; this.fogTeam = p.team; break;
         case 'cagir': {
-          const side = p.team === 0 ? 1 : -1;
+          // top hızla sana gelir ve 1.5 sn boyunca seni takip eder; araya giren keser
           extra.fx = b.x; extra.fy = b.y;
-          let gx = side * (C.FW + 10) - p.x, gy = -p.y * 0.5;
-          const gl = Math.hypot(gx, gy) || 1; gx /= gl; gy /= gl;
-          const d = p.r + b.r + 3;
-          b.x = Math.max(-C.FW + b.r + 2, Math.min(C.FW - b.r - 2, p.x + gx * d));
-          b.y = Math.max(-C.FH + b.r + 2, Math.min(C.FH - b.r - 2, p.y + gy * d));
-          b.vx = p.vx; b.vy = p.vy; b.spin = 0; b.fire = 0; b.bomb = 0; b.curveT = 0; b.rocketT = 0;
-          this.lastTouch = p.team; this.lastToucher = p.i;
+          const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1;
+          const sp = Math.min(11, 3 + d * 0.03);
+          b.vx = dx / d * sp; b.vy = dy / d * sp;
+          b.spin = 0; b.curveT = 0; b.rocketT = 0; b.fire = 0;
+          b.callT = 90; b.callBy = p.i;
+          this.lastTouch = p.team;
+          break;
+        }
+        case 'karadelik': {
+          let dx = ax, dy = ay, l = Math.hypot(dx, dy);
+          if (l < 0.1) { dx = p.team === 0 ? 1 : -1; dy = 0; l = 1; }
+          const hx = Math.max(-C.FW + 30, Math.min(C.FW - 30, p.x + dx / l * 130));
+          const hy = Math.max(-C.FH + 30, Math.min(C.FH - 30, p.y + dy / l * 130));
+          this.holes = this.holes.filter(h => h.team !== p.team);
+          this.holes.push({ team: p.team, x: Math.round(hx), y: Math.round(hy), t: 180 });
+          extra.tx = hx; extra.ty = hy;
+          break;
+        }
+        case 'yerdegis': {
+          extra.fx = p.x; extra.fy = p.y; extra.tx = opp.x; extra.ty = opp.y;
+          [p.x, opp.x] = [opp.x, p.x]; [p.y, opp.y] = [opp.y, p.y];
+          [p.vx, opp.vx] = [opp.vx * 0.3, p.vx * 0.3]; [p.vy, opp.vy] = [opp.vy * 0.3, p.vy * 0.3];
+          opp.stun = Math.max(opp.stun, 25); opp.kickReady = false; opp.charge = 0; opp.hold = 0;
+          break;
+        }
+        case 'zaman': {
+          for (const o of this.foes(p)) { o.frz = 90; o.vx = 0; o.vy = 0; o.kickReady = false; o.charge = 0; o.kickRel = 0; o.hold = 0; o.dash = 0; }
+          this.hitstop = Math.max(this.hitstop, 4);
+          break;
+        }
+        case 'sahte': {
+          let v = Math.hypot(b.vx, b.vy), a0 = Math.atan2(b.vy, b.vx);
+          if (v < 0.5) a0 = p.team === 0 ? 0 : Math.PI;
+          v = Math.max(5, v);
+          this.decoys = this.decoys.filter(d => d.team !== p.team);
+          for (const da of [-0.8, 0.8, 2.6]) this.decoys.push({ team: p.team, x: b.x, y: b.y, vx: Math.cos(a0 + da) * v, vy: Math.sin(a0 + da) * v, t: 240, r: b.r });
+          break;
+        }
+        case 'devtop': this.bigT = 300; break;
+        case 'portal': {
+          const atk = p.team === 0 ? 1 : -1;
+          const ax0 = Math.max(-C.FW + 40, Math.min(C.FW - 40, p.x + atk * 70)), ay0 = Math.max(-C.FH + 30, Math.min(C.FH - 30, p.y));
+          this.portals = this.portals.filter(o => o.team !== p.team);
+          this.portals.push({ team: p.team, ax: Math.round(ax0), ay: Math.round(ay0), bx: atk * (C.FW - 115), by: Math.round(Math.max(-40, Math.min(40, p.y * 0.3))), t: 300 });
+          break;
+        }
+        case 'yag': {
+          let dx = ax, dy = ay, l = Math.hypot(dx, dy);
+          if (l < 0.1) { dx = p.team === 0 ? 1 : -1; dy = 0; l = 1; }
+          this.oils = this.oils.filter(o => o.team !== p.team);
+          this.oils.push({ team: p.team, x: Math.round(p.x + dx / l * 80), y: Math.round(p.y + dy / l * 80), r: 70, t: 420 });
+          break;
+        }
+        case 'hava': {
+          for (const o of this.foes(p)) this.meteors.push({ x: Math.round(o.x + o.vx * 28), y: Math.round(o.y + o.vy * 28), t: 70 });
+          break;
+        }
+        case 'cal': {
+          // rakibin hazır (yoksa en kısa beklemedeki) yeteneğini çal
+          let best = -1;
+          for (let j = 0; j < 3; j++) { const a = opp.deck[j]; if (!a || a === 'cal') continue; if (best < 0 || opp.cd[j] < opp.cd[best]) best = j; }
+          if (best < 0) { extra.st = null; break; }
+          const st = opp.deck[best];
+          opp.cd[best] = opp.cdMax[best] = Math.round(TP.ABILITIES[st].cd * 60);
+          extra.st = st; extra.tx = opp.x; extra.ty = opp.y;
+          this.emit('ab', Object.assign({ a: used, team: p.team, pi: p.i, x: p.x, y: p.y }, extra));
+          this.useAbility(p, ax, ay, k, st);
+          return;
+        }
+        case 'kanca': {
+          const dx = p.x - opp.x, dy = p.y - opp.y, d = Math.hypot(dx, dy) || 1;
+          extra.tx = opp.x; extra.ty = opp.y;
+          if (d <= 300 + opp.r && opp.ghost <= 0 && opp.frz <= 0) {
+            // durma mesafesi ≈ v / (1 - sönüm): rakip tam önünde dursun
+            const v = Math.max(4, (d - p.r - opp.r - 4) * (1 - C.PLAYER_DAMP)) * (opp.giant > 0 ? 0.7 : 1);
+            opp.vx = dx / d * v; opp.vy = dy / d * v;
+            opp.stun = Math.max(opp.stun, 45); opp.kickReady = false; opp.charge = 0; opp.hold = 0; opp.dash = 0;
+            this.registerHit(opp, 1);
+            extra.hit = 1;
+          } else { extra.hit = 0; extra.tx = p.x - dx / d * 300; extra.ty = p.y - dy / d * 300; }
           break;
         }
         case 'falso': p.curve = 300; break;
@@ -310,26 +395,50 @@
       if (il > 0.3) {
         const ux = p.ix / il, uy = p.iy / il;
         if (ux * nx + uy * ny > 0.05) {
-          let ax = nx + ux * C.AIM_ASSIST, ay = ny + uy * C.AIM_ASSIST;
+          const aa = C.AIM_ASSIST * p.mod.aim;
+          let ax = nx + ux * aa, ay = ny + uy * aa;
           const al = Math.hypot(ax, ay) || 1; nx = ax / al; ny = ay / al;
         }
       }
+      // destekli pas (pas iste): topu isteyen arkadaşın koşu yoluna, mesafeye göre güçle
+      const rcv = p.passTo >= 0 && this.passCall && this.passCall.pi === p.passTo ? this.players[p.passTo] : null;
+      let passS = 0;
+      if (rcv && rcv.team === p.team && rcv !== p) {
+        const lx = rcv.x + rcv.vx * 14 - b.x, ly = rcv.y + rcv.vy * 14 - b.y, ld = Math.hypot(lx, ly) || 1;
+        if ((lx / ld) * nx + (ly / ld) * ny > -0.2) { nx = lx / ld; ny = ly / ld; passS = Math.max(5.2, Math.min(12.5, ld * 0.019 + 2.2)); }
+      }
       const ch = p.charge;
       let s = C.KICK_BASE + C.KICK_CHARGE_BONUS * Math.pow(ch, 1.3);
+      if (passS) s = passS;
       let kind = ch > 0.6 ? 'power' : 'kick';
+      s *= p.mod.kick;
       if (p.giant > 0) s *= C.GIANT_KICK;
       if (p.mini > 0) s *= 0.7;
       const perfect = p.perfect && ch >= 1; p.perfect = false;
+      // tiki-taka: takım arkadaşından gelen topu vurmak zinciri uzatır; 3 pasta sonraki şut alev alır
+      let tiki = false;
+      if (this.teamSize[p.team] > 1) {
+        const prev = this.lastToucher != null && this.lastToucher >= 0 ? this.players[this.lastToucher] : null;
+        if (this.combo[p.team]) tiki = true;
+        else if (prev && prev !== p && prev.team === p.team) {
+          this.chain[p.team]++;
+          if (this.chain[p.team] >= 2) { this.combo[p.team] = 1; this.emit('tiki', { team: p.team, pi: p.i, x: p.x, y: p.y }); }
+          else this.emit('pass', { team: p.team, pi: p.i, x: p.x, y: p.y, n: this.chain[p.team] });
+        } else if (prev && prev.team !== p.team) { this.chain[p.team] = 0; this.chain[prev.team] = 0; this.combo[prev.team] = 0; }
+      }
       if (perfect) { s *= 1.2; kind = 'perfect'; }
       if (p.rocket > 0) {
-        s = 21;
+        s = 20 + 4 * ch;
         b.vx = nx * s; b.vy = ny * s;
-        b.fire = 150; b.rocketT = 45; b.fireTeam = p.team;
+        b.fire = 120; b.rocketT = 55; b.fireTeam = p.team;
+        this.hitstop = Math.max(this.hitstop, 3);
         p.rocket = 0; kind = 'rocket';
       } else {
+        if (tiki) { s = Math.max(s * 1.3, 13); kind = 'tikishot'; }
         b.vx += nx * s; b.vy += ny * s;
+        if (tiki) { b.fire = 90; b.fireTeam = p.team; this.combo[p.team] = 0; this.chain[p.team] = 0; this.hitstop = Math.max(this.hitstop, 4); }
       }
-      b.spin = 0;
+      b.spin = 0; b.callT = 0;
       if (p.curve > 0) {
         const lat = p.ix * (-ny) + p.iy * nx;
         let sign = Math.abs(lat) > 0.2 ? Math.sign(lat) : (Math.sign(p.vx * (-ny) + p.vy * nx) || 1);
@@ -339,6 +448,7 @@
         p.curve = 0; kind = kind === 'kick' ? 'curve' : kind;
       }
       p.vx -= nx * C.KICK_RECOIL; p.vy -= ny * C.KICK_RECOIL;
+      if (this.passCall && this.passCall.team === p.team && this.passCall.pi !== p.i) this.passCall = null; // pas atıldı
       this.lastToucher = p.i;
       p.kickReady = false; p.kickBuf = 0; p.kickRel = 0;
       this.lastTouch = p.team;
@@ -358,12 +468,21 @@
         if (this.freeze === 0) this.emit('whistle', {});
       }
       const frozen = this.freeze > 0;
+      if (this.phase === 'pens') {
+        const pn = this.pens;
+        inputs = inputs.map((inp, i) => {
+          if (!inp) return NONE;
+          if (i === pn.keeper) return Object.assign({}, inp, { ab: 0 });
+          if (i === pn.shooter && !pn.kicked && pn.st === 'aim') return Object.assign({}, inp, { ab: 0, sp: false });
+          return NONE;
+        });
+      }
 
       // Girdi + yetenekler
       for (let i = 0; i < P.length; i++) {
         const p = P[i];
         const raw = inputs[i] || NONE;
-        const inp = (frozen || p.stun > 0 || p.fly > 0 || this.phase === 'over') ? NONE : raw;
+        const inp = (frozen || p.stun > 0 || p.fly > 0 || p.frz > 0 || this.phase === 'over') ? NONE : raw;
         let ax = inp.x || 0, ay = inp.y || 0;
         if (p.inv > 0) { ax = -ax; ay = -ay; }
         // emoji (donukken de atılabilir)
@@ -371,6 +490,10 @@
         const emo = raw.emo || 0;
         if (emo && emo !== p.lastEmo && p.emoCd <= 0 && this.phase !== 'goal') { this.emit('emote', { team: p.team, pi: p.i, e: emo }); p.emoCd = 40; }
         p.lastEmo = emo;
+        // pas iste: takım arkadaşı bot topu sana atar
+        if (raw.call && !p.callHeld && this.phase === 'play' && this.teamSize[p.team] > 1) { this.passCall = { pi: p.i, team: p.team, t: this.tick }; this.emit('callpass', { pi: p.i, team: p.team, x: p.x, y: p.y }); }
+        p.callHeld = !!raw.call;
+        p.passTo = raw.passTo != null ? raw.passTo : -1;
         const l = Math.hypot(ax, ay);
         if (l > 1) { ax /= l; ay /= l; }
         p.ix = ax; p.iy = ay;
@@ -388,8 +511,12 @@
           p.fullT = p.charge >= 1 ? p.fullT + 1 : 0;
         } else if (!p.kickReady) p.fullT = 0;
         let acc = p.kickHeld && p.kickReady ? C.PLAYER_KICK_ACC : C.PLAYER_ACC;
-        if (p.giant > 0) acc *= 0.92;
+        acc *= p.mod.acc;
+        if (p.giant > 0 && !p.boss) acc *= 0.92;
         if (p.slow > 0) acc *= 0.4;
+        p.oiled = false;
+        for (const o of this.oils) if (o.team !== p.team && Math.hypot(p.x - o.x, p.y - o.y) < o.r) p.oiled = true;
+        if (p.oiled) acc *= 0.15;
         if (p.turbo > 0) acc *= 1.4;
         const chaosTurbo = this.chaos && this.chaos.k === 'turbo';
         if (chaosTurbo) acc *= 1.3;
@@ -399,11 +526,11 @@
         p.sprinting = !!inp.sp && moving && !p.exhausted && p.stamina > 0 && p.slow <= 0;
         if (p.sprinting) {
           acc *= C.SPRINT_MULT;
-          if (p.turbo <= 0 && !chaosTurbo) p.stamina = Math.max(0, p.stamina - C.STAMINA_DRAIN);
+          if (p.turbo <= 0 && !chaosTurbo) p.stamina = Math.max(0, p.stamina - C.STAMINA_DRAIN * p.mod.drain);
           p.stDelay = C.STAMINA_DELAY;
           if (p.stamina <= 0) { p.exhausted = true; this.emit('tired', { team: p.team, pi: p.i, x: p.x, y: p.y }); }
         } else if (p.stDelay > 0) p.stDelay--;
-        else p.stamina = Math.min(1, p.stamina + C.STAMINA_REGEN * (p.exhausted ? 1.25 : 1));
+        else p.stamina = Math.min(1, p.stamina + C.STAMINA_REGEN * p.mod.regen * (p.exhausted ? 1.25 : 1));
         p.vx += ax * acc; p.vy += ay * acc;
         // 1-2-3: her slot ayrı tuş, ayrı bekleme süresi; aynı anda basılırsa hepsi birlikte çalışır (kombo)
         const abm = inp.ab === true ? 1 : (inp.ab | 0);
@@ -417,7 +544,7 @@
         if (p.dash > 0) p.dash--;
         if (p.stun > 0) p.stun--;
         if (p.slow > 0) p.slow--;
-        if (p.giant > 0) p.giant--;
+        if (p.boss) p.giant = Math.max(p.giant, 2); else if (p.giant > 0) p.giant--;
         if (p.ghost > 0) p.ghost--;
         if (p.turbo > 0) p.turbo--;
         if (p.mini > 0) p.mini--;
@@ -427,9 +554,10 @@
         if (p.fly > 0) p.fly--;
         if (p.hitT > 0) { p.hitT--; if (p.hitT === 0) p.hits = 0; }
         if (p.glove > 0 && p.hold === 0) p.glove--;
+        if (p.frz > 0) { p.frz--; p.vx = 0; p.vy = 0; }
         const tr = p.giant > 0 ? C.GIANT_R : p.mini > 0 ? 10 : C.PLAYER_R;
         p.r += (tr - p.r) * 0.18;
-        p.invMass = p.giant > 0 ? C.GIANT_INVMASS : p.mini > 0 ? 0.9 : C.PLAYER_INVMASS;
+        p.invMass = p.frz > 0 ? 0 : p.giant > 0 ? C.GIANT_INVMASS : p.mini > 0 ? 0.9 : C.PLAYER_INVMASS * p.mod.mass;
         if (p.magnet > 0) {
           p.magnet--;
           // topu kendine değil, önündeki hücum noktasına çek (kendine çekince top kendi kalene doğru gidiyordu)
@@ -452,7 +580,10 @@
         for (const o of P) if (o.team !== this.wind.team) o.vx += dir * 0.03;
         if (--this.wind.t <= 0) this.wind = null;
       }
-      for (const sh of this.shields) sh.t--;
+      for (const sh of this.shields) {
+        sh.t--;
+        if (sh.mv) { const ty = Math.max(-C.GH + 32, Math.min(C.GH - 32, b.y * 0.6)); sh.y += Math.max(-0.8, Math.min(0.8, ty - sh.y)); }
+      }
       if (this.shields.length) this.shields = this.shields.filter(sh => sh.t > 0);
 
       // Falso: hız vektörünü döndür
@@ -472,19 +603,76 @@
         b.spin *= b.curveT > 0 ? 0.996 : 0.984;
         if (Math.abs(b.spin) < 0.0008) b.spin = 0;
       }
-      // Roket: kısa süre hafifçe rakip kalenin ağzına yönelir
+      // Roket: rakip kalenin ağzına kilitlenir
       if (b.rocketT > 0) {
         b.rocketT--;
-        if (b.spin === 0 && b.fireTeam >= 0) {
-          const gx = (b.fireTeam === 0 ? 1 : -1) * (C.FW + 20), gy = Math.max(-C.GH * 0.6, Math.min(C.GH * 0.6, b.y));
+        if (b.fireTeam >= 0) {
+          const gx = (b.fireTeam === 0 ? 1 : -1) * (C.FW + 20), gy = Math.max(-C.GH * 0.5, Math.min(C.GH * 0.5, b.y));
           const want = Math.atan2(gy - b.y, gx - b.x), cur = Math.atan2(b.vy, b.vx);
           let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-          if (Math.abs(d) < 1.2) {
-            const turn = Math.max(-0.012, Math.min(0.012, d)), v = Math.hypot(b.vx, b.vy);
+          if (Math.abs(d) < 1.5) {
+            const turn = Math.max(-0.016, Math.min(0.016, d)), v = Math.hypot(b.vx, b.vy);
             b.vx = Math.cos(cur + turn) * v; b.vy = Math.sin(cur + turn) * v;
           }
         }
       }
+      // Topu Çağır: top çağıranı takip eder, varınca ayağının önünde durur
+      if (b.callT > 0) {
+        b.callT--;
+        const o = P[b.callBy];
+        if (!o || o.stun > 0 || o.fly > 0) b.callT = 0;
+        else {
+          const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy) || 1;
+          if (d > o.r + b.r + 3) {
+            const want = Math.min(10, 2.5 + d * 0.05);
+            b.vx += (dx / d * want - b.vx) * 0.18; b.vy += (dy / d * want - b.vy) * 0.18;
+          }
+        }
+      }
+      // Kara delik: topu ve rakipleri içine çeker, top etrafında döner
+      for (const h of this.holes) {
+        h.t--;
+        const R = 200;
+        let dx = h.x - b.x, dy = h.y - b.y, d = Math.hypot(dx, dy) || 1;
+        if (d < R) {
+          const f = 0.12 + 0.55 * (1 - d / R);
+          b.vx += dx / d * f; b.vy += dy / d * f;
+          b.vx += -dy / d * 0.18; b.vy += dx / d * 0.18; // girdap
+          if (d < 70) { b.vx *= 0.96; b.vy *= 0.96; }
+          b.callT = 0; b.rocketT = 0;
+        }
+        for (const o of P) {
+          if (o.team === h.team || o.ghost > 0 || o.frz > 0) continue;
+          dx = h.x - o.x; dy = h.y - o.y; d = Math.hypot(dx, dy) || 1;
+          if (d < R && d > 6) { const f = (0.08 + 0.3 * (1 - d / R)) * (o.giant > 0 ? 0.5 : 1); o.vx += dx / d * f; o.vy += dy / d * f; }
+        }
+      }
+      if (this.holes.length) this.holes = this.holes.filter(h => h.t > 0);
+
+      // Sahte toplar: oyunculardan geçer, kenarlardan seker, rakip değince söner
+      for (const d of this.decoys) {
+        d.t--; d.x += d.vx; d.y += d.vy; d.vx *= C.BALL_DAMP; d.vy *= C.BALL_DAMP; d.r = b.r;
+        if (Math.abs(d.x) > C.FW - d.r) { d.x = Math.sign(d.x) * (C.FW - d.r); d.vx *= -0.6; }
+        if (Math.abs(d.y) > C.FH - d.r) { d.y = Math.sign(d.y) * (C.FH - d.r); d.vy *= -0.6; }
+        for (const o of P) if (o.team !== d.team && d.t > 0 && Math.hypot(o.x - d.x, o.y - d.y) < o.r + d.r) { d.t = 0; this.emit('poof', { x: d.x, y: d.y, team: d.team }); }
+      }
+      if (this.decoys.length) this.decoys = this.decoys.filter(d => d.t > 0);
+      // Portal: giriş portalına giren top, kalenin önündeki çıkıştan aynı hızla çıkar
+      for (const o of this.portals) {
+        o.t--;
+        if (o.t > 0 && Math.hypot(b.x - o.ax, b.y - o.ay) < 22) {
+          const fx = b.x, fy = b.y;
+          b.x = o.bx; b.y = o.by;
+          const v = Math.max(4, Math.hypot(b.vx, b.vy)), dir = o.team === 0 ? 1 : -1;
+          const vx = Math.abs(b.vx) > 0.3 ? b.vx : dir * v;
+          const l = Math.hypot(vx, b.vy) || 1; b.vx = vx / l * v; b.vy = b.vy / l * v;
+          b.callT = 0; o.t = 0;
+          this.emit('portal', { fx, fy, x: b.x, y: b.y, team: o.team });
+        }
+      }
+      if (this.portals.length) this.portals = this.portals.filter(o => o.t > 0);
+      for (const o of this.oils) o.t--;
+      if (this.oils.length) this.oils = this.oils.filter(o => o.t > 0);
 
       // Alt adımlı hareket + çarpışma
       let maxV = Math.hypot(b.vx, b.vy);
@@ -499,18 +687,19 @@
           const fireBefore = b.fire > 0 && b.fireTeam !== p.team;
           const sp = Math.hypot(b.vx, b.vy), bvx = b.vx, bvy = b.vy;
           const enemyBall = this.lastTouch >= 0 && this.lastTouch !== p.team;
-          const c = collideCircles(b, p, 0.3);
+          const c = collideCircles(b, p, this.bouncy > 0 && this.bouncyTeam !== p.team ? 0.9 : 0.3);
           if (c) {
             touch[p.team] = 1;
             const gloved = p.glove > 0;
             const hitNow = enemyBall && sp > 5.5 && p.hitImm <= 0 && !gloved;
-            if (fireBefore && sp > 4 && !gloved) {
+            if (fireBefore && sp > 4 && p.frz <= 0 && p.fly <= 0) {
               // ROKET: adamı uçur
               const dx = bvx / sp, dy = bvy / sp;
               const k = 17 * (p.giant > 0 ? 0.55 : 1);
               p.vx = dx * k; p.vy = dy * k;
               p.fly = 70; p.flyGoal = false; p.stun = Math.max(p.stun, 80); p.kickReady = false;
-              b.vx = bvx * 0.8; b.vy = bvy * 0.8; // top delip geçer
+              p.glove = 0; p.hold = 0;
+              b.vx = bvx * 0.85; b.vy = bvy * 0.85; // delip geçer, yönelmeye devam eder
               this.hitstop = 7;
               this.emit('burn', { x: p.x, y: p.y, team: p.team, pi: p.i, nx: dx, ny: dy });
             } else if (hitNow && sp > 7.5) {
@@ -523,6 +712,7 @@
             }
             if (hitNow) this.registerHit(p, fireBefore ? 2 : 1);
             b.spin = 0; b.curveT = 0;
+            if (b.callT > 0) { if (p.i === b.callBy) { b.callT = 0; b.vx = p.vx; b.vy = p.vy; } else if (p.team !== P[b.callBy].team) b.callT = 0; }
           }
         }
         // oyuncu - oyuncu (her çift)
@@ -560,6 +750,12 @@
           }
         }
         for (const sh of this.shields) {
+          if (sh.t <= 0) continue;
+          if (b.fire > 0 && b.fireTeam !== sh.team && Math.hypot(b.x - sh.x, b.y - sh.y) < sh.r + b.r) {
+            sh.t = 0; this.hitstop = Math.max(this.hitstop, 5);
+            this.emit('shieldbreak', { x: sh.x, y: sh.y, team: sh.team });
+            continue;
+          }
           const cb = collideCircles(b, sh, 0.6);
           if (cb && -cb.rv > 1) { this.emit('shieldhit', { x: b.x, y: b.y, team: sh.team }); b.spin = 0; b.fire = 0; }
           for (const p of P) collideCircles(p, sh, 0.4);
@@ -612,7 +808,7 @@
           b.x = p.x + fx * dd; b.y = p.y + fy * dd; b.vx = p.vx; b.vy = p.vy; b.spin = 0; b.fire = 0; b.bomb = 0;
           this.lastTouch = p.team;
           if (p.hold === 0) { b.vx += fx * 2.5; b.vy += fy * 2.5; p.glove = 0; }
-        } else if (p.glove > 0 && touch[p.team] && this.phase === 'play' && atk * b.x < 20) {
+        } else if (p.glove > 0 && touch[p.team] && this.phase === 'play' && b.fire <= 0 && atk * b.x < -(C.FW - 170) && Math.hypot(b.x - p.x, b.y - p.y) < p.r + b.r + 4) {
           p.hold = C.GLOVE_HOLD;
           this.emit('catch', { x: b.x, y: b.y, team: p.team, pi: p.i });
         }
@@ -631,8 +827,8 @@
 
       // Sönümleme
       const icy = this.chaos && this.chaos.k === 'buz';
-      for (const p of P) { const d = p.fly > 0 ? 0.982 : icy ? 0.984 : C.PLAYER_DAMP; p.vx *= d; p.vy *= d; }
-      const bd = b.rocketT > 0 ? 1 : this.bouncy > 0 || icy ? 0.995 : C.BALL_DAMP;
+      for (const p of P) { const d = p.fly > 0 ? 0.982 : p.oiled ? 0.993 : icy ? 0.984 : C.PLAYER_DAMP; p.vx *= d; p.vy *= d; }
+      const bd = b.rocketT > 0 ? 0.997 : this.bouncy > 0 || icy ? 0.995 : C.BALL_DAMP;
       b.vx *= bd; b.vy *= bd;
       if (b.fire > 0) { b.fire--; if (Math.hypot(b.vx, b.vy) < 3) b.fire = 0; }
 
@@ -647,7 +843,7 @@
       if (this.mines.length) {
         for (const m of this.mines) {
           m.t--; if (m.arm > 0) m.arm--;
-          const o = P.find(q => q.team !== m.team && q.ghost <= 0 && Math.hypot(q.x - m.x, q.y - m.y) < q.r + 9);
+          const o = P.find(q => q.team !== m.team && q.ghost <= 0 && Math.hypot(q.x - m.x, q.y - m.y) < q.r + 16);
           if (m.arm <= 0 && o) {
             const dx = o.x - m.x, dy = o.y - m.y, d = Math.hypot(dx, dy) || 1;
             o.vx += dx / d * 11; o.vy += dy / d * 11; o.fly = 45; this.hitstop = 5;
@@ -674,8 +870,9 @@
         this.emit('boom', { x: b.x, y: b.y, team: b.bombTeam });
       }
       // Kaos olayları (yalnızca oda sahibi başlatır)
-      const bigBall = this.chaos && this.chaos.k === 'devtop';
-      b.r += ((bigBall ? 18 : C.BALL_R) - b.r) * 0.1;
+      if (this.bigT > 0) this.bigT--;
+      const bigBall = (this.chaos && this.chaos.k === 'devtop') || this.bigT > 0;
+      b.r += ((this.bigT > 0 ? 24 : bigBall ? 18 : C.BALL_R) - b.r) * 0.1;
       b.invMass = bigBall ? 0.55 : C.BALL_INVMASS;
       if (this.chaos) {
         if (this.chaos.k === 'meteor' && !this.client && this.chaos.t % 50 === 0 && this.phase === 'play')
@@ -715,6 +912,7 @@
           pk.t--;
           for (const p of P) if (pk.t > 0 && Math.hypot(p.x - pk.x, p.y - pk.y) < p.r + 13) {
             // en uzun bekleyen TEK yeteneği yeniler + koşu barını doldurur
+            if (pk.cone) { if (pk.only != null && pk.only !== p.i) continue; pk.t = 0; this.emit('cone', { x: pk.x, y: pk.y, pi: p.i, n: pk.n }); continue; } // antrenman konisi
             let best = -1;
             for (let k = 0; k < 3; k++) if (p.cd[k] > 0 && (best < 0 || p.cd[k] > p.cd[best])) best = k;
             if (best >= 0) p.cd[best] = 0;
@@ -758,8 +956,8 @@
           const own = this.lastTouch >= 0 && this.lastTouch !== scorer;
           this.lastGoal = { team: scorer, own, speed: Math.hypot(b.vx, b.vy), fire: b.fire > 0 };
           this.phase = 'goal';
-          this.goalTimer = C.GOAL_PAUSE;
-          this.kickoffTeam = 1 - scorer;
+          this.goalTimer = this.opts.goalPause || C.GOAL_PAUSE;
+          this.kickoffTeam = this.opts.drill ? 0 : 1 - scorer;
           this.emit('goal', { team: scorer, own, pi: this.lastToucher != null ? this.lastToucher : -1, x: b.x, y: b.y, s: Math.hypot(b.vx, b.vy), score: this.score.slice() });
         }
       }
@@ -774,19 +972,84 @@
       }
 
       // Süre
-      if ((this.phase === 'play' || this.phase === 'kickoff') && this.freeze <= 0 && this.timeLeft > 0 && !this.overtime) {
+      if ((this.phase === 'play' || this.phase === 'kickoff') && this.freeze <= 0 && this.timeLeft > 0) {
         this.timeLeft--;
         if (this.timeLeft === 0) {
-          if (this.score[0] === this.score[1]) { this.overtime = true; this.emit('overtime', {}); }
-          else this.endMatch();
+          if (this.score[0] === this.score[1] && !this.opts.allowDraw) {
+            // berabere: önce 30 sn uzatma (ilk gol kazanır), o da biterse penaltılar
+            if (!this.overtime) { this.overtime = true; this.timeLeft = 30 * 60; this.emit('overtime', {}); }
+            else this.startPens();
+          } else this.endMatch();
         }
+      }
+      if (this.phase === 'pens') this.stepPens();
+    }
+
+    // ---------------- PENALTILAR ----------------
+    startPens() {
+      this.phase = 'pens';
+      this.pens = { score: [0, 0], taken: [0, 0], kicks: [], turn: this.kickoffTeam, rot: [0, 0], st: 'aim', t: 0, shooter: -1, keeper: -1, kicked: 0, id: 0 };
+      this.emit('pens', {});
+      this.penSetup();
+    }
+    penSetup() {
+      const pn = this.pens, T = pn.turn, P = this.players, b = this.ball;
+      const mine = P.filter(p => p.team === T), theirs = P.filter(p => p.team !== T);
+      const sh = mine[pn.rot[T] % mine.length]; pn.rot[T]++;
+      const kp = theirs.reduce((a, q) => q.slot > a.slot ? q : a, theirs[0]);
+      pn.shooter = sh.i; pn.keeper = kp.i; pn.st = 'aim'; pn.t = 0; pn.kicked = 0; pn.id++;
+      const spot = C.FW - 92 * Math.pow(C.GH / 66, 1.6); // büyük kalede nokta geride
+      b.x = spot; b.y = 0; b.vx = 0; b.vy = 0; b.fire = 0; b.spin = 0; b.curveT = 0; b.rocketT = 0; b.callT = 0; b.bomb = 0;
+      this.shields = []; this.mines = []; this.holes = []; this.decoys = []; this.portals = []; this.oils = []; this.bigT = 0;
+      let k = 0;
+      for (const p of P) {
+        p.vx = 0; p.vy = 0; p.stun = 0; p.frz = 0; p.fly = 0; p.giant = p.boss ? p.giant : 0; p.mini = 0; p.ghost = 0; p.inv = 0; p.slow = 0; p.charge = 0; p.kickReady = false;
+        if (p === sh) { p.x = spot - 60; p.y = 0; }
+        else if (p === kp) { p.x = C.FW - 10; p.y = 0; }
+        else { p.x = -40 + (k % 2) * 60; p.y = (k - (P.length - 2) / 2) * 42; k++; }
+        p.penX = p.x; p.penY = p.y;
+      }
+      this.lastToucher = -1;
+      this.emit('pen_setup', { team: T, pi: sh.i, n: pn.taken[T] + 1 });
+    }
+    stepPens() {
+      const pn = this.pens, b = this.ball, P = this.players;
+      pn.t++;
+      // diğerleri yerinde dursun, kaleci kalesinin önünde kalsın
+      for (const p of P) {
+        if (p.i !== pn.shooter && p.i !== pn.keeper) { p.x = p.penX; p.y = p.penY; p.vx = 0; p.vy = 0; }
+      }
+      const kp = P[pn.keeper];
+      if (kp) { kp.x = Math.max(C.FW - 70, Math.min(C.FW - 4, kp.x)); kp.y = Math.max(-C.GH - 26, Math.min(C.GH + 26, kp.y)); }
+      if (pn.st === 'aim' || pn.st === 'flight') {
+        if (!pn.kicked && this.lastToucher === pn.shooter && Math.hypot(b.vx, b.vy) > 1) { pn.kicked = 1; pn.st = 'flight'; pn.t = 0; }
+        if (pn.kicked) { const sh = P[pn.shooter]; sh.x = sh.penX = sh.x; sh.penY = sh.y; } // vurduktan sonra şutçu durur
+        const sp = Math.hypot(b.vx, b.vy);
+        let res = -1;
+        if (b.x > C.FW + b.r && Math.abs(b.y) < C.GH) res = 1;
+        else if (pn.kicked && (pn.t > 150 || (pn.t > 20 && sp < 0.5) || b.x < C.FW - 260 || b.vx < -1.5 || b.x > C.FW + b.r)) res = 0;
+        else if (!pn.kicked && pn.t > 420) res = 0;
+        if (res >= 0) {
+          const T = pn.turn;
+          pn.st = 'result'; pn.t = 0; pn.score[T] += res; pn.taken[T]++; pn.kicks.push([T, res]);
+          this.emit('pen', { team: T, goal: !!res, pi: pn.shooter, score: pn.score.slice(), x: b.x, y: b.y });
+        }
+      } else if (pn.st === 'result' && pn.t > 100) {
+        const [a, c] = pn.score, [ta, tc] = pn.taken;
+        let w = -1;
+        if (ta <= 5 && tc <= 5) {
+          if (a + (5 - ta) < c) w = 1; else if (c + (5 - tc) < a) w = 0;
+        }
+        if (w < 0 && ta === tc && ta >= 5 && a !== c) w = a > c ? 0 : 1;
+        if (w >= 0) { this.endMatch(w); return; }
+        pn.turn = 1 - pn.turn; this.penSetup();
       }
     }
 
-    endMatch() {
+    endMatch(w) {
       this.phase = 'over';
-      this.winner = this.score[0] > this.score[1] ? 0 : this.score[1] > this.score[0] ? 1 : -1;
-      this.emit('end', { winner: this.winner, score: this.score.slice() });
+      this.winner = w != null ? w : this.score[0] > this.score[1] ? 0 : this.score[1] > this.score[0] ? 1 : -1;
+      this.emit('end', { winner: this.winner, score: this.score.slice(), pens: this.pens ? this.pens.score.slice() : null });
     }
 
     // --- Ağ ---
@@ -796,16 +1059,20 @@
       return {
         tk: this.tick, ph: this.phase, fr: this.freeze, gt: this.goalTimer, tl: this.timeLeft, ot: this.overtime ? 1 : 0,
         sc: this.score, ko: this.kickoffTeam, lt: this.lastTouch, w: this.winner, lg: this.lastGoal,
-        b: [r(b.x), r(b.y), r(b.vx), r(b.vy), b.fire, r(b.spin * 1000), b.fireTeam, b.bomb, b.bombTeam, r(b.r), b.curveT, b.curveTeam, b.rocketT, b.curveBy, this.lastToucher != null ? this.lastToucher : -1],
+        b: [r(b.x), r(b.y), r(b.vx), r(b.vy), b.fire, r(b.spin * 1000), b.fireTeam, b.bomb, b.bombTeam, r(b.r), b.curveT, b.curveTeam, b.rocketT, b.curveBy, this.lastToucher != null ? this.lastToucher : -1, b.callT, b.callBy],
         p: this.players.map(p => [r(p.x), r(p.y), r(p.vx), r(p.vy), r(p.r), p.kickReady ? 1 : 0, r(p.charge), p.cd, p.cdMax,
           p.rocket, p.curve, p.magnet, p.giant, p.dash, p.stun, Math.round(p.stamina * 100) / 100, (p.sprinting ? 1 : 0) | (p.exhausted ? 2 : 0), p.deck, p.abMask, p.slow,
-          p.kickHeld ? 1 : 0, p.abHeld ? 1 : 0, p.kickRel, p.stDelay, p.ghost, p.turbo, p.mini, p.inv, p.hits, p.hitT, p.tackleCd, p.hitImm, p.fly, p.fullT, p.perfect ? 1 : 0, p.glove, p.hold]),
+          p.kickHeld ? 1 : 0, p.abHeld ? 1 : 0, p.kickRel, p.stDelay, p.ghost, p.turbo, p.mini, p.inv, p.hits, p.hitT, p.tackleCd, p.hitImm, p.fly, p.fullT, p.perfect ? 1 : 0, p.glove, p.hold, p.frz]),
         cx: this.chaos ? [this.chaos.k, this.chaos.t] : 0, mt: this.meteors.map(m => [m.x, m.y, m.t]), ct: this.chaosTimer,
-        hs: this.hitstop,
+        hs: this.hitstop, tt: [this.chain, this.combo],
+        pn: this.pens ? [this.pens.st, this.pens.turn, this.pens.score, this.pens.taken, this.pens.shooter, this.pens.keeper, this.pens.kicks, this.pens.kicked, this.pens.t] : 0,
+        hl: this.holes.map(h => [h.team, h.x, h.y, h.t]), bt2: this.bigT,
+        dc: this.decoys.map(d => [d.team, Math.round(d.x * 10) / 10, Math.round(d.y * 10) / 10, Math.round(d.vx * 100) / 100, Math.round(d.vy * 100) / 100, d.t]),
+        po: this.portals.map(o => [o.team, o.ax, o.ay, o.bx, o.by, o.t]), oi: this.oils.map(o => [o.team, o.x, o.y, o.r, o.t]),
         mn: this.mines.map(m => [m.team, Math.round(m.x), Math.round(m.y), m.t, m.arm]),
         pk: this.pickups.map(k => [k.x, k.y, k.t]),
-        wd: this.wind ? [this.wind.team, this.wind.t] : 0, fg: this.fog, bc: this.bouncy,
-        sh: this.shields.map(s => [s.team, Math.round(s.x), Math.round(s.y), s.r, s.t]),
+        wd: this.wind ? [this.wind.team, this.wind.t] : 0, fg: this.fog, bc: this.bouncy, ft: this.fogTeam, bt: this.bouncyTeam,
+        sh: this.shields.map(s => [s.team, Math.round(s.x), Math.round(s.y), s.r, s.t, s.mv ? 1 : 0]),
         st: [this.stats.kicks, this.stats.power, this.stats.poss, this.stats.abil, this.stats.fast, this.stats.dizzy],
       };
     }
@@ -815,7 +1082,7 @@
       this.overtime = !!s.ot; this.score = s.sc; this.kickoffTeam = s.ko; this.lastTouch = s.lt; this.winner = s.w; this.lastGoal = s.lg;
       const b = this.ball;
       [b.x, b.y, b.vx, b.vy, b.fire] = s.b; b.spin = s.b[5] / 1000; b.fireTeam = s.b[6]; b.bomb = s.b[7] || 0; b.bombTeam = s.b[8]; if (s.b[9]) b.r = s.b[9];
-      b.curveT = s.b[10] || 0; b.curveTeam = s.b[11]; b.rocketT = s.b[12] || 0; b.curveBy = s.b[13] != null ? s.b[13] : -1; this.lastToucher = s.b[14] != null ? s.b[14] : -1;
+      b.curveT = s.b[10] || 0; b.curveTeam = s.b[11]; b.rocketT = s.b[12] || 0; b.curveBy = s.b[13] != null ? s.b[13] : -1; this.lastToucher = s.b[14] != null ? s.b[14] : -1; b.callT = s.b[15] || 0; b.callBy = s.b[16] != null ? s.b[16] : -1;
       s.p.forEach((a, i) => {
         const p = this.players[i];
         [p.x, p.y, p.vx, p.vy, p.r] = a; p.kickReady = !!a[5];
@@ -827,13 +1094,19 @@
         if (a.length > 24) [p.ghost, p.turbo, p.mini, p.inv, p.hits, p.hitT, p.tackleCd, p.hitImm, p.fly, p.fullT] = a.slice(24, 34);
         if (a.length > 34) p.perfect = !!a[34];
         if (a.length > 36) { p.glove = a[35]; p.hold = a[36]; }
+        p.frz = a[37] || 0;
       });
       this.stats = { kicks: s.st[0], power: s.st[1], poss: s.st[2], abil: s.st[3], fast: s.st[4] || [0, 0], dizzy: s.st[5] || [0, 0] };
+      this.holes = (s.hl || []).map(a => ({ team: a[0], x: a[1], y: a[2], t: a[3] })); this.bigT = s.bt2 || 0;
+      this.decoys = (s.dc || []).map(a => ({ team: a[0], x: a[1], y: a[2], vx: a[3], vy: a[4], t: a[5], r: this.ball.r }));
+      this.portals = (s.po || []).map(a => ({ team: a[0], ax: a[1], ay: a[2], bx: a[3], by: a[4], t: a[5] }));
+      this.oils = (s.oi || []).map(a => ({ team: a[0], x: a[1], y: a[2], r: a[3], t: a[4] }));
       this.mines = (s.mn || []).map(a => ({ team: a[0], x: a[1], y: a[2], t: a[3], arm: a[4] }));
       this.pickups = (s.pk || []).map(a => ({ x: a[0], y: a[1], t: a[2] }));
-      this.wind = s.wd ? { team: s.wd[0], t: s.wd[1] } : null; this.fog = s.fg || 0; this.bouncy = s.bc || 0; this.hitstop = s.hs || 0;
+      this.wind = s.wd ? { team: s.wd[0], t: s.wd[1] } : null; this.fog = s.fg || 0; this.bouncy = s.bc || 0; this.fogTeam = s.ft != null ? s.ft : -1; this.bouncyTeam = s.bt != null ? s.bt : -1; this.hitstop = s.hs || 0; if (s.tt) { this.chain = s.tt[0]; this.combo = s.tt[1]; }
+      if (s.pn) { const q = s.pn; this.pens = Object.assign(this.pens || {}, { st: q[0], turn: q[1], score: q[2], taken: q[3], shooter: q[4], keeper: q[5], kicks: q[6], kicked: q[7], t: q[8] }); } else this.pens = null;
       this.chaos = s.cx ? { k: s.cx[0], t: s.cx[1] } : null; this.meteors = (s.mt || []).map(a => ({ x: a[0], y: a[1], t: a[2] })); this.chaosTimer = s.ct || 0;
-      this.shields = (s.sh || []).map(a => ({ team: a[0], x: a[1], y: a[2], r: a[3], t: a[4], invMass: 0, vx: 0, vy: 0 }));
+      this.shields = (s.sh || []).map(a => ({ team: a[0], x: a[1], y: a[2], r: a[3], t: a[4], invMass: 0, vx: 0, vy: 0, mv: a[5] || 0 }));
     }
   }
 

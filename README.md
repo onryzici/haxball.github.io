@@ -5,7 +5,9 @@ Yuvarlak karakterlerle sert, arcade 1v1 tarayıcı futbolu: roket şutlar rakibi
 **Tarayıcıda oyna:** https://onryzici.github.io/haxball.github.io/
 
 ## Modlar
-- **Bota karşı**: kolay / orta / zor
+- **Bota karşı**: kolay / orta / zor / çok zor
+- **Arkadaşınla 2v2**: menüden tek tıkla aynı klavyede aynı takımda iki **Çok Zor** bota karşı oynayın. İkiniz de kendi üç yetenek kartınızı seçersiniz.
+- **Online birlikte 2v2**: Online Oyna → takım düzeni **Arkadaşlarla aynı takım · botlara karşı** → Oda Kur. 2v2 ve Çok Zor otomatik seçilir. Davet linkinden gelen ilk arkadaşın aynı takıma yerleşir; karşıdaki iki boş yeri botlar doldurur. Bot seviyesini lobiden değiştirebilirsin.
 - **Aynı klavyede 2 kişi**: gamepad de destekleniyor
 - **Online**: oda kodu ya da davet linkiyle. Önce doğrudan bağlantı (WebRTC) deneniyor, olmazsa aktarma sunucusu (MQTT) üzerinden bağlanıyor.
 - **Yerel ağ**: aynı ofis/ev ağında gecikmesiz oynamak için (ayrıntılar aşağıda)
@@ -18,9 +20,9 @@ Yuvarlak karakterlerle sert, arcade 1v1 tarayıcı futbolu: roket şutlar rakibi
 Bağlantı koparsa oyun 25 saniye boyunca otomatik yeniden bağlanır. Rakibin girdisi takılırsa oyun ikiniz için de donar, yani boş kaleye gol atılamaz.
 
 ## Yetenek kartları
-Maç başında 20 karttan 3'ünü seçersin. Maçta üçü de elinde: **1-2-3** tuşlarıyla her birini ayrı kullanırsın, her birinin kendi bekleme süresi var. Aynı anda basıp **kombola** (ör. Roket + Falso = falsolu roket).
+Maç başında 25 karttan 3'ünü seçersin. Maçta üçü de elinde: **1-2-3** tuşlarıyla her birini ayrı kullanırsın, her birinin kendi bekleme süresi var. Aynı anda basıp **kombola** (ör. Zaman Durdur + Roket).
 
-🚀 Roket Şut · 💨 Atılma · 🌀 Falso · 💥 Şok Dalgası · 🧲 Mıknatıs · 🦍 Dev Mod · 🧊 Buz · ✨ Işınlanma · 🛡️ Kale Duvarı · 👻 Hayalet · ⚡ Turbo · 🐜 Küçült · 🔄 Ters Kontrol · 💣 Bomba Top · 🧨 Mayın · 🌪️ Rüzgar · 🏀 Lastik Top · 🪄 Topu Çağır · 🌫️ Sis · 🧤 Kaleci Eldiveni
+🚀 Roket Şut · 💨 Atılma · 💥 Şok Dalgası · 🧲 Mıknatıs · 🦍 Dev Mod · 🧊 Buz · ✨ Işınlanma · 🛡️ Kale Duvarı · 👻 Hayalet · ⚡ Turbo · 🔄 Ters Kontrol · 💣 Bomba Top · 🧨 Mayın · 🪄 Topu Çağır · 🧤 Kaleci Eldiveni · 🌀 Kara Delik · 🔀 Yer Değiştir · ⏸️ Zaman Durdur · 🪝 Kanca · 🎭 Sahte Toplar · 🎈 Dev Top · 🌌 Portal · 🛢️ Yağ Lekesi · ☄️ Hava Saldırısı · 🃏 Yetenek Çal
 
 ## Arcade kuralları
 - **Şut tuşu bırakınca vurur.** Ne kadar uzun basılı tutarsan o kadar sert.

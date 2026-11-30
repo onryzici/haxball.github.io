@@ -1,6 +1,20 @@
 // TOPARLAK — sabitler, yetenekler, renkler
 window.TP = window.TP || {};
-TP.VERSION = 'v4.0 • 20.11.2026';
+TP.VERSION = 'v5.0 • 30.11.2026';
+
+// saha boyutu takım kalabalığına göre (1v1 / 2v2 / 3v3)
+TP.FIELDS = {
+  1: { FW: 420, FH: 200, GH: 66 },
+  2: { FW: 530, FH: 255, GH: 76 },
+  3: { FW: 610, FH: 295, GH: 84 },
+  4: { FW: 680, FH: 330, GH: 88 },
+  5: { FW: 750, FH: 365, GH: 92 },
+};
+TP.setField = function (n) {
+  const f = TP.FIELDS[n] || TP.FIELDS[1], C = TP.C;
+  C.FW = f.FW; C.FH = f.FH; C.GH = f.GH; C.OW = f.FW + 82; C.OH = f.FH + 54;
+  C.FIELD_N = TP.FIELDS[n] ? n : 1;
+};
 
 TP.C = {
   TICK: 1 / 60,
@@ -41,8 +55,8 @@ TP.C = {
   // yetenek ayarları (Emir, PR #2)
   BUZ_RANGE: 220,     // buzun etki menzili
   GIANT_R: 27, GIANT_INVMASS: 0.12, GIANT_KICK: 1.25,
-  GLOVE_TIME: 180,    // eldivenin açık kaldığı tick
-  GLOVE_HOLD: 50,     // topu tutma süresi (tick)
+  GLOVE_TIME: 150,    // eldivenin açık kaldığı tick
+  GLOVE_HOLD: 35,      // topu tutma süresi (tick)
 
   GOAL_PAUSE: 300,  // gol sonrası tick (5 sn: laf sokma zamanı)
   KICKOFF_FREEZE: 50,
@@ -50,26 +64,31 @@ TP.C = {
 
 // Yetenekler
 TP.ABILITIES = {
-  roket:  { name: 'Roket Şut',   icon: '🚀', cd: 9.5, desc: 'Sonraki şutun füze olur: en sert şutun 1.6 katı hızla gider, yavaşlamaz, kaleye yönelir. Rakibi delip uçurur!' },
+  roket:  { name: 'Roket Şut',   icon: '🚀', cd: 10, desc: 'Top dibindeyse anında füze olur, değilse sonraki şutun. Kaleye kilitlenir, rakibi uçurur, duvarı kırar.' },
   atilma: { name: 'Atılma',      icon: '💨', cd: 4.5, desc: 'Gittiğin yöne ani hız patlaması. Rakibe çarparsan onu itersin.' },
-  falso:  { name: 'Falso',       icon: '🌀', cd: 7,   desc: 'Sonraki şutun güçlü kavis alır. Top havadayken sağa/sola basarak kavisi yönet! Basılı tutarken yolu görünür.' },
   sok:    { name: 'Şok Dalgası', icon: '💥', cd: 8,   desc: 'Etrafındaki top ve rakibi güçlü bir dalgayla dışarı fırlatır.' },
   miknatis:{ name: 'Mıknatıs',   icon: '🧲', cd: 10,  desc: '1.6 saniye boyunca topu ayağının önüne, hücum yönüne çeker. Dripling ustası.' },
   dev:    { name: 'Dev Mod',     icon: '🦍', cd: 13,  desc: '5 saniye boyunca büyür ve ağırlaşırsın. Kaleyi kapat, rakibi ez.' },
   buz:    { name: 'Buz',         icon: '🧊', cd: 10,  desc: 'Yakınındaki rakibi 2.5 saniye dondurur: yavaşlar, koşamaz, şut şarjı sıfırlanır. Uzaktaysa ıskalarsın.' },
-  isinlan:{ name: 'Işınlanma',   icon: '✨', cd: 11,   desc: 'Anında topun arkasına, rakip kaleye bakacak şekilde ışınlanırsın.' },
-  kalkan: { name: 'Kale Duvarı', icon: '🛡️', cd: 12,  desc: 'Kalenin önüne 4.5 saniyelik sağlam bir duvar dikersin.' },
-  eldiven:{ name: 'Kaleci Eldiveni', icon: '🧤', cd: 11, desc: '3 saniye boyunca kendi yarı sahanda topa değersen onu kısa süre tutarsın, şutla bırakırsın. Roketleri de tutar.' },
+  isinlan:{ name: 'Işınlanma',   icon: '✨', cd: 13,   desc: 'Anında topun arkasına, rakip kaleye bakacak şekilde ışınlanırsın.' },
+  kalkan: { name: 'Kale Duvarı', icon: '🛡️', cd: 12,  desc: 'Kale ağzına 3.5 saniyelik küçük bir duvar dikersin; topu yavaşça takip eder. Roket onu kırar.' },
+  eldiven:{ name: 'Kaleci Eldiveni', icon: '🧤', cd: 13, desc: '2.5 saniye boyunca kale önünde topa değersen kısa süre tutarsın, şutla bırakırsın. Roketi tutamaz.' },
   hayalet:{ name: 'Hayalet',     icon: '👻', cd: 9,   desc: '4 saniye boyunca RAKİP SENİ GÖREMEZ, içinden geçersin, mayınlara basmazsın.' },
   turbo:  { name: 'Turbo',       icon: '⚡', cd: 11,  desc: '4 saniye boyunca çok hızlısın ve koşu barın hiç azalmaz.' },
-  kucult: { name: 'Küçült',      icon: '🐜', cd: 11,  desc: 'Rakibi 5 saniye minicik yapar: yavaş itilir, şutları zayıf.' },
   ters:   { name: 'Ters Kontrol',icon: '🔄', cd: 12,  desc: 'Rakibin tuşları 3 saniye ters çalışır. Sola basan sağa gider!' },
   bomba:  { name: 'Bomba Top',   icon: '💣', cd: 10,  desc: 'Top 1.7 saniye sonra patlar: yakındakiler savrulur, rakip sersemler.' },
-  mayin:  { name: 'Mayın',       icon: '🧨', cd: 7,   desc: 'Bulunduğun yere mayın bırakırsın (en fazla 2). Rakip basarsa havaya uçar.' },
-  ruzgar: { name: 'Rüzgar',      icon: '🌪️', cd: 20,  desc: '3.5 saniye boyunca top ve rakip, rakip kaleye doğru rüzgarla itilir.' },
-  lastik: { name: 'Lastik Top',  icon: '🏀', cd: 9,   desc: '7 saniye boyunca top duvarlardan fırlar ve neredeyse hiç yavaşlamaz.' },
-  cagir:  { name: 'Topu Çağır',  icon: '🪄', cd: 14,  desc: 'Top nerede olursa olsun anında ayağının önüne gelir.' },
-  sis:    { name: 'Sis',         icon: '🌫️', cd: 9,   desc: 'Top 2.8 saniye boyunca neredeyse görünmez olur. Kafalar karışsın!' },
+  mayin:  { name: 'Mayın',       icon: '🧨', cd: 6,   desc: 'Bulunduğun yere mayın bırakırsın (en fazla 3). Rakip yaklaşırsa havaya uçar.' },
+  cagir:  { name: 'Topu Çağır',  icon: '🪄', cd: 12,  desc: 'Top hızla ayağına gelir ve önünde durur; sen hareket etsen de seni takip eder. Yolda biri araya girerse kesilir.' },
+  karadelik:{ name: 'Kara Delik', icon: '🌀', cd: 11, desc: 'Önüne 3 saniyelik bir kara delik açarsın: topu ve rakipleri içine çeker, top etrafında döner. Sen etkilenmezsin.' },
+  yerdegis:{ name: 'Yer Değiştir', icon: '🔀', cd: 9,  desc: 'En yakın rakiple anında yer değiştirirsin. Topu ayağında tutanın yerine geç, kalende bekleyeni sahaya at!' },
+  zaman:  { name: 'Zaman Durdur', icon: '⏸️', cd: 13, desc: 'Rakipler 1.5 saniye boyunca heykel gibi donar: kıpırdayamaz, top onlardan seker. Sen serbestsin.' },
+  sahte:  { name: 'Sahte Toplar', icon: '🎭', cd: 10, desc: 'Toptan 3 sahte top fırlar. Rakip hangisinin gerçek olduğunu bilemez; sen sahteleri soluk görürsün.' },
+  devtop: { name: 'Dev Top',     icon: '🎈', cd: 11,  desc: 'Top 5 saniye boyunca kocaman olur: kaleye sığdırmak kolay, kurtarmak zor.' },
+  portal: { name: 'Portal',      icon: '🌌', cd: 12,  desc: 'Önüne giriş, rakip kalenin dibine çıkış portalı açarsın. Topu girişe sok, kalenin önünden fırlasın! (5 sn, tek kullanım)' },
+  yag:    { name: 'Yağ Lekesi',  icon: '🛢️', cd: 9,   desc: 'Önüne kocaman bir yağ birikintisi dökersin. Üstüne basan rakip kayar, duramaz, yön değiştiremez.' },
+  hava:   { name: 'Hava Saldırısı', icon: '☄️', cd: 12, desc: 'Her rakibin gideceği yere bir meteor yağar. 1 saniye içinde kaçamayan havaya uçar.' },
+  cal:    { name: 'Yetenek Çal', icon: '🃏', cd: 10,  desc: 'En yakın rakibin hazır bir yeteneğini çalıp anında SEN kullanırsın; onunki beklemeye girer.' },
+  kanca:  { name: 'Kanca',       icon: '🪝', cd: 9,   desc: 'En yakın rakibe kanca fırlatıp onu hızla yanına çekersin; çarpınca sersemler. Menzil 300.' },
 };
 // Bekleme süreleri: tablodaki temel değerler x2.5 (yarım saniyeye yuvarlanır)
 TP.CD_MULT = 2.5;
@@ -151,6 +170,7 @@ TP.randomChar = function (name) {
   };
 };
 
+TP.SKINS = ['#ffdbac', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5c3a1e'];
 TP.sanitizeChar = function (c, i) {
   const d = TP.defaultChar(i || 0);
   c = c || {};
@@ -166,6 +186,7 @@ TP.sanitizeChar = function (c, i) {
     hair: TP.HAIRS.some(p => p.id === c.hair) ? c.hair : d.hair,
     hairColor: hex(c.hairColor, d.hairColor),
     acc: TP.ACCS.some(p => p.id === c.acc) ? c.acc : d.acc,
+    skin: hex(c.skin, TP.SKINS[(String(c.name || d.name).length) % TP.SKINS.length]),
   };
 };
 

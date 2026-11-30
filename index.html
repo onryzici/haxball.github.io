@@ -8,7 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=23">
+<link rel="stylesheet" href="css/style.css?v=53">
+<link rel="stylesheet" href="css/career.css?v=53">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23e63946' stroke='%23111' stroke-width='8'/><circle cx='38' cy='44' r='9' fill='white'/><circle cx='62' cy='44' r='9' fill='white'/><circle cx='40' cy='45' r='4'/><circle cx='64' cy='45' r='4'/></svg>">
 </head>
 <body>
@@ -37,81 +38,104 @@
 </div>
 
 <!-- MENÜ -->
-<div id="menu" class="screen">
-  <div class="menu-left">
-    <div class="brand">
-      <h1>TOPAR<span>LAK</span><i class="logo-ball"></i></h1>
-      <div class="tag">Yuvarlak futbolcular · sert şutlar · yetenek kartları</div>
+<div id="menu" class="screen" data-view="home">
+  <nav class="mnav">
+    <div class="brand small"><h1>TOPAR<span>LAK</span><i class="logo-ball"></i></h1></div>
+    <div class="mlist" id="mlist">
+      <button class="mi on" data-go="career" data-t="Amatörden yıldızlığa" data-d="16 yaşında seçmelere çık, amatör kulüpte başla. Profesyonel sözleşme, alt ligler, Süper Lig, Avrupa devleri ve milli takım. Transfer teklifleri, kupalar, ödüller — uzun soluklu bir futbolcu hayatı.">KARİYER</button>
+      <button class="mi" data-mv="quick" data-t="Hemen sahaya çık" data-d="Botlara karşı tek maç. 1v1, 2v2 ya da 3v3; bot seviyesini ve maç ayarlarını seç, başla.">HIZLI MAÇ</button>
+      <button class="mi" data-mv="friends" data-t="Arkadaşınla oyna" data-d="Online oda kur ya da aynı klavyede kapış. Aynı takımda botlara karşı co-op ve finalinde dev BOSS olan Co-op Kupa da burada.">ARKADAŞLARLA</button>
+      <button class="mi" data-go="creator" data-t="Karakterini yarat" data-d="Forma rengi, deseni, gözler, saç ve aksesuar. Maçlarda ve kariyerde bu karakterle oynarsın.">KARAKTER</button>
+      <button class="mi" data-go="help" data-t="Nasıl oynanır?" data-d="Şut, koşu, yetenek kartları ve kombolar. Tüm yeteneklerin ne yaptığını burada gör.">NASIL OYNANIR</button>
+      <button class="mi" data-go="keys" data-t="Tuşlar" data-d="Klavye tuşlarını kendine göre değiştir.">TUŞLAR</button>
+      <button class="mi" data-go="taunts" data-t="Laf sokma" data-d="Maçta rakibe atacağın lafları düzenle.">LAFLAR</button>
     </div>
+    <div class="mfoot"><button class="link" id="muteBtn">🔊 Ses</button></div>
+  </nav>
 
-    <button class="play-card" data-go="online">
-      <span class="pc-ic">🌐</span>
-      <span class="pc-txt"><b id="onlineBtnTitle">Online Oyna</b><small id="onlineBtnSub">Oda kur, linki arkadaşlarına at — 1v1, 2v2, 3v3</small></span>
-      <span class="pc-go">→</span>
-    </button>
-
-    <div class="mode-grid">
-      <button class="tile" data-go="bot"><span class="ic">🤖</span><b>Botlara Karşı</b><small id="botSub">Isın, şutunu çalış</small></button>
-      <button class="tile" data-go="local"><span class="ic">⌨️</span><b>Aynı Klavye</b><small>Yan yana 2 kişi · 1v1</small></button>
+  <section class="mcenter">
+    <div class="mv mv-home">
+      <h2 class="mtitle" id="mTitle">Amatörden yıldızlığa</h2>
+      <p class="mdesc" id="mDesc"></p>
+      <div class="mhint">↑ ↓ seç · Enter gir · Esc geri</div>
     </div>
-
-    <div class="opts glass">
-      <div class="opt"><span class="lbl">Bot maçı</span><div class="seg" id="botSize"><button data-n="1">1v1</button><button data-n="2">2v2</button><button data-n="3">3v3</button></div></div>
-      <div class="opt"><span class="lbl">Bot seviyesi</span><div class="seg" id="botLevel"><button data-v="kolay">Kolay</button><button data-v="orta">Orta</button><button data-v="zor">Zor</button></div></div>
-      <div class="opt sel">
-        <label>Süre<select id="setTime"><option value="120">2 dk</option><option value="180">3 dk</option><option value="300">5 dk</option><option value="0">Sınırsız</option></select></label>
-        <label>Gol<select id="setGoals"><option value="3">3</option><option value="5">5</option><option value="7">7</option><option value="0">Yok</option></select></label>
-        <label>Mod<select id="setExtra"><option value="yok">Normal</option><option value="langirt">Langırt</option><option value="kaos">Kaos</option><option value="ikisi">Langırt + Kaos</option></select></label>
-        <label>Stadyum<select id="setTheme"><option value="rastgele">Rastgele</option><option value="gunduz">Gündüz</option><option value="aksam">Akşam</option><option value="gece">Gece</option></select></label>
+    <div class="mv mv-quick">
+      <button class="link mback" data-mv="home">← Geri <small>Esc</small></button><h2 class="mtitle">Hızlı Maç</h2>
+      <div class="mrows">
+        <div class="mrow"><span class="mk">Format</span><div class="seg" id="botSize"><button data-n="1">1v1</button><button data-n="2">2v2</button><button data-n="3">3v3</button></div></div>
+        <div class="mrow"><span class="mk">Bot seviyesi</span><div class="seg" id="botLevel"><button data-v="kolay">Kolay</button><button data-v="orta">Orta</button><button data-v="zor">Zor</button><button data-v="efsane">Çok Zor</button></div></div>
       </div>
     </div>
-
-    <div class="menu-foot">
-      <button class="link" data-go="help">❓ Nasıl oynanır</button>
-      <button class="link" data-go="keys">⌨️ Tuşlar</button>
-      <button class="link" data-go="taunts">💬 Laflar</button>
-      <button class="link" id="muteBtn">🔊 Ses</button>
+    <div class="mv mv-friends">
+      <button class="link mback" data-mv="home">← Geri <small>Esc</small></button><h2 class="mtitle">Arkadaşlarla</h2>
+      <div class="mv-sec">Ayrı bilgisayarlardan</div>
+      <div class="mrows">
+        <button class="mrow go" data-go="online"><span class="ic">🌐</span><span class="tx"><b id="onlineBtnTitle">Online Oyna</b><small id="onlineBtnSub">Oda kur, linki arkadaşlarına at — 1v1, 2v2, 3v3, co-op kupa</small></span><span class="arr">›</span></button>
+      </div>
+      <div class="mv-sec">Aynı klavyede</div>
+      <div class="mrows">
+        <button class="mrow go" data-go="local"><span class="ic">⚔️</span><span class="tx"><b>Kapışma</b><small>1v1 · birbirinize karşı</small></span><span class="arr">›</span></button>
+        <button class="mrow go" data-go="coop"><span class="ic">🤝</span><span class="tx"><b>Co-op 2v2</b><small>Aynı takımda · Çok Zor botlara karşı</small></span><span class="arr">›</span></button>
+        <button class="mrow go" data-go="kupa"><span class="ic">🏆</span><span class="tx"><b>Co-op Kupa</b><small>4 tur · bot takımlar zorlaşır · finalde dev BOSS</small></span><span class="arr">›</span></button>
+      </div>
     </div>
-  </div>
+    <div class="match-set">
+      <div class="mv-sec">Maç ayarları <span id="setSummary"></span></div>
+      <div class="mrows">
+        <div class="mrow"><span class="mk">Süre</span><select id="setTime"><option value="120">2 dk</option><option value="180">3 dk</option><option value="300">5 dk</option><option value="0">Sınırsız</option></select></div>
+        <div class="mrow"><span class="mk">Gol sınırı</span><select id="setGoals"><option value="3">3</option><option value="5">5</option><option value="7">7</option><option value="0">Yok</option></select></div>
+        <div class="mrow"><span class="mk">Mod</span><select id="setExtra"><option value="yok">Normal</option><option value="langirt">Langırt</option><option value="kaos">Kaos</option><option value="ikisi">Langırt + Kaos</option></select></div>
+        <div class="mrow"><span class="mk">Fauller</span><select id="setFouls"><option value="on">Açık · kayma, kart, frikik</option><option value="off">Kapalı</option></select></div>
+        <div class="mrow"><span class="mk">Stadyum</span><select id="setTheme"><option value="rastgele">Rastgele</option><option value="gunduz">Gündüz</option><option value="aksam">Akşam</option><option value="gece">Gece</option></select></div>
+      </div>
+    </div>
+    <button class="mstart" data-go="bot"><span class="tx"><b>Başla</b><small id="botSub">Isın, şutunu çalış</small></span><span class="arr">→</span></button>
+  </section>
 
-  <div class="menu-right glass">
-    <div class="lbl">KARAKTERİN</div>
-    <canvas id="menuPreview" width="220" height="220"></canvas>
+  <aside class="mright">
+    <canvas id="menuPreview" width="380" height="500"></canvas>
     <div class="char-name" id="menuCharName">—</div>
-    <div class="char-ab" id="menuCharAb">Yeteneklerini maç başında kartlarla seçersin</div>
-    <button class="btn" data-go="creator">✏️ Karakter & Forma</button>
-  </div>
+  </aside>
 </div>
 
 <!-- KARAKTER OLUŞTURUCU -->
 <div id="creator" class="screen hidden">
-  <div class="creator-wrap card">
-    <div class="creator-head">
-      <h2>Karakter & Forma</h2>
-      <div class="tabs" id="creatorTabs"><button data-i="0" class="on">Oyuncu 1</button><button data-i="1">Oyuncu 2</button></div>
+  <div class="cr-top">
+    <div class="cr-logo">T</div>
+    <div class="cr-nav" id="crNav">
+      <button data-cat="forma" class="on">Forma</button><button data-cat="yuz">Yüz</button><button data-cat="sac">Saç</button><button data-cat="aks">Aksesuar</button>
     </div>
-    <div class="creator-body">
-      <div class="creator-preview">
-        <canvas id="bigPreview" width="320" height="320"></canvas>
-        <button class="btn small ghost" id="randomBtn">🎲 Rastgele</button>
-      </div>
-      <div class="creator-form">
+    <div class="tabs" id="creatorTabs"><button data-i="0" class="on">Oyuncu 1</button><button data-i="1">Oyuncu 2</button></div>
+  </div>
+  <div class="cr-body">
+    <div class="cr-list" data-cat="forma">
+      <div class="cr-sec cat-forma">
         <div class="row2">
           <label class="field">İsim<input id="cName" maxlength="14" autocomplete="off"></label>
           <label class="field num">Numara<input id="cNum" type="number" min="0" max="99"></label>
         </div>
         <div class="field">Ana renk<div class="swatches" id="sw1"></div></div>
         <div class="field">İkinci renk<div class="swatches" id="sw2"></div></div>
-        <div class="field">Desen<div class="chips" id="patterns"></div></div>
-        <div class="field">Yüz<div class="chips" id="eyes"></div></div>
-        <div class="field">Saç<div class="chips" id="hairs"></div></div>
+        <div class="field">Desen<div class="chips rows" id="patterns"></div></div>
+      </div>
+      <div class="cr-sec cat-yuz"><div class="field">Ten rengi<div class="swatches" id="swS"></div></div><div class="field">Yüz ifadesi<div class="chips rows" id="eyes"></div></div></div>
+      <div class="cr-sec cat-sac">
         <div class="field">Saç rengi<div class="swatches" id="swH"></div></div>
-        <div class="field">Aksesuar<div class="chips" id="accs"></div></div>
+        <div class="field">Saç modeli<div class="chips rows" id="hairs"></div></div>
+      </div>
+      <div class="cr-sec cat-aks"><div class="field">Aksesuar<div class="chips rows" id="accs"></div></div></div>
+    </div>
+    <div class="cr-hero">
+      <canvas id="bigPreview" width="420" height="560"></canvas>
+      <div class="cr-card">
+        <div class="cr-id"><div class="cr-num" id="crNum">10</div><div><div class="cr-pos">FORVET · ORTA SAHA</div><div class="cr-name" id="crBigName">OYUNCU</div></div></div>
+        <div class="cr-facts" id="crFacts"></div>
       </div>
     </div>
-    <div class="creator-foot">
-      <button class="btn primary" id="creatorDone">✔ Kaydet ve Dön</button>
-    </div>
+  </div>
+  <div class="cr-foot">
+    <button class="btn ghost" id="randomBtn">🎲 Rastgele</button>
+    <button class="btn primary" id="creatorDone">✔ Kaydet ve Dön</button>
   </div>
 </div>
 
@@ -123,6 +147,8 @@
       <p class="muted">Oda senin tarayıcında çalışır, arkadaşların sana bağlanır. Boş kalan yerlerde bot oynar.</p>
       <div class="lbl">Mod</div>
       <div class="seg big" id="hostSize"><button data-n="1">1v1</button><button data-n="2">2v2</button><button data-n="3">3v3</button></div>
+      <label class="field">Takım düzeni<select id="hostCoop"><option value="versus">Karşılıklı takımlar</option><option value="coop">Arkadaşlarla aynı takım · botlara karşı</option><option value="kupa">🏆 Co-op Kupa · 4 tur, finalde Boss</option></select></label>
+      <label class="field">Bot seviyesi<select id="hostBot"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option><option value="efsane">Çok Zor</option></select></label>
       <button class="btn primary wide" id="hostBtn">🏟️ Oda Kur</button>
     </div>
     <div class="glass panel">
@@ -149,6 +175,9 @@
     </div>
     <div class="lobby-settings">
       <div class="seg" id="lbSize"><button data-n="1">1v1</button><button data-n="2">2v2</button><button data-n="3">3v3</button></div>
+      <label>Takım düzeni<select id="lbCoop"><option value="versus">Karşılıklı</option><option value="coop">Hepimiz aynı takım · botlara karşı</option><option value="kupa">🏆 Co-op Kupa (4 tur, final Boss)</option></select></label>
+      <span id="lbKupa" class="kupa-next hidden"></span>
+      <label>Bot seviyesi<select id="lbBot"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option><option value="efsane">Çok Zor</option></select></label>
       <label>Süre<select id="lbTime"><option value="120">2 dk</option><option value="180">3 dk</option><option value="300">5 dk</option><option value="0">Sınırsız</option></select></label>
       <label>Gol<select id="lbGoals"><option value="3">3</option><option value="5">5</option><option value="7">7</option><option value="0">Yok</option></select></label>
       <label>Mod<select id="lbExtra"><option value="yok">Normal</option><option value="langirt">Langırt</option><option value="kaos">Kaos</option><option value="ikisi">Langırt + Kaos</option></select></label>
@@ -171,57 +200,42 @@
 
 <!-- YARDIM -->
 <div id="help" class="screen hidden">
-  <div class="help-wrap card">
-    <h2>Nasıl Oynanır</h2>
-    <div class="help-grid">
-      <div>
-        <h3>Temeller</h3>
-        <ul>
-          <li><b>Şut:</b> Topun yanındayken şut tuşuna bas.</li>
-          <li><b>Şut:</b> Şut tuşuna bas ve <u>bırak</u>: tuşu bıraktığın an vurursun. Ne kadar uzun basılı tutarsan o kadar sert (halka dolar). Basılı tutarken yavaşlarsın.</li>
-          <li><b>Rakibe vur:</b> Top uzaktayken rakibin dibinde şutu bırakırsan ona vurursun. Sert şutla isabet ettirmek de sayılır. <b>Ard arda 3 isabette rakip sersemler</b> (2.5 sn içinde vurmazsan sayaç sıfırlanır). Roket şut rakibi uçurur!</li>
-          <li><b>Mükemmel şut:</b> Halka dolup <span style="color:#7fd1ff">maviye döndüğü an</span> bırakırsan şut çok daha sert gider.</li>
-          <li><b>Ekstra modlar (menüden seçilir):</b> <i>Langırt</i>: ortadaki tamponlar topu ve oyuncuları fırlatır. <i>Kaos</i>: ara ara buzlu zemin, dev top, meteor yağmuru ya da herkese turbo gelir.</li>
-          <li><b>Emoji:</b> 5-6-7-8 tuşları (P2: 9 0 * -) 😂🔥😡👍</li>
-          <li><b>Enerji küresi:</b> Sahaya ara ara düşen ⚡ küreyi kap: bekleme süresi en uzun kalan yeteneğin hemen hazır olur, koşu barın dolar.</li>
-          <li><b>Koşu:</b> Shift ile sprint at. Alttaki bar biter, biterse bir süre koşamazsın.</li>
-          <li><b>Nişan:</b> Şut anında hangi yöne basıyorsan top o yöne kayar.</li>
-          <li><b>Yetenek kartları:</b> Maç başında 3 kart seçersin. Maçta 1-2-3 tuşlarıyla her birini ayrı kullanırsın, her birinin kendi bekleme süresi var. Aynı anda basıp kombolayabilirsin.</li>
-          <li>Süre bitince eşitlik varsa <b>altın gol</b>.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Tuşlar</h3>
-        <table class="keys" id="helpKeys"></table>
-        <p class="muted">Esc: duraklat / çık</p>
-      </div>
+  <div class="dr-top">
+    <div class="cr-logo">?</div>
+    <div class="dr-title"><div class="draft-who">Rehber</div><h2>Nasıl Oynanır</h2></div>
+    <div class="dr-tabs" id="helpTabs"><button data-h="temel" class="on">Temeller</button><button data-h="kontrol">Kontroller</button><button data-h="yetenek">Yetenekler</button><button data-h="mod">Modlar</button></div>
+  </div>
+  <div class="dr-body">
+    <div class="dr-list" id="helpList"></div>
+    <div class="dr-detail">
+      <div class="dd-video hidden" id="hpVideoBox"><canvas id="hpVideo" width="640" height="360"></canvas><span class="dd-live">● ÖRNEK</span></div>
+      <div id="helpDetail" class="hp-detail"></div>
     </div>
-    <h3>Yetenekler</h3>
-    <div class="help-abs" id="helpAbs"></div>
-    <button class="btn primary" data-go="menu">Tamam</button>
   </div>
 </div>
 
 <!-- KART SEÇİMİ -->
 <div id="draft" class="screen hidden">
-  <div class="draft-wrap">
-    <div class="draft-head">
-      <canvas id="draftChar" width="90" height="90"></canvas>
-      <div>
-        <div class="draft-who" id="draftWho">Oyuncu 1</div>
-        <h2>Yetenek kartlarını seç</h2>
-        <div class="muted">3 kart seç. Maçta üçü de elinde: <b>1 - 2 - 3</b> tuşlarıyla istediğini kullan, aynı anda basıp <b>kombola</b> (ör. Roket + Falso = falsolu roket). Her kartın kendi bekleme süresi var.</div>
-      </div>
-      <div class="draft-timer hidden" id="draftTimer">30</div>
+  <div class="dr-top">
+    <canvas id="draftChar" width="90" height="90"></canvas>
+    <div class="dr-title">
+      <div class="draft-who" id="draftWho">Oyuncu 1</div>
+      <h2>Yetenek Kartları</h2>
     </div>
-    <div class="cards" id="draftCards"></div>
-    <div class="draft-foot">
-      <div class="draft-picked" id="draftPicked"></div>
-      <button class="btn ghost" id="draftRandom">🎲 Rastgele</button>
-      <button class="btn primary" id="draftOk" disabled>Hazır ✔</button>
-    </div>
-    <div class="draft-wait hidden" id="draftWait"><div class="spinner"></div>Diğer oyuncular kartlarını seçiyor…</div>
+    <div class="dr-tabs" id="draftTabs"><button data-c="all" class="on">Hepsi</button><button data-c="atk">Hücum</button><button data-c="def">Savunma</button><button data-c="foe">Rakibe Etki</button></div>
+    <div class="draft-timer hidden" id="draftTimer">30</div>
   </div>
+  <div class="dr-body">
+    <div class="dr-list" id="draftCards"></div>
+    <div class="dr-detail"><div class="dd-video"><canvas id="ddVideo" width="640" height="360"></canvas><span class="dd-live">● ÖRNEK</span></div><div id="draftDetail"></div></div>
+  </div>
+  <div class="dr-foot">
+    <div class="dr-hint">3 kart seç · maçta <b>1 · 2 · 3</b> tuşlarıyla kullan · aynı anda bas = <b>kombo</b></div>
+    <div class="draft-picked" id="draftPicked"></div>
+    <button class="btn ghost" id="draftRandom">🎲 Rastgele</button>
+    <button class="btn primary" id="draftOk" disabled>Hazır ✔</button>
+  </div>
+  <div class="draft-wait hidden" id="draftWait"><div class="spinner"></div>Diğer oyuncular kartlarını seçiyor…</div>
 </div>
 
 <!-- LAFLAR -->
@@ -281,15 +295,30 @@
 <div id="replayTag">▶ TEKRAR <small>Space: geç</small></div>
 <div id="netBanner" class="hidden"><div class="spinner"></div><span></span></div>
 
+<div id="careerScreen" class="screen hidden"></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="js/config.js?v=23"></script>
-<script src="js/sim.js?v=23"></script>
-<script src="js/bot.js?v=23"></script>
-<script src="js/audio.js?v=23"></script>
-<script src="js/input.js?v=23"></script>
-<script src="js/render.js?v=23"></script>
-<script src="js/net.js?v=23"></script>
-<script src="js/main.js?v=23"></script>
+<script src="js/config.js?v=53"></script>
+<script src="js/sim.js?v=53"></script>
+<script src="js/bot.js?v=53"></script>
+<script src="js/rules.js?v=53"></script>
+<script src="js/audio.js?v=53"></script>
+<script src="js/input.js?v=53"></script>
+<script src="js/render.js?v=53"></script>
+<script src="js/hero.js?v=53"></script>
+<script src="js/net.js?v=53"></script>
+<script src="js/career_data.js?v=53"></script>
+<script src="js/career_real.js?v=53"></script>
+<script src="js/career.js?v=53"></script>
+<script src="js/main.js?v=53"></script>
+<script src="js/careerui.js?v=53"></script>
+<script src="js/drills.js?v=53"></script>
+<script src="js/cx_moments.js?v=53"></script>
+<script src="js/cx_objectives.js?v=53"></script>
+<script src="js/cx_rival.js?v=53"></script>
+<script src="js/cx_traits.js?v=53"></script>
+<script src="js/cx_style.js?v=53"></script>
+<script src="js/cx_manager.js?v=53"></script>
+<script src="js/cx_coop.js?v=53"></script>
 </body>
 </html>

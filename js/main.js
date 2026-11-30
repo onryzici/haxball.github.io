@@ -16,6 +16,24 @@
   if (settings.theme === 'kar') settings.theme = 'rastgele';
   if (!['yok', 'langirt', 'kaos', 'ikisi'].includes(settings.extra)) settings.extra = 'yok';
   delete settings.map; delete settings.chaos;
+  // Co-op Kupa: arkadaşınla aynı takım, gittikçe zorlaşan bot takımları, finalde Boss
+  const KUPA = [
+    { name: 'Tur 1 · Isınma', bot: 'orta' },
+    { name: 'Tur 2 · Çeyrek Final', bot: 'zor' },
+    { name: 'Tur 3 · Yarı Final', bot: 'efsane' },
+    { name: 'FİNAL · BOSS', bot: 'efsane', boss: true },
+  ];
+  let kupa = null; // { r } — aktif kupa koşusu (yerel coop ya da oda sahibi)
+  function kupaOpts(opts) {
+    if (!kupa) return opts;
+    const R0 = KUPA[kupa.r];
+    return Object.assign(opts, { goals: 3, time: 150, boss: !!R0.boss, kupa: { r: kupa.r, n: KUPA.length, name: R0.name } });
+  }
+  function bossify(cs, teams) {
+    let k = -1; teams.forEach((t, i) => { if (t === 1) k = i; });
+    if (k >= 0) cs[k] = Object.assign({}, cs[k], { name: 'BOSS ' + cs[k].name.replace(/^BOT /, '').slice(0, 8) });
+    return cs;
+  }
   const pickMap = () => (settings.extra === 'langirt' || settings.extra === 'ikisi') ? 'langirt' : 'klasik';
   const pickChaos = () => settings.extra === 'kaos' || settings.extra === 'ikisi';
   const pickTheme = () => settings.theme === 'rastgele' ? ['gunduz', 'aksam', 'gece'][(Math.random() * 3) | 0] : settings.theme;
@@ -44,7 +62,7 @@
   const mouse = { x: 0, y: 0 };
   window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
 
-  const SCREENS = ['menu', 'creator', 'online', 'lobbyScreen', 'help', 'pause', 'endScreen', 'draft', 'keys', 'taunts'];
+  const SCREENS = ['menu', 'creator', 'online', 'lobbyScreen', 'help', 'pause', 'endScreen', 'draft', 'keys', 'taunts', 'careerScreen'];
   function show(id) {
     for (const s of SCREENS) $(s).classList.toggle('hidden', s !== id);
     if (id === 'menu') refreshMenu();
@@ -65,6 +83,7 @@
     // arkada bazen 1v1 bazen 2v2 oynanır
     const n = Math.random() < 0.5 ? 2 : 4, teams = n === 2 ? [0, 1] : [0, 0, 1, 1];
     const cs = teamKits(teams.map(() => TP.randomChar()), teams);
+    TP.setField(n / 2); R.resize();
     sim = new TP.Sim({ chars: cs, teams, timeLimit: 0, scoreLimit: 0, decks: teams.map(() => TP.randomDeck()) });
     bots = teams.map((_, i) => new TP.Bot(i % 2 ? 'orta' : 'zor'));
     matchTeams = teams; me = -1;
@@ -86,8 +105,10 @@
       return o;
     });
   }
+  const isLocal = () => mode === 'local' || mode === 'coop';
   const isTeamMatch = () => matchChars && matchChars.length > 2;
   function teamName(t) {
+    if (matchOpts && matchOpts.teamNames && mode !== 'attract') return matchOpts.teamNames[t];
     if (!matchChars) return '';
     const i = matchTeams.indexOf(t); if (i < 0) return '';
     return isTeamMatch() ? matchChars[i].name + ' takımı' : matchChars[i].name;
@@ -102,8 +123,13 @@
     remotes = new Map(); stallShown = false;
     if (m !== 'guest') cs = teamKits(cs, teams);
     matchChars = cs; matchOpts = opts; matchTeams = teams;
-    me = ex.me != null ? ex.me : (m === 'local' ? -1 : 0);
-    sim = new TP.Sim({ chars: cs, teams, timeLimit: opts.time, scoreLimit: opts.goals, decks, client: m === 'guest', map: opts.map || 'klasik', chaos: !!opts.chaos });
+    me = ex.me != null ? ex.me : ((m === 'local' || m === 'coop') ? -1 : 0);
+    if (!opts.field) opts.field = Math.max(teams.filter(t => t === 0).length, teams.filter(t => t === 1).length);
+    TP.setField(opts.field);
+    sim = new TP.Sim({ chars: cs, teams, timeLimit: opts.time, scoreLimit: opts.goals, decks, client: m === 'guest', map: opts.map || 'klasik', chaos: !!opts.chaos, boss: !!opts.boss,
+      fouls: opts.fouls != null ? opts.fouls : settings.fouls !== 'off',
+      mods: opts.mods, startScore: opts.startScore, allowDraw: !!opts.allowDraw, drill: !!opts.drill, goalPause: opts.goalPause, kickoff: opts.kickoff });
+    if (opts.kupa) setTimeout(() => centerText('🏆 ' + opts.kupa.name, 1800, true), 300);
     if (!opts.theme) opts.theme = pickTheme();
     R.setTheme(opts.theme);
     recBuf = []; replay = null; setReplayUI(false);
@@ -111,29 +137,32 @@
     lastSnapTk = -1; lastEvId = 0; recentEv = [];
     hostIns = []; pred = []; pendingSnap = null; snapAt = 0; off = new Array(2 + cs.length * 2).fill(0);
     R.setTeams(cs, teams); R.reset();
-    R.setViewer(m === 'local' ? 'shared' : me >= 0 ? teams[me] : 'izle');
-    R.setMe(m === 'local' ? -1 : me);
+    R.setViewer((m === 'local' || m === 'coop') ? 'shared' : me >= 0 ? teams[me] : 'izle');
+    R.setMe((m === 'local' || m === 'coop') ? -1 : me);
     for (const s of SCREENS) $(s).classList.add('hidden');
     $('hud').classList.remove('hidden');
     // yetenek kartları: 1v1'de iki taraf; takım maçında yalnız kendi kartın (kendi tarafında)
     hudIdx = cs.length === 2 ? [teams.indexOf(0), teams.indexOf(1)] : [-1, -1];
     if (cs.length > 2 && me >= 0) hudIdx[teams[me]] = me;
+    if (m === 'coop') hudIdx = [0, 1];
     for (let t = 0; t < 2; t++) {
       const ci = teams.indexOf(t);
       $('sbName' + t).textContent = teamName(t);
       $('sbBadge' + t).style.background = `linear-gradient(90deg, ${cs[ci].c1} 50%, ${cs[ci].c2} 50%)`;
       const card = $('ab' + t);
-      card.style.setProperty('--tc', cs[ci].c1);
+      card.style.setProperty('--tc', cs[hudIdx[t] >= 0 ? hudIdx[t] : ci].c1);
+      card.title = hudIdx[t] >= 0 ? cs[hudIdx[t]].name : '';
       card.classList.toggle('hidden', hudIdx[t] < 0);
     }
     hud.ab = [null, null]; hud.slot = [[], []];
     $('ping').classList.toggle('hidden', !(m === 'host' || m === 'guest'));
     hud.score = [-1, -1];
     const L = (s, a) => I.label(s, a, 1);
-    const hint = m === 'local'
+    const hint = (isLocal() || (m === 'career' && career && career.meIdx2 != null))
       ? `P1: WASD • ${L('p1', 'kick')} şut • ${L('p1', 'sp')} koş • 1-2-3 yetenek • 5-8 emoji   |   P2: Oklar • ${L('p2', 'kick')} şut • ${L('p2', 'sp')} koş • ${L('p2', 'ab1')}-${L('p2', 'ab2')}-${L('p2', 'ab3')} yetenek`
       : `${I.label('solo', 'kick')}: basılı tut → BIRAK = şut • ${I.label('solo', 'sp')} koş • 1-2-3 yetenek (aynı anda bas = KOMBO) • 5-8 emoji • Esc menü`;
     const h = $('controlsHint'); h.textContent = hint; h.classList.remove('fade', 'hidden');
+    if (m === 'career' && me < 0) h.classList.add('hidden'); // teknik direktör izleme modu: oyuncu yok
     clearTimeout(hintTimer); hintTimer = setTimeout(() => h.classList.add('fade'), 7000);
     let ser0 = null; try { ser0 = JSON.parse(sessionStorage.getItem(seriesKey())); } catch (e) {}
     const mapName = opts.map === 'langirt' ? ' Langırt sahasında' : '';
@@ -145,21 +174,24 @@
   // i: oyuncu, k: yuva -> tuş adı (karşı taraf ise boş)
   function slotKey(i, k) {
     const act = 'ab' + (k + 1);
-    if (mode === 'local') return I.label(i === 0 ? 'p1' : 'p2', act, 1);
+    if (isLocal()) return I.label(i === 0 ? 'p1' : 'p2', act, 1);
+    if (mode === 'career' && career && career.meIdx2 != null) { if (i === me) return I.label('p1', act, 1); if (i === career.meIdx2) return I.label('p2', act, 1); }
     if (i === me) return I.label('solo', act, 1);
     return '';
   }
 
   function hostStep() {
     let inputs;
-    if (mode === 'local') inputs = [I.read('p1', 0), I.read('p2', 1)];
+    if (isLocal()) inputs = sim.players.map((_, i) => bots[i] ? bots[i].think(sim, i) : I.read(i === 0 ? 'p1' : 'p2', i));
     else inputs = sim.players.map((_, i) => {
       if (bots[i]) return bots[i].think(sim, i);
+      if (mode === 'career' && career && career.meIdx2 != null) { if (i === me) return I.read('p1', 0); if (i === career.meIdx2) return I.read('p2', 1); }
       if (i === me) return I.read('solo', 0);
       const r = remotes.get(i); return r ? r.inp : TP.NO_INPUT;
     });
     if (mode === 'host') hostIns = inputs;
     sim.step(inputs);
+    if (mode === 'career' && career) careerHook('onTick');
     const evs = sim.events; sim.events = [];
     for (const e of evs) { e.tk = sim.tick; handleEvent(e, mode === 'attract'); }
     if (mode === 'host' && net) {
@@ -178,10 +210,12 @@
     power: ['{n} sert vurdu!', 'Bomba gibi şut {n}\'den!', '{n} topu patlattı!'],
     burn: ['{v} alevlerin içinde kaldı!', 'Roket {v}\'yi yerle bir etti!'],
     tired: ['{n} nefes nefese kaldı!', '{n} çok yoruldu, biraz dinlenmeli.'],
-    ab: { dev: '{n} devleşti!', sok: '{n} şok dalgasıyla ortalığı dağıttı!', atilma: '{n} rüzgar gibi atıldı!', roket: '{n} roket şutu hazırlıyor!', falso: '{n} falsolu bir şey deneyecek…',
+    ab: { dev: '{n} devleşti!', sok: '{n} şok dalgasıyla ortalığı dağıttı!', atilma: '{n} rüzgar gibi atıldı!', roket: '{n} roketi ateşledi!',
       miknatis: '{n} topu ayağına çekiyor!', buz: '{n} rakibini dondurdu!', isinlan: '{n} topun arkasına ışınlandı!', kalkan: '{n} kalesinin önüne duvar ördü!', eldiven: '{n} eldivenlerini giydi!',
-      hayalet: '{n} hayalete dönüştü!', turbo: '{n} turboyu açtı!', kucult: '{n} rakibini karıncaya çevirdi!', ters: '{n} rakibinin beynini ters çevirdi!', bomba: '{n} topa bomba bağladı!',
-      mayin: '{n} mayın döşüyor…', ruzgar: '{n} fırtına çıkardı!', lastik: 'Top lastik gibi! {n} işi şansa bıraktı.', cagir: '{n} topu sihirle çağırdı!', sis: 'Top kayboldu! {n} sis bıraktı!' },
+      hayalet: '{n} hayalete dönüştü!', turbo: '{n} turboyu açtı!', ters: '{n} rakibinin beynini ters çevirdi!', bomba: '{n} topa bomba bağladı!',
+      mayin: '{n} mayın döşüyor…', cagir: '{n} topu kendine çağırdı!', karadelik: '{n} kara delik açtı, her şey içine çekiliyor!',
+      yerdegis: '{n} yer değiştirdi!', zaman: '{n} zamanı durdurdu!', kanca: '{n} kancayı fırlattı!',
+      sahte: 'Hangisi gerçek top?! {n} ortalığı karıştırdı!', devtop: 'Top dev gibi oldu!', portal: '{n} portal açtı!', yag: '{n} sahaya yağ döktü!', hava: '{n} hava saldırısı çağırdı!', cal: '{n} bir yetenek çaldı!' },
     overtime: ['Süre bitti, eşitlik! Altın gol zamanı!'],
     dizzy: ['{n} yıldızları sayıyor!', '{n} sersemledi, kafası dönüyor!', 'Üç darbe, {n} yere serildi!'],
     burn2: ['{v} füzeyle uzaya gönderildi!', 'Roket {v}\'yi tribünlere uçurdu!', '{v} havada takla atıyor!'],
@@ -207,9 +241,12 @@
   // ---------- olaylar ----------
   function handleEvent(e, silent) {
     R.onEvent(e);
+    if (career && mode === 'career') careerEvent(e);
+    if (TP.Rules && !silent) TP.Rules.onEvent(e, { R, center: (t, ms) => centerText(t, ms, true), spiker: (t, ms, f) => spiker(t, ms, f), whistle: () => A.whistle(false),
+      name: (i) => (matchChars && matchChars[i] ? matchChars[i].name : 'Oyuncu') });
     if (silent) return;
     const nm = (t) => teamName(t);
-    const pn = (e) => e.pi != null && e.pi >= 0 && matchChars && matchChars[e.pi] ? matchChars[e.pi].name : pn(e);
+    const pn = (e) => e.pi != null && e.pi >= 0 && matchChars && matchChars[e.pi] ? matchChars[e.pi].name : nm(e.team >= 0 ? e.team : 0);
     switch (e.k) {
       case 'kick': A.kick(e.s); break;
       case 'curve': A.curve(); break;
@@ -248,7 +285,10 @@
         spiker(fmtLine(line, { n: e.own ? nm(e.team) : pn(e), o: pn(e), k }), 3500, true);
         break;
       }
-      case 'overtime': A.whistle(false); centerText('ALTIN GOL!', 2000, true); spiker(LINES.overtime[0], 3000, true); break;
+      case 'overtime': A.whistle(false); centerText('UZATMA · 30 SN', 2000, true); spiker('Berabere! 30 saniyelik uzatma — ilk gol kazanır, olmazsa penaltılar!', 3500, true); break;
+      case 'pens': A.whistle(true); centerText('PENALTILAR!', 2200, true); spiker('Uzatmada da gol yok! Kazanan penaltılarla belli olacak!', 3500, true); break;
+      case 'pen_setup': spiker(`${pn(e)} topun başında… (${e.n}. penaltı)`, 2500, true); break;
+      case 'pen': if (e.goal) { A.goal(); centerText('GOL!', 1100, true); } else { A.post(4); centerText('KAÇTI!', 1100, true); } break;
       case 'end': A.whistle(true); A.end(); if (e.winner >= 0) spiker(fmtLine(pick(LINES.end), { n: nm(e.winner) }), 4000, true); setTimeout(showEnd, 1700); break;
     }
   }
@@ -306,7 +346,7 @@
           el.title = A_.name;
         });
       }
-      const armed = { roket: p.rocket > 0, falso: p.curve > 0, miknatis: p.magnet > 0, dev: p.giant > 0, hayalet: p.ghost > 0, turbo: p.turbo > 0, eldiven: p.glove > 0 };
+      const armed = { roket: p.rocket > 0, miknatis: p.magnet > 0, dev: p.giant > 0, hayalet: p.ghost > 0, turbo: p.turbo > 0, eldiven: p.glove > 0 };
       slots.forEach((el, k) => {
         const a = p.deck && p.deck[k];
         if (!a) return;
@@ -350,6 +390,7 @@
   function showEnd() {
     if (endShown || !sim || sim.phase !== 'over') return;
     endShown = true;
+    if (mode === 'career') { finishCareer(false); return; }
     const cs = matchChars, w = sim.winner;
     let title;
     const myT = me >= 0 && mode !== 'local' ? matchTeams[me] : -1;
@@ -375,13 +416,25 @@
     $('endNote').innerHTML = `<div class="series">SERİ <span style="color:${teamCol(0)}">${ser[0]}</span> – <span style="color:${teamCol(1)}">${ser[1]}</span></div>` + (mode === 'guest' ? '<br>Oda sahibi yeni maçı başlatınca devam edersin.' : '');
     $('lobbyBtn').classList.toggle('hidden', mode !== 'host');
     $('rematchBtn').textContent = mode === 'guest' ? '🔁 Rövanş iste' : '🔁 Rövanş';
+    const ku = matchOpts && matchOpts.kupa;
+    if (ku) {
+      const won = w === 0, last = ku.r >= ku.n - 1;
+      $('endTitle').textContent = won ? (last ? 'ŞAMPİYON! 🏆👑' : 'TURU GEÇTİNİZ!') : w < 0 ? 'BERABERE — ELENDİNİZ' : 'ELENDİNİZ';
+      const steps = KUPA.map((k, i) => `<span class="kstep${i < ku.r || (i === ku.r && won) ? ' done' : i === ku.r ? ' cur' : ''}">${i === KUPA.length - 1 ? '👑' : i + 1}</span>`).join('');
+      $('endNote').innerHTML = `<div class="kupa-road">${steps}</div>` + (mode === 'guest' ? '<br>Oda sahibi sonraki maçı başlatınca devam edersin.' : '');
+      if (kupa && mode !== 'guest') {
+        if (won && !last) { kupa.r = ku.r + 1; $('rematchBtn').textContent = '▶ ' + KUPA[kupa.r].name; }
+        else { kupa.r = 0; $('rematchBtn').textContent = won ? '🏆 Yeni Kupa' : '🔁 Kupaya Baştan'; }
+        if (lobby) pushLobby();
+      }
+    }
     $('endMenuBtn').textContent = mode === 'host' ? 'Odayı Kapat' : mode === 'guest' ? 'Odadan Çık' : 'Menü';
     show('endScreen');
   }
 
   function rematch() {
     A.uiOk();
-    if (mode === 'bot' || mode === 'local') beginOffline(mode);
+    if (mode === 'bot' || isLocal()) beginOffline(mode);
     else if (mode === 'host') hostBeginDraft();
     else if (mode === 'guest' && net) { net.send({ t: 'rematch' }); toast('Rövanş isteği oda sahibine gönderildi'); }
   }
@@ -391,6 +444,7 @@
     if (net) { net.close(); net = null; }
     draft = null; lobby = null; guestLobby = null; playing = null; joining = false;
     startAttract();
+    menuView('home');
     show('menu');
   }
 
@@ -400,22 +454,24 @@
     const online = mode === 'host' || mode === 'guest';
     if (!online) paused = true;
     $('pauseTitle').textContent = online ? 'Menü (maç devam ediyor)' : 'Duraklatıldı';
-    $('restartBtn').classList.toggle('hidden', mode === 'guest');
-    $('quitBtn').textContent = mode === 'host' ? 'Odayı Kapat' : online ? 'Odadan Çık' : 'Menüye Dön';
+    $('restartBtn').classList.toggle('hidden', mode === 'guest' || mode === 'career');
+    $('quitBtn').textContent = mode === 'career' ? (career && career.spec.drill ? 'Antrenmanı Bitir' : 'Maçı Bırak') : mode === 'host' ? 'Odayı Kapat' : online ? 'Odadan Çık' : 'Menüye Dön';
     show('pause');
   }
   function closePause() { paused = false; $('pause').classList.add('hidden'); }
   window.addEventListener('keydown', (e) => {
     A.init();
     if (e.code === 'Escape') {
+      if (I.capturing && I.capturing()) return;
       if (visible('pause')) closePause();
+      else if (goBack()) {}
       else if (mode !== 'attract' && !visible('endScreen') && !visible('draft')) openPause();
     }
   });
   window.addEventListener('pointerdown', () => A.init());
   $('resumeBtn').onclick = () => { A.ui(); closePause(); };
   $('restartBtn').onclick = () => { A.ui(); if (mode === 'host') hostBeginDraft(); else startMatch(mode, matchChars, matchOpts, sim.players.map(p => p.deck), matchEx); };
-  $('quitBtn').onclick = () => { A.ui(); quitToMenu(); };
+  $('quitBtn').onclick = () => { A.ui(); if (mode === 'career' && career) { closePause(); finishCareer(true); } else quitToMenu(); };
   $('rematchBtn').onclick = rematch;
   $('endMenuBtn').onclick = () => { A.ui(); quitToMenu(); };
   $('lobbyBtn').onclick = () => { A.ui(); hostBackToLobby(); };
@@ -430,19 +486,29 @@
     $('setGoals').value = String(settings.goals);
     $('setTheme').value = settings.theme;
     $('setExtra').value = settings.extra;
+    $('setFouls').value = settings.fouls === 'off' ? 'off' : 'on';
+    { const ex = $('setExtra').selectedOptions[0], th = $('setTheme').selectedOptions[0];
+      $('setSummary').textContent = `${$('setTime').selectedOptions[0].textContent} · ${$('setGoals').value === '0' ? 'gol sınırı yok' : $('setGoals').value + ' gol'} · ${ex ? ex.textContent : ''} · ${th ? th.textContent : ''}`; }
     $('muteBtn').textContent = A.muted ? '🔇 Ses kapalı' : '🔊 Ses açık';
   }
   $('botSize').onclick = (e) => { const n = +e.target.dataset.n; if (!n) return; settings.botSize = n; save('tp_settings', settings); A.ui(); refreshMenu(); };
   $('botLevel').onclick = (e) => { const v = e.target.dataset.v; if (!v) return; settings.bot = v; save('tp_settings', settings); A.ui(); refreshMenu(); };
-  $('setTime').onchange = (e) => { settings.time = +e.target.value; save('tp_settings', settings); };
-  $('setGoals').onchange = (e) => { settings.goals = +e.target.value; save('tp_settings', settings); };
-  $('setTheme').onchange = (e) => { settings.theme = e.target.value; save('tp_settings', settings); };
-  $('setExtra').onchange = (e) => { settings.extra = e.target.value; save('tp_settings', settings); };
+  $('setTime').onchange = (e) => { settings.time = +e.target.value; save("tp_settings", settings); refreshMenu(); };
+  $('setGoals').onchange = (e) => { settings.goals = +e.target.value; save("tp_settings", settings); refreshMenu(); };
+  $('setTheme').onchange = (e) => { settings.theme = e.target.value; save("tp_settings", settings); refreshMenu(); };
+  $('setFouls').onchange = (e) => { settings.fouls = e.target.value; save('tp_settings', settings); refreshMenu(); };
+  $('setExtra').onchange = (e) => { settings.extra = e.target.value; save("tp_settings", settings); refreshMenu(); };
   $('muteBtn').onclick = () => { A.init(); A.toggleMute(); refreshMenu(); };
 
   function beginOffline(m) {
     const opts = { time: settings.time, goals: settings.goals, theme: pickTheme(), map: pickMap(), chaos: pickChaos() };
-    if (m === 'bot') {
+    if (m === 'coop') {
+      const cs = [chars[0], chars[1], botChar(0), botChar(1)], teams = [0, 0, 1, 1];
+      kupaOpts(opts); if (opts.boss) bossify(cs, teams);
+      openDraft([{ idx: 0, ch: cs[0], slot: 0 }, { idx: 1, ch: cs[1], slot: 1 }], (decks) =>
+        startMatch('coop', cs, opts, [decks[0], decks[1], TP.randomDeck(), TP.randomDeck()],
+          { teams, me: -1, botIdx: [2, 3], botLevel: kupa ? KUPA[kupa.r].bot : 'efsane' }));
+    } else if (m === 'bot') {
       const n = settings.botSize || 1;
       const cs = [chars[0]], teams = [0], botIdx = [];
       for (let k = 1; k < n * 2; k++) { cs.push(botChar(k)); teams.push(k < n ? 0 : 1); botIdx.push(k); }
@@ -453,28 +519,151 @@
     }
   }
 
+  function menuView(v) {
+    $('menu').dataset.view = v;
+    const items = [...document.querySelectorAll('#mlist .mi')];
+    const it = items.find(b => b.dataset.mv === v);
+    if (it) focusItem(it, true);
+    renderBack();
+  }
+  // menü listesi: üzerine gelince / oklarla seçilince ortada açıklama
+  function focusItem(b, keepView) {
+    document.querySelectorAll('#mlist .mi').forEach(x => x.classList.toggle('on', x === b));
+    $('mTitle').textContent = b.dataset.t || b.textContent; $('mDesc').textContent = b.dataset.d || '';
+    if (!keepView && $('menu').dataset.view !== 'home' && !b.dataset.mv) { $('menu').dataset.view = 'home'; renderBack(); }
+  }
+  document.querySelectorAll('#mlist .mi').forEach(b => {
+    b.addEventListener('mouseenter', () => { if ($('menu').dataset.view === 'home') focusItem(b); });
+    b.addEventListener('focus', () => { if ($('menu').dataset.view === 'home') focusItem(b); });
+  });
+  focusItem(document.querySelector('#mlist .mi'));
+  // ---- GERİ: her ekranda sol üstte görünür düğme + Esc ----
+  const backFab = document.createElement('button');
+  backFab.className = 'back-fab hidden'; backFab.innerHTML = '← Geri<small>Esc</small>';
+  document.body.appendChild(backFab);
+  function backTarget() {
+    if (mode !== 'attract' && !visible('endScreen')) return null; // maç sırasında Esc = duraklat
+    if (visible('menu')) return $('menu').dataset.view !== 'home' ? 'menuHome' : null;
+    for (const s of ['creator', 'online', 'lobbyScreen', 'help', 'keys', 'taunts', 'draft', 'endScreen', 'careerScreen']) if (visible(s)) return s;
+    return null;
+  }
+  function goBack() {
+    const t = backTarget(); if (!t) return false;
+    A.ui();
+    if (t === 'menuHome') menuView('home');
+    else if (t === 'creator') $('creatorDone').click();
+    else if (t === 'online') $('onlineBack').click();
+    else if (t === 'lobbyScreen') $('lbLeave').click();
+    else if (t === 'endScreen') $('endMenuBtn').click();
+    else if (t === 'draft') { if (draft && draft.online) return false; clearInterval(draft && draft.timer); draft = null; kupa = null; quitToMenu(); }
+    else if (t === 'careerScreen') { if (TP.CareerUI && TP.CareerUI.back) { if (!TP.CareerUI.back()) quitToMenu(); } else quitToMenu(); }
+    else { I.cancelCapture(); show('menu'); }
+    renderBack(); return true;
+  }
+  function renderBack() {
+    const t = backTarget();
+    // kendi geri düğmesi olan ekranlarda (lobi, kariyer, maç sonu) gösterme
+    backFab.classList.toggle('hidden', !!(!t || t === 'menuHome' || t === 'lobbyScreen' || t === 'endScreen' || t === 'careerScreen' || (t === 'draft' && draft && draft.online)));
+  }
+  backFab.onclick = goBack;
+  setInterval(renderBack, 250);
+  window.addEventListener('keydown', (e) => {
+    if (!visible('menu') || mode !== 'attract') return;
+    const items = [...document.querySelectorAll('#mlist .mi')];
+    if ($('menu').dataset.view !== 'home') return;
+    let i = items.findIndex(b => b.classList.contains('on'));
+    if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { e.preventDefault(); i = (i + (e.code === 'ArrowDown' ? 1 : items.length - 1)) % items.length; focusItem(items[i]); A.ui(); }
+    else if (e.code === 'Enter' && i >= 0 && document.activeElement && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); items[i].click(); }
+  });
   document.addEventListener('click', (e) => {
+    const mv = e.target.closest('[data-mv]');
+    if (mv) { A.init(); A.ui(); menuView(mv.dataset.mv); return; }
     const go = e.target.closest('[data-go]');
     if (!go) return;
     A.init(); A.ui();
     const g = go.dataset.go;
     if (g === 'bot') { mode = 'attract'; beginOffline('bot'); }
     else if (g === 'local') { mode = 'attract'; beginOffline('local'); }
+    else if (g === 'coop') { kupa = null; mode = 'attract'; beginOffline('coop'); }
+    else if (g === 'kupa') { kupa = { r: 0 }; mode = 'attract'; beginOffline('coop'); }
     else if (g === 'online') openOnline();
     else if (g === 'creator') openCreator(0);
     else if (g === 'help') { fillHelp(); show('help'); }
     else if (g === 'keys') { buildKeys(); show('keys'); }
     else if (g === 'taunts') { buildTauntEdit(); show('taunts'); }
-    else if (g === 'menu') { I.cancelCapture(); show('menu'); }
+    else if (g === 'career') { if (TP.CareerUI) TP.CareerUI.open(); else toast('Kariyer modu yüklenemedi.'); }
+    else if (g === 'menu') { I.cancelCapture(); if (charEdit) { $('creatorDone').click(); return; } show('menu'); }
   });
 
-  function fillHelp() {
-    $('helpAbs').innerHTML = TP.ABILITY_KEYS.map(k => { const a = TP.ABILITIES[k]; return `<div><b>${a.icon} ${a.name} <span class="muted">(${a.cd} sn)</span></b>${a.desc}</div>`; }).join('');
-    const row = (lbl, s) => `<tr><td>${lbl}</td><td>${I.label(s, 'up', 1)}${I.label(s, 'left', 1)}${I.label(s, 'down', 1)}${I.label(s, 'right', 1)}</td><td>${I.label(s, 'kick')}</td><td>${I.label(s, 'sp')}</td><td>${I.label(s, 'ab1', 1)} ${I.label(s, 'ab2', 1)} ${I.label(s, 'ab3', 1)}</td></tr>`;
-    $('helpKeys').innerHTML = '<tr><th></th><th>Hareket</th><th>Şut</th><th>Koş</th><th>Yetenek</th></tr>' +
-      row('Tek / Online', 'solo') + row('Aynı klavye P1', 'p1') + row('Aynı klavye P2', 'p2') +
-      '<tr><td>Gamepad</td><td>Sol çubuk</td><td>A / RT</td><td>RB / LT</td><td>B X Y</td></tr>';
+  // ---------- NASIL OYNANIR: sekmeli rehber ----------
+  const kc = (s, a, n) => `<kbd>${esc(I.label(s, a, n || 1))}</kbd>`;
+  const HELP = {
+    temel: [
+      { ic: '🏃', t: 'Hareket & Koşu', d: 'Yön tuşlarıyla hareket edersin. Koşu tuşunu basılı tutunca sprint atarsın; alttaki dayanıklılık barı azalır. Bar biterse bir süre koşamazsın — en az %30 dolana kadar beklemen gerekir.', k: ['up', 'left', 'down', 'right', 'sp'] },
+      { ic: '🦶', t: 'Şut & Şarj', d: 'Şut tuşuna basılı tut, topa değince BIRAK: bıraktığın an vurursun. Ne kadar uzun tutarsan halka o kadar dolar ve şut o kadar sert gider. Basılı tutarken biraz yavaşlarsın.', k: ['kick'] },
+      { ic: '💎', t: 'Mükemmel Şut', d: 'Halka tamamen dolup maviye döndüğü an bırakırsan şut %20 daha sert gider ve ekranda MÜKEMMEL yazar. Zamanlama her şey.', k: ['kick'] },
+      { ic: '🎯', t: 'Nişan Alma', d: 'Şut anında hangi yöne basıyorsan top o yöne kayar. Kaleye koşarken köşeye basarak bırak.', k: ['up', 'down', 'kick'] },
+      { ic: '👊', t: 'Rakibe Vurma & Sersemletme', d: 'Top uzaktayken rakibin dibinde şutu bırakırsan ona vurursun. 2.5 saniye içinde ard arda 3 isabet ettirirsen rakip sersemler ve bir süre oynayamaz. Roket şut rakibi uçurur!', k: ['kick'] },
+      { ic: '🙋', t: 'Pas İste', d: 'Takım maçlarında Pas iste tuşuna bas: topu süren bot takım arkadaşın sana destekli pas atar — top koşu yoluna, mesafeye uygun güçte gelir. Boşa çık, iste, bitir!', k: ['call'] },
+      { ic: '🦵', t: 'Kayarak Müdahale', d: 'Koşu tuşu basılıyken, top senden biraz uzaktayken şut tuşuna bas: topa doğru kayarsın. Önce TOPA değersen temiz müdahaledir ve top kayma yönüne seker. Rakibe önce değersen faul olabilir. Kaydıktan sonra kalkman biraz zaman alır.', k: ['sp', 'kick'] },
+      { ic: '🟨', t: 'Faul & Kartlar', d: 'Her temas faul değildir: itişmek ve rakibe vurmak serbest. Sadece kayarak müdahale faul olur — topa değmeden arkadan kayarsan ya da topu süren oyuncuyu sertçe biçersen. Arkadan sert müdahale SARI kart, ikinci sarı KIRMIZI: 45 saniye saha dışı. Faulleri menüdeki Maç ayarlarından kapatabilirsin.' },
+      { ic: '🎯', t: 'Frikik, Baraj & Falso', d: 'Faulden sonra top faul yerine konur, rakipler uzaklaşır; kaleye yakınsa 1-2 savunmacı baraj kurar. Vururken sağa ya da sola basılı tutarsan topa FALSO verirsin: top havada kıvrılarak barajın yanından dolanır. Kendi ceza sahanda faul yaparsan PENALTI.', k: ['left', 'right', 'kick'] },
+      { ic: '🔁', t: 'Tiki-Taka', d: 'Takım maçlarında arkadaşınla üst üste 2 pas yaparsan TİKİ-TAKA olur: takımının sonraki şutu alev alıp çok sert gider. Rakip topa vurursa kombo bozulur.' },
+      { ic: '⚡', t: 'Enerji Küresi', d: 'Sahaya ara ara ⚡ küre düşer. Kapan oyuncunun bekleme süresi en uzun kalan yeteneği anında hazır olur ve koşu barı dolar.' },
+      { ic: '😂', t: 'Emoji & Laf Sokma', d: '5-6-7-8 tuşlarıyla emoji atarsın (2. oyuncu: 9 0 * -). Golden sonraki birkaç saniyede menüdeki “Laflar” ile yazdığın lafları rakibine atabilirsin.' },
+    ],
+    kontrol: [
+      { ic: '🎮', t: 'Tek Oyuncu / Online', s: 'solo' },
+      { ic: '⌨️', t: 'Aynı Klavye · 1. Oyuncu', s: 'p1' },
+      { ic: '⌨️', t: 'Aynı Klavye · 2. Oyuncu', s: 'p2' },
+      { ic: '🕹️', t: 'Gamepad', pad: true },
+    ],
+    mod: [
+      { ic: '⭐', t: 'Kariyer', d: '16 yaşında seçmelere çıkarsın: şut testi ve deneme maçı. Amatör kulüpte başlayıp antrenman, maç notu ve gelişim puanlarıyla büyürsün. Transfer teklifleri, sözleşmeler, kupalar, ödüller ve milli takım seni bekler. Maçlar ligine göre 3v3’ten 5v5’e büyür.' },
+      { ic: '⚡', t: 'Hızlı Maç', d: 'Botlara karşı 1v1, 2v2 ya da 3v3. Bot seviyesini Kolay’dan Çok Zor’a kadar seçersin; takım maçlarında bot arkadaşların olur.' },
+      { ic: '🌐', t: 'Online & Yerel Ağ', d: 'Oda kur, linki gönder. 1v1’den 3v3’e kadar; boş yerleri bot doldurur. Takım düzeninden “Hepimiz aynı takım” seçersen arkadaşlarınla botlara karşı oynarsın.' },
+      { ic: '🏆', t: 'Co-op Kupa', d: 'Arkadaşınla aynı takımda 4 tur: bot takımlar giderek zorlaşır, finalde dev BOSS bekler. Kaybedersen kupaya baştan başlarsın.' },
+      { ic: '🕹️', t: 'Langırt', d: 'Sahanın ortasındaki tamponlar topu ve oyuncuları sektirip fırlatır.' },
+      { ic: '🌪️', t: 'Kaos', d: 'Ara ara buzlu zemin, dev top, meteor yağmuru ya da herkese turbo gelir. Ne olacağı belli olmaz.' },
+      { ic: '⏱️', t: 'Uzatma & Penaltılar', d: 'Eleme maçları berabere biterse 30 saniyelik uzatma oynanır; ilk gol kazanır. Uzatmada da gol olmazsa penaltılara gidilir: 5’er atış, sonra tek tek. Şutçuysan topa koş ve köşeye bırak; kaleciysen vuruş anında doğru tarafa atla.' },
+    ],
+  };
+  let helpTab = 'temel';
+  function fillHelp() { helpTabShow(helpTab); }
+  function helpTabShow(tab) {
+    helpTab = tab;
+    for (const b of $('helpTabs').children) b.classList.toggle('on', b.dataset.h === tab);
+    let rows;
+    if (tab === 'yetenek') rows = TP.ABILITY_KEYS.map(a => { const A_ = TP.ABILITIES[a], c = CARD_COLORS[a] || ['#2b3748', '#18202b']; return `<button class="acard arow" data-k="${a}" style="--ca:${c[0]};--cb:${c[1]}"><span class="ai">${A_.icon}</span><span class="an">${A_.name}</span><span class="acd">${A_.cd} sn</span></button>`; });
+    else rows = HELP[tab].map((h, i) => `<button class="acard arow" data-k="${i}"><span class="ai plain">${h.ic}</span><span class="an">${h.t}</span></button>`);
+    $('helpList').innerHTML = rows.join('');
+    helpShow(tab === 'yetenek' ? TP.ABILITY_KEYS[0] : '0');
   }
+  function helpShow(k) {
+    const box = $('hpVideoBox');
+    $('helpList').querySelectorAll('.arow').forEach(el => el.classList.toggle('cur', el.dataset.k === String(k)));
+    if (helpTab === 'yetenek') {
+      const A_ = TP.ABILITIES[k]; if (!A_) return;
+      box.classList.remove('hidden');
+      if ($('helpDetail').dataset.k !== k) demoStart(k, 'hpVideo');
+      const c = CARD_COLORS[k] || ['#2b3748', '#18202b'];
+      $('helpDetail').innerHTML = `<div class="dd-head"><div class="dd-art" style="--ca:${c[0]};--cb:${c[1]}">${A_.icon}</div><div><div class="dd-cat">${CAT_NAME[CARD_CAT[k]] || ''}</div><div class="dd-name">${A_.name}</div></div></div>
+        <div class="dd-facts"><div><small>Bekleme</small><b>${A_.cd} sn</b></div><div><small>Kullanım</small><b>${kc('solo', 'ab1')} ${kc('solo', 'ab2')} ${kc('solo', 'ab3')}</b></div></div>
+        <p class="dd-desc">${A_.desc}</p>`;
+    } else {
+      box.classList.add('hidden');
+      const h = HELP[helpTab][+k]; if (!h) return;
+      let body = h.d ? `<p class="dd-desc">${h.d}</p>` : '';
+      if (h.k) body += `<div class="hp-keys">${h.k.map(a => `<div><small>${(I.ACTIONS.find(x => x.id === a) || {}).name || a}</small>${kc('solo', a, 2)}</div>`).join('')}</div>`;
+      if (h.s) body += `<div class="hp-keys big">${I.ACTIONS.map(a => `<div><small>${a.name}</small>${kc(h.s, a.id, 3)}</div>`).join('')}</div><p class="dd-desc muted">Tuşları menüdeki “Tuşlar” bölümünden değiştirebilirsin.</p>`;
+      if (h.pad) body += `<div class="hp-keys big">${[['Hareket', 'Sol çubuk'], ['Şut', 'A / RT'], ['Koş', 'RB / LT'], ['Yetenek 1', 'B'], ['Yetenek 2', 'X'], ['Yetenek 3', 'Y']].map(([n, v]) => `<div><small>${n}</small><kbd>${v}</kbd></div>`).join('')}</div>`;
+      $('helpDetail').innerHTML = `<div class="hp-ic">${h.ic}</div><div class="dd-cat">${$('helpTabs').querySelector('.on').textContent}</div><div class="dd-name">${h.t}</div>${body}`;
+    }
+    $('helpDetail').dataset.k = k;
+  }
+  $('helpTabs').onclick = (e) => { const t = e.target.dataset.h; if (t) { A.ui(); helpTabShow(t); } };
+  $('helpList').addEventListener('mouseover', (e) => { const c = e.target.closest('.arow'); if (c) helpShow(c.dataset.k); });
+  $('helpList').addEventListener('click', (e) => { const c = e.target.closest('.arow'); if (c) { A.ui(); helpShow(c.dataset.k); } });
 
   // ---------- tuş ayarları ----------
   let keyScheme = 'solo';
@@ -532,13 +721,20 @@
     const ch = chars[editIdx];
     for (const b of $('creatorTabs').children) b.classList.toggle('on', +b.dataset.i === editIdx);
     $('cName').value = ch.name; $('cNum').value = ch.number;
-    buildSwatches('sw1', 'c1', TP.SWATCHES); buildSwatches('sw2', 'c2', TP.SWATCHES); buildSwatches('swH', 'hairColor', TP.HAIR_COLORS);
+    buildSwatches('sw1', 'c1', TP.SWATCHES); buildSwatches('sw2', 'c2', TP.SWATCHES); buildSwatches('swH', 'hairColor', TP.HAIR_COLORS); buildSwatches('swS', 'skin', TP.SKINS);
     $('patterns').innerHTML = chipsHTML(TP.PATTERNS, ch.pattern, 'p');
     $('eyes').innerHTML = chipsHTML(TP.EYES, ch.eyes, 'e');
     $('hairs').innerHTML = chipsHTML(TP.HAIRS, ch.hair, 'h');
     $('accs').innerHTML = chipsHTML(TP.ACCS, ch.acc, 'c');
-    drawChips();
+    drawChips(); crCard();
   }
+  function crCard() {
+    const ch = chars[editIdx], nm = (L, id) => (L.find(x => x.id === id) || {}).name || '—';
+    $('crNum').textContent = ch.number; $('crBigName').textContent = ch.name;
+    $('crFacts').innerHTML = [['Desen', nm(TP.PATTERNS, ch.pattern)], ['Yüz', nm(TP.EYES, ch.eyes)], ['Saç', nm(TP.HAIRS, ch.hair)], ['Aksesuar', nm(TP.ACCS, ch.acc)]]
+      .map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('');
+  }
+  $('crNav').onclick = (e) => { const c = e.target.dataset.cat; if (!c) return; A.ui(); for (const b of $('crNav').children) b.classList.toggle('on', b === e.target); document.querySelector('.cr-list').dataset.cat = c; };
   function drawChips() {
     const ch = chars[editIdx];
     const o = { look: 0.6, still: true, noShadow: true, scale: 0.34, noFeet: true };
@@ -556,12 +752,17 @@
     el.querySelector('input').oninput = (e) => { ch[key] = e.target.value; drawChips(); el.querySelectorAll('.swatch').forEach(s => s.classList.remove('on')); el.querySelector('.custom').classList.add('on'); };
   }
   $('creatorTabs').onclick = (e) => { const i = e.target.dataset.i; if (i == null) return; A.ui(); editIdx = +i; buildCreator(); };
-  $('cName').oninput = (e) => { chars[editIdx].name = e.target.value.slice(0, 14) || 'Oyuncu'; };
-  $('cNum').oninput = (e) => { chars[editIdx].number = Math.max(0, Math.min(99, parseInt(e.target.value, 10) || 0)); drawChips(); };
+  $('cName').oninput = (e) => { chars[editIdx].name = e.target.value.slice(0, 14) || 'Oyuncu'; crCard(); };
+  $('cNum').oninput = (e) => { chars[editIdx].number = Math.max(0, Math.min(99, parseInt(e.target.value, 10) || 0)); drawChips(); crCard(); };
   const chipHandler = (id, key, attr) => { $(id).onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; chars[editIdx][key] = b.dataset[attr]; A.ui(); buildCreator(); }; };
   chipHandler('patterns', 'pattern', 'p'); chipHandler('eyes', 'eyes', 'e'); chipHandler('hairs', 'hair', 'h'); chipHandler('accs', 'acc', 'c');
   $('randomBtn').onclick = () => { const r = TP.randomChar(chars[editIdx].name); r.number = chars[editIdx].number; chars[editIdx] = r; A.uiOk(); buildCreator(); };
   $('creatorDone').onclick = () => {
+    if (charEdit) {
+      const done = charEdit, ch = TP.sanitizeChar(chars[2], 0); charEdit = null;
+      chars.length = 2; $('creatorTabs').classList.remove('hidden'); A.uiOk();
+      show('careerScreen'); done(ch); return;
+    }
     chars = chars.map((c, i) => TP.sanitizeChar(c, i));
     save('tp_chars', chars); A.uiOk();
     if (net && lobby) { const h = lobby.members.find(m => m.id === 'host'); if (h) h.ch = chars[0]; show('lobbyScreen'); pushLobby(); }
@@ -570,10 +771,12 @@
   };
 
   // ---------- KART SEÇİMİ ----------
-  const CARD_COLORS = { roket: ['#ff7b00', '#7a1e00'], atilma: ['#9aa5b1', '#2b3748'], falso: ['#9b5de5', '#3c1a6e'], sok: ['#f8f9fa', '#5c677d'], miknatis: ['#3a86ff', '#0b3d91'],
+  const CARD_COLORS = { roket: ['#ff7b00', '#7a1e00'], atilma: ['#9aa5b1', '#2b3748'], sok: ['#f8f9fa', '#5c677d'], miknatis: ['#3a86ff', '#0b3d91'],
     dev: ['#8ac926', '#2d5016'], buz: ['#a2d2ff', '#1d4e89'], isinlan: ['#e0c3ff', '#5a189a'], kalkan: ['#ffd23f', '#7a5c00'], eldiven: ['#ffe08a', '#8a5a00'],
-    hayalet: ['#dfe7fd', '#4a4e69'], turbo: ['#ffd23f', '#b5179e'], kucult: ['#c9ada7', '#5e548e'], ters: ['#ff5d8f', '#590d22'], bomba: ['#555', '#111'],
-    mayin: ['#e85d04', '#370617'], ruzgar: ['#cfe8ff', '#277da1'], lastik: ['#ff7b00', '#7a3200'], cagir: ['#c77dff', '#240046'], sis: ['#adb5bd', '#343a40'] };
+    hayalet: ['#dfe7fd', '#4a4e69'], turbo: ['#ffd23f', '#b5179e'], ters: ['#ff5d8f', '#590d22'], bomba: ['#555', '#111'],
+    mayin: ['#e85d04', '#370617'], cagir: ['#c77dff', '#240046'],
+    karadelik: ['#5a189a', '#05010a'], yerdegis: ['#06d6a0', '#073b4c'], zaman: ['#e9ecef', '#495057'], kanca: ['#c0c0c0', '#3d405b'],
+    sahte: ['#ffafcc', '#6a0572'], devtop: ['#ff5d8f', '#9d0208'], portal: ['#4cc9f0', '#3a0ca3'], yag: ['#6c757d', '#1b1b1b'], hava: ['#ff9f1c', '#6a040f'], cal: ['#ffd23f', '#2b2d42'] };
   let draft = null;
   // players: [{idx, ch, slot}], online: true ise süre sınırı ve bekleme
   function openDraft(players, onDone, online) {
@@ -587,11 +790,11 @@
     draft.sel = Array.isArray(prev) ? prev.filter(a => TP.ABILITIES[a]).slice(0, TP.DECK_SIZE) : [];
     draft.ch = pl.ch;
     $('draftWho').textContent = draft.players.length > 1 ? `${pl.ch.name} seçiyor (${k + 1}/${draft.players.length})` : pl.ch.name;
-    $('draftCards').innerHTML = TP.ABILITY_KEYS.map((a, i) => {
+    $('draftCards').innerHTML = TP.ABILITY_KEYS.map((a) => {
       const A_ = TP.ABILITIES[a], c = CARD_COLORS[a] || ['#2b3748', '#18202b'];
-      return `<button class="acard" data-a="${a}" style="--ca:${c[0]};--cb:${c[1]};animation-delay:${i * 45}ms"><div class="badge"></div><div class="art">${A_.icon}</div>
-        <div class="body"><div class="nm">${A_.name}</div><div class="cdv">⏱ ${A_.cd} sn bekleme</div><div class="ds">${A_.desc}</div></div></button>`;
+      return `<button class="acard arow" data-a="${a}" data-c="${CARD_CAT[a] || 'foe'}" style="--ca:${c[0]};--cb:${c[1]}"><span class="ai">${A_.icon}</span><span class="an">${A_.name}</span><span class="acd">${A_.cd} sn</span><span class="badge"></span></button>`;
     }).join('');
+    draftTab('all'); draftShow(draft.sel[0] || TP.ABILITY_KEYS[0]);
     $('draftWait').classList.add('hidden');
     $('draftCards').classList.remove('hidden'); $('draftRandom').disabled = false;
     refreshDraft();
@@ -607,6 +810,87 @@
       }, 1000);
     }
   }
+  const CARD_CAT = { roket: 'atk', atilma: 'atk', miknatis: 'atk', isinlan: 'atk', turbo: 'atk', cagir: 'atk', devtop: 'atk', portal: 'atk', sahte: 'atk',
+    kalkan: 'def', eldiven: 'def', dev: 'def', mayin: 'def', yag: 'def', hayalet: 'def',
+    buz: 'foe', sok: 'foe', ters: 'foe', bomba: 'foe', karadelik: 'foe', yerdegis: 'foe', zaman: 'foe', hava: 'foe', cal: 'foe', kanca: 'foe' };
+  const CAT_NAME = { atk: 'Hücum', def: 'Savunma', foe: 'Rakibe Etki' };
+  function draftTab(c) {
+    for (const b of $('draftTabs').children) b.classList.toggle('on', b.dataset.c === c);
+    $('draftCards').querySelectorAll('.arow').forEach(el => el.classList.toggle('hidden', c !== 'all' && el.dataset.c !== c));
+  }
+  $('draftTabs').onclick = (e) => { const c = e.target.dataset.c; if (c) { A.ui(); draftTab(c); } };
+  function draftShow(a) {
+    const A_ = TP.ABILITIES[a]; if (!A_ || !draft) return;
+    const c = CARD_COLORS[a] || ['#2b3748', '#18202b'], i = draft.sel.indexOf(a);
+    if ($('draftDetail').dataset.a !== a) demoStart(a);
+    $('draftDetail').innerHTML = `<div class="dd-head"><div class="dd-art" style="--ca:${c[0]};--cb:${c[1]}">${A_.icon}</div><div>
+      <div class="dd-cat">${CAT_NAME[CARD_CAT[a]] || ''}</div><div class="dd-name">${A_.name}</div></div></div>
+      <div class="dd-facts"><div><small>Bekleme</small><b>${A_.cd} sn</b></div><div><small>Tuş</small><b>${i >= 0 ? i + 1 : '—'}</b></div></div>
+      <p class="dd-desc">${A_.desc}</p>
+      <button class="btn ${i >= 0 ? 'ghost' : 'primary'}" id="ddPick">${i >= 0 ? 'Desteden çıkar' : draft.sel.length >= TP.DECK_SIZE ? 'Son kartla değiştir' : 'Desteye ekle'}</button>`;
+    $('draftDetail').dataset.a = a;
+    $('ddPick').onclick = () => { const el = $('draftCards').querySelector(`[data-a="${a}"]`); if (el) el.click(); };
+    $('draftCards').querySelectorAll('.arow').forEach(el => el.classList.toggle('cur', el.dataset.a === a));
+  }
+  $('draftCards').addEventListener('mouseover', (e) => { const c = e.target.closest('.arow'); if (c && draft) draftShow(c.dataset.a); });
+  // ---- kart demosu: küçük bir sahnede kartı canlı kullanır ----
+  let demo = null;
+  function demoBuild() {
+    const d = demo, a = d.a, cat = CARD_CAT[a] || 'atk';
+    TP.setField(1);
+    const me = TP.sanitizeChar(draft && draft.ch ? draft.ch : chars[0], 0), foe = TP.randomChar('Rakip');
+    const cs = teamKits([me, foe], [0, 1]);
+    const s = new TP.Sim({ chars: cs, teams: [0, 1], timeLimit: 0, scoreLimit: 0, decks: [[a], ['atilma']], goalPause: 50 });
+    const P = s.players, b = s.ball;
+    s.phase = 'play'; s.freeze = 0;
+    if (cat === 'def') { P[0].x = -C.FW + 40; P[0].y = 0; P[1].x = -C.FW + 260; P[1].y = 20; b.x = -C.FW + 228; b.y = 16; }
+    else if (cat === 'foe') { P[0].x = -40; P[0].y = 30; P[1].x = 50; P[1].y = 0; b.x = 22; b.y = 0; }
+    else { P[0].x = -40; P[0].y = 0; P[1].x = C.FW - 50; P[1].y = 0; b.x = -12; b.y = 0; }
+    d.sim = s; d.t = 0;
+    d.bots = [new TP.Bot('zor'), new TP.Bot('zor')];
+    if (cat === 'def') d.bots[0].forceKeeper = true; else d.bots[1].forceKeeper = cat === 'atk';
+    d.useAt = cat === 'def' ? 30 : 36;
+    d.R.setTeams(cs, [0, 1]); d.R.reset(); d.R.setViewer('izle');
+    d.R.cam.x = (b.x + P[0].x) / 2; d.R.cam.y = (b.y + P[0].y) / 2;
+  }
+  function demoStart(a, cvId) {
+    const cv = $(cvId || 'ddVideo'); if (!cv) return;
+    if (!demo || demo.R.cv !== cv) {
+      const raf = demo ? demo.raf : 0;
+      demo = { R: new TP.Renderer(cv), raf, last: 0 }; demo.R.cam = { x: 0, y: 0, z: 2.1 }; demo.R.setTheme('gunduz');
+    }
+    demo.R.resize();
+    demo.a = a; demoBuild();
+    if (!demo.raf) { demo.last = performance.now(); demo.raf = requestAnimationFrame(demoLoop); }
+  }
+  function demoLoop(now) {
+    const d = demo;
+    if (!((visible('draft') && draft) || visible('help'))) { d.raf = 0; return; }
+    d.raf = requestAnimationFrame(demoLoop);
+    const dt = Math.min(3, (now - d.last) / 16.67); d.last = now;
+    d.acc = (d.acc || 0) + dt;
+    const fw = C.FW; TP.setField(1);
+    while (d.acc >= 1) {
+      d.acc -= 1; d.t++;
+      const s = d.sim;
+      const i0 = Object.assign({}, d.bots[0].think(s, 0)), i1 = Object.assign({}, d.bots[1].think(s, 1));
+      i0.ab = d.t >= d.useAt && d.t < d.useAt + 4 ? 1 : 0; i1.ab = 0;
+      if (d.t < d.useAt + 2 && CARD_CAT[d.a] !== 'def') { i0.x = 1; i0.y = (s.ball.y - s.players[0].y) * 0.02; i0.sp = true; } // önce topa/ileri koş
+      s.step([i0, i1]);
+      for (const e of s.events) d.R.onEvent(e);
+      s.events = [];
+      if (d.t > 300 || s.phase === 'goal' && s.goalTimer < 10) demoBuild();
+    }
+    { // kamera: top ile kartı kullanan oyuncunun ortasını yumuşakça izle
+      const s = d.sim, cam = d.R.cam, tx = s.ball.x * 0.6 + s.players[0].x * 0.4, ty = s.ball.y * 0.6 + s.players[0].y * 0.4;
+      const k = 1 - Math.pow(0.9, dt);
+      cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+      const vw = C.OW + 40 - (C.OW + 30) / cam.z, vh = C.OH + 40 - (C.OH + 62) / cam.z;
+      cam.x = Math.max(-vw, Math.min(vw, cam.x)); cam.y = Math.max(-vh, Math.min(vh, cam.y));
+    }
+    d.R.draw(d.sim, dt, 0);
+    if (fw !== C.FW) { /* arka plandaki menü maçı farklı sahadaysa dokunma: o ekran şu an görünmüyor */ }
+  }
   function refreshDraft() {
     const sel = draft.sel;
     $('draftCards').querySelectorAll('.acard').forEach(el => {
@@ -617,8 +901,9 @@
       el.title = i >= 0 ? `Maçta ${i + 1} tuşu` : '';
     });
     let h = '';
-    for (let i = 0; i < TP.DECK_SIZE; i++) h += sel[i] ? `<span class="f">${TP.ABILITIES[sel[i]].icon}</span>` : '<span>?</span>';
+    for (let i = 0; i < TP.DECK_SIZE; i++) h += sel[i] ? `<span class="f" data-a="${sel[i]}"><i>${i + 1}</i>${TP.ABILITIES[sel[i]].icon}<em>${TP.ABILITIES[sel[i]].name}</em></span>` : `<span><i>${i + 1}</i>?<em>Boş</em></span>`;
     $('draftPicked').innerHTML = h;
+    if ($('draftDetail').dataset.a) draftShow($('draftDetail').dataset.a);
     $('draftOk').disabled = sel.length !== TP.DECK_SIZE;
   }
   function fillRandom() {
@@ -677,7 +962,7 @@
   function lobbyState() {
     return {
       code: lobby.code, size: lobby.size, playing: !!playing, gen: lobby.gen,
-      time: settings.time, goals: settings.goals, extra: settings.extra,
+      time: settings.time, goals: settings.goals, extra: settings.extra, bot: settings.bot, coop: lobby.coop, kupa: !!kupa, kupaR: kupa ? kupa.r : 0,
       members: lobby.members.map(m => ({ id: m.id, kind: m.kind, team: m.team, ch: m.ch, ping: m.kind === 'guest' && net && net.rtt ? (typeof net.rtt === 'function' ? net.rtt(m.id) : 0) : 0, via: m.kind === 'guest' && net && typeof net.via === 'function' ? net.via(m.id) : '' })),
     };
   }
@@ -694,6 +979,8 @@
     show('online');
     $('onlineError').classList.add('hidden'); $('onlineStatusBox').classList.add('hidden');
     for (const b of $('hostSize').children) b.classList.toggle('on', +b.dataset.n === (settings.size || 1));
+    $('hostBot').value = settings.bot;
+    $('hostCoop').value = settings.kupa ? 'kupa' : settings.coop ? 'coop' : 'versus';
     if (code) { $('joinCode').value = code; doJoin(); }
     else if (TP.Net.LAN) startRoomPoll();
   }
@@ -717,11 +1004,20 @@
   function onlineStatus(msg) { $('onlineStatusBox').classList.remove('hidden'); $('onlineStatus').textContent = msg; }
   $('hostSize').onclick = (e) => { const n = +e.target.dataset.n; if (!n) return; settings.size = n; save('tp_settings', settings); A.ui(); for (const b of $('hostSize').children) b.classList.toggle('on', +b.dataset.n === n); };
 
+  $('hostBot').onchange = e => { settings.bot = e.target.value; save('tp_settings', settings); };
+  $('hostCoop').onchange = e => {
+    settings.coop = e.target.value !== 'versus'; settings.kupa = e.target.value === 'kupa';
+    if (settings.coop) { settings.size = 2; settings.bot = 'efsane'; $('hostBot').value = settings.bot; }
+    save('tp_settings', settings);
+    for (const b of $('hostSize').children) b.classList.toggle('on', +b.dataset.n === (settings.size || 1));
+  };
+
   // ---------- ODA SAHİBİ ----------
   function doHost() {
     A.init(); stopRoomPoll();
     if (net) net.close();
-    lobby = { code: '…', size: settings.size || 1, gen: 0, members: [{ id: 'host', kind: 'host', ch: chars[0], team: 0 }] };
+    kupa = settings.coop && settings.kupa ? { r: 0 } : null;
+    lobby = { code: '…', size: settings.size || 1, coop: !!settings.coop, gen: 0, members: [{ id: 'host', kind: 'host', ch: chars[0], team: 0 }] };
     playing = null; guestLobby = null;
     renderLobby(lobbyState(), 'host', true);
     show('lobbyScreen'); lobbyErr('');
@@ -745,7 +1041,7 @@
     lobby.members.splice(lobby.members.indexOf(m), 1);
     if (idxOf.has(gid)) {
       const i = idxOf.get(gid); idxOf.delete(gid); remotes.delete(i);
-      if (mode === 'host' && sim && sim.players[i]) bots[i] = new TP.Bot('orta'); // yerine bot geçer
+      if (mode === 'host' && sim && sim.players[i]) bots[i] = new TP.Bot(settings.bot); // yerine bot geçer
       if (draft && draft.online && onlineDecks[i] == null) { onlineDecks[i] = TP.randomDeck(); tryHostStart(); }
     }
     pushLobby();
@@ -757,7 +1053,8 @@
       case 'hello': {
         const ch = TP.sanitizeChar(m.ch, 1);
         if (mem) { mem.ch = ch; pushLobby(); return; }
-        let team = playing ? -1 : freeTeam();
+        if (lobby.coop && !playing && teamCount(0) >= lobby.size && lobby.size < 3) { lobby.size++; settings.size = lobby.size; }
+        let team = playing ? -1 : freeTeam(lobby.coop ? 0 : undefined);
         if (team < 0 && !playing) { const b = lobby.members.find(x => x.kind === 'bot'); if (b) { team = b.team; lobby.members.splice(lobby.members.indexOf(b), 1); } }
         lobby.members.push({ id: gid, kind: 'guest', ch, team });
         toast(`${ch.name} odaya katıldı!`, 2500); A.uiOk();
@@ -796,7 +1093,7 @@
         r.at = performance.now();
         const lan = typeof net.via === 'function' ? net.via(gid) === 'lan' : net.via === 'lan';
         // yerel ağda (TCP) mesajlar sıralı gelir; doğrudan/aktarmada eskileri ele
-        if (lan || m.q > r.q || m.q < r.q - 30) { r.q = m.q; r.inp = { x: +m.x || 0, y: +m.y || 0, kick: !!m.k, ab: (+m.a | 0) & 7, sp: !!m.p, emo: (+m.e | 0) % 5 }; }
+        if (lan || m.q > r.q || m.q < r.q - 30) { r.q = m.q; r.inp = { x: +m.x || 0, y: +m.y || 0, kick: !!m.k, ab: (+m.a | 0) & 7, sp: !!m.p, emo: (+m.e | 0) % 5, call: !!m.c }; }
         return;
       }
     }
@@ -840,11 +1137,12 @@
     draft = null;
     const L = playing.lineup;
     const cs = teamKits(L.cs, L.teams);
-    const opts = { time: settings.time, goals: settings.goals, theme: pickTheme(), map: pickMap(), chaos: pickChaos() };
+    const opts = kupaOpts({ time: settings.time, goals: settings.goals, theme: pickTheme(), map: pickMap(), chaos: pickChaos() });
+    if (opts.boss) bossify(cs, L.teams);
     const decks = onlineDecks.slice();
     playing.msg = { id: matchId, chars: cs, opts, decks, teams: L.teams, gen: lobby.gen };
     for (const m of lobby.members) if (m.kind === 'guest') net.send(m.id, Object.assign({ t: 'start', you: idxOf.has(m.id) ? idxOf.get(m.id) : -1 }, playing.msg));
-    startMatch('host', cs, opts, decks, { teams: L.teams, me: idxOf.get('host'), botIdx: L.botIdx, botLevel: 'orta' });
+    startMatch('host', cs, opts, decks, { teams: L.teams, me: idxOf.get('host'), botIdx: L.botIdx, botLevel: kupa ? KUPA[kupa.r].bot : settings.bot });
     pushLobby();
   }
   function hostBackToLobby() {
@@ -943,7 +1241,11 @@
     for (const b of $('lbSize').children) b.classList.toggle('on', +b.dataset.n === st.size);
     $('lbSize').classList.toggle('locked', !isHost);
     $('lbTime').value = String(st.time); $('lbGoals').value = String(st.goals); $('lbExtra').value = st.extra;
-    for (const id of ['lbTime', 'lbGoals', 'lbExtra']) $(id).disabled = !isHost;
+    $('lbBot').value = st.bot || 'orta';
+    $('lbCoop').value = st.kupa ? 'kupa' : st.coop ? 'coop' : 'versus';
+    $('lbKupa').classList.toggle('hidden', !st.kupa);
+    if (st.kupa) $('lbKupa').textContent = '🏆 Sıradaki: ' + KUPA[st.kupaR || 0].name;
+    for (const id of ['lbTime', 'lbGoals', 'lbExtra', 'lbBot', 'lbCoop']) $(id).disabled = !isHost;
     const mine = st.members.find(m => m.id === you);
     lobbyCanvases = [];
     for (const t of [0, 1]) {
@@ -951,8 +1253,12 @@
       const list = st.members.filter(m => m.team === t);
       for (const m of list) {
         const el = document.createElement('div'); el.className = 'lslot';
-        const sub = m.kind === 'bot' ? 'Bot' : m.kind === 'host' ? 'Oda sahibi' : (m.via === 'lan' ? 'yerel ağ' : m.ping ? `${m.ping} ms` : 'bağlı') + (m.via === 'relay' ? ' · aktarma' : '');
+        const sub = m.kind === 'bot' ? 'Bot · ' + $('lbBot').selectedOptions[0].textContent : m.kind === 'host' ? 'Oda sahibi' : (m.via === 'lan' ? 'yerel ağ' : m.ping ? `${m.ping} ms` : 'bağlı') + (m.via === 'relay' ? ' · aktarma' : '');
         el.innerHTML = `<canvas width="96" height="96"></canvas><div class="nm"><b>${esc(m.ch.name)}${m.id === you ? '<span class="lbadge you">SEN</span>' : ''}${m.kind === 'host' ? '<span class="lbadge host">HOST</span>' : ''}</b><small>${esc(sub)}</small></div>`;
+        if (isHost && m.kind === 'guest' && !st.playing) {
+          const mv = document.createElement('button'); mv.className = 'btn small ghost xs'; mv.textContent = '⇄'; mv.title = 'Diğer takıma al';
+          mv.onclick = () => moveMember(m.id, 1 - t); el.appendChild(mv);
+        }
         if (isHost && m.kind !== 'host') {
           const b = document.createElement('button'); b.className = 'btn small ghost xs'; b.textContent = m.kind === 'bot' ? '✕' : 'At';
           b.title = m.kind === 'bot' ? 'Botu çıkar' : 'Odadan at';
@@ -964,7 +1270,7 @@
       }
       for (let k = list.length; k < st.size; k++) {
         const el = document.createElement('div'); el.className = 'lslot empty';
-        el.innerHTML = '<span>🤖 Boş — bot oynar</span>';
+        el.innerHTML = '<span>🤖 Boş — ' + esc($('lbBot').selectedOptions[0].textContent) + ' bot oynar</span>';
         if (isHost) { const b = document.createElement('button'); b.className = 'btn small xs'; b.textContent = '+ Bot'; b.onclick = () => addBot(t); el.appendChild(b); }
         box.appendChild(el);
       }
@@ -980,12 +1286,40 @@
     else if (ok) $('lbInfo').textContent = humans > 1 ? `${humans} oyuncu odada.` : 'Linki gönder, arkadaşların gelsin.';
   }
   let lobbyCanvases = [];
+  // insanı diğer takıma al; yer yoksa oradaki botla yer değiştir, o da yoksa takımı büyüt
+  function moveMember(id, t) {
+    if (!lobby || playing) return;
+    const m = lobby.members.find(x => x.id === id); if (!m) return;
+    if (teamCount(t) >= lobby.size) {
+      const b = lobby.members.slice().reverse().find(x => x.team === t && x.kind === 'bot');
+      if (b) b.team = m.team;
+      else if (lobby.size < 3) { lobby.size++; settings.size = lobby.size; save('tp_settings', settings); }
+      else return;
+    }
+    m.team = t; A.ui(); pushLobby();
+  }
+  // co-op: tüm insanlar sol takımda, botlar sağda
+  function applyCoop() {
+    const humans = lobby.members.filter(m => m.kind !== 'bot' && m.team >= 0);
+    lobby.size = Math.min(3, Math.max(lobby.size, 2, humans.length)); settings.size = lobby.size;
+    lobby.members = lobby.members.filter(m => m.kind !== 'bot' || m.team === 1);
+    for (const m of lobby.members) if (m.kind !== 'bot') m.team = humans.includes(m) && humans.indexOf(m) < lobby.size ? 0 : -1;
+    fitSize();
+  }
+  $('lbCoop').onchange = e => {
+    if (!lobby || playing) return;
+    lobby.coop = settings.coop = e.target.value !== 'versus';
+    kupa = e.target.value === 'kupa' ? { r: 0 } : null; lobby.kupa = !!kupa;
+    if (lobby.coop) { applyCoop(); settings.bot = 'efsane'; }
+    save('tp_settings', settings); A.ui(); pushLobby();
+  };
   function addBot(t) {
     if (!lobby || teamCount(t) >= lobby.size) return;
     lobby.members.push({ id: 'bot' + Math.random().toString(36).slice(2, 7), kind: 'bot', team: t, ch: botChar(lobby.members.length) });
     A.ui(); pushLobby();
   }
   $('lbSize').onclick = (e) => { const n = +e.target.dataset.n; if (!n || !lobby) return; lobby.size = n; settings.size = n; save('tp_settings', settings); fitSize(); A.ui(); pushLobby(); };
+  $('lbBot').onchange = e => { if (!lobby) return; settings.bot = e.target.value; save('tp_settings', settings); pushLobby(); };
   $('lbTime').onchange = (e) => { settings.time = +e.target.value; save('tp_settings', settings); pushLobby(); };
   $('lbGoals').onchange = (e) => { settings.goals = +e.target.value; save('tp_settings', settings); pushLobby(); };
   $('lbExtra').onchange = (e) => { settings.extra = e.target.value; save('tp_settings', settings); pushLobby(); };
@@ -1014,7 +1348,7 @@
     if (me >= 0) {
       inp = I.read('solo', 0);
       const q = ++guestSeq;
-      net.send({ t: 'i', q, x: inp.x, y: inp.y, k: inp.kick ? 1 : 0, a: inp.ab | 0, p: inp.sp ? 1 : 0, e: inp.emo || 0 }, true);
+      net.send({ t: 'i', q, x: inp.x, y: inp.y, k: inp.kick ? 1 : 0, a: inp.ab | 0, p: inp.sp ? 1 : 0, e: inp.emo || 0, c: inp.call ? 1 : 0 }, true);
       pred.push({ q, inp });
       if (pred.length > 120) pred.shift();
     }
@@ -1056,8 +1390,8 @@
   // ---------- GOL TEKRARI ----------
   function snapFrame(sim) {
     const cp = (o) => Object.assign({}, o);
-    return { t: performance.now(), ball: cp(sim.ball), players: sim.players.map(cp), shields: sim.shields.map(cp), mines: (sim.mines || []).map(cp),
-      pickups: (sim.pickups || []).map(cp), wind: sim.wind ? cp(sim.wind) : null, fog: sim.fog, bouncy: sim.bouncy };
+    return { t: performance.now(), ball: cp(sim.ball), players: sim.players.map(cp), shields: sim.shields.map(cp), mines: (sim.mines || []).map(cp), holes: (sim.holes || []).map(cp), decoys: (sim.decoys || []).map(cp), portals: (sim.portals || []).map(cp), oils: (sim.oils || []).map(cp), meteors: (sim.meteors || []).map(cp),
+      pickups: (sim.pickups || []).map(cp), wind: sim.wind ? cp(sim.wind) : null, fog: sim.fog, fogTeam: sim.fogTeam, bouncy: sim.bouncy };
   }
   function scheduleReplay() {
     const now = performance.now();
@@ -1088,11 +1422,11 @@
   const tauntCd = {};
   // laf atabilen oyuncular (oyuncu no); panel, oyuncunun takım tarafında açılır
   function myTeams() {
-    if (mode === 'local') return [0, 1];
+    if (isLocal()) return [0, 1];
     if (mode === 'attract' || me < 0) return [];
     return [me];
   }
-  function keyNameT(pi) { return mode === 'local' && pi === 1 ? ['U', 'I', 'O', 'J', 'K', 'L'] : ['1', '2', '3', '4', '5', '6']; }
+  function keyNameT(pi) { return isLocal() && pi === 1 ? ['U', 'I', 'O', 'J', 'K', 'L'] : ['1', '2', '3', '4', '5', '6']; }
   let tauntOpen = false;
   function updateTauntPanels() {
     const open = !!sim && sim.phase === 'goal' && mode !== 'attract' && !endShown;
@@ -1125,7 +1459,7 @@
     if (!tauntOpen || e.repeat) return;
     const mine = myTeams();
     for (const t of mine) {
-      const keys = mode === 'local' && t === 1 ? TAUNT_KEYS.p2 : TAUNT_KEYS.solo;
+      const keys = isLocal() && t === 1 ? TAUNT_KEYS.p2 : TAUNT_KEYS.solo;
       const i = keys.indexOf(e.code);
       if (i >= 0) { sayTaunt(t, i); return; }
     }
@@ -1155,7 +1489,7 @@
       while (acc >= C.TICK && n < maxSteps) { acc -= C.TICK; guestStep(live); n++; }
       if (n >= maxSteps) acc = 0;
       const k = Math.pow(0.85, dt * 60);
-      for (let i = 0; i < 6; i++) off[i] *= k;
+      for (let i = 0; i < off.length; i++) off[i] *= k;
       return { dt, ts, ext: live ? acc / C.TICK : 0 };
     }
     // Rakibin girdisi 0.3 sn gelmezse dünyayı dondur (boş kaleye gol olmasın)
@@ -1198,8 +1532,8 @@
     }
     updateHUD();
     updateTauntPanels();
-    if (visible('menu')) drawChar($('menuPreview'), chars[0]);
-    if (visible('creator')) drawChar($('bigPreview'), chars[editIdx], { ring: (performance.now() % 2000) < 400 });
+    if (visible('menu')) TP.drawHero($('menuPreview'), chars[0], { flip: true });
+    if (visible('creator')) TP.drawHero($('bigPreview'), chars[editIdx], { flip: true, zoom: 1.18 });
     if (visible('draft') && draft && draft.ch) drawChar($('draftChar'), draft.ch, { scale: 0.28 });
     if (visible('lobbyScreen')) for (const [cv, ch, t] of lobbyCanvases) drawChar(cv, ch, { look: t === 0 ? 0 : Math.PI, scale: 0.3 });
     if (visible('endScreen') && endWinnerChar) drawChar($('endWinner'), endWinnerChar, { mood: 'happy' });
@@ -1221,6 +1555,129 @@
   const hash = qm ? qm[1].toUpperCase() : location.hash.replace('#', '').toUpperCase();
   if (/^[A-Z0-9]{5}$/.test(hash)) { history.replaceState(null, '', location.pathname); setTimeout(() => openOnline(hash), 200); }
   requestAnimationFrame(frame);
+
+  // ---------- KARİYER köprüsü (TP.App) ----------
+  let career = null, charEdit = null;
+  // insanın (ve co-op'ta ikinci insanın) maç istatistiği
+  function careerEvent(e) {
+    const c = career, P = sim.players;
+    const humans = [[c.meIdx, c.me]]; if (c.meIdx2 != null) humans.push([c.meIdx2, c.me2]);
+    const kickKinds = { kick: 1, power: 1, curve: 1, perfect: 1, rocket: 1, tikishot: 1 };
+    if (kickKinds[e.k] && e.pi != null) {
+      const last = c.kicks[c.kicks.length - 1];
+      for (const [mi, st] of humans) {
+        if (last && last.pi === mi && e.pi !== mi && P[e.pi] && P[e.pi].team === c.side && sim.tick - last.tk < 240) st.passes++;
+        if (e.pi === mi) {
+          st.touches++;
+          const atk = c.side === 0 ? 1 : -1, bx = sim.ball.x;
+          if (e.nx * atk > 0.45 && bx * atk > C.FW * 0.15) st.shots++;
+        }
+      }
+      c.kicks.push({ pi: e.pi, team: P[e.pi] ? P[e.pi].team : -1, tk: sim.tick });
+      if (c.kicks.length > 30) c.kicks.shift();
+    }
+    for (const [mi, st] of humans) {
+      if (e.k === 'tackle' && e.pi === mi) st.tackles++;
+      if (e.k === 'dizzy' && e.pi === mi) st.dizzied++;
+    }
+    if (e.k === 'goal') {
+      const sc = e.pi;
+      let assist = -1;
+      if (!e.own && e.team === c.side) for (let k = c.kicks.length - 1; k >= 0; k--) { const q = c.kicks[k]; if (q.pi === sc) continue; if (q.team === c.side && sim.tick - q.tk < 420) assist = q.pi; break; }
+      e.assist = assist;
+      for (const [mi, st] of humans) {
+        if (e.own) { if (sc === mi) st.ownGoals++; continue; }
+        if (e.team !== c.side) continue;
+        if (sc === mi) { st.goals++; if (mi === c.meIdx) c.drillScore += (c.spec.drill && c.spec.drill.kind === 'pass' && assist >= 0) ? 2 : 1; }
+        else if (mi === c.meIdx && c.spec.drill && c.spec.drill.kind === 'pass' && assist === mi) c.drillScore += 1;
+        if (assist === mi && sc !== mi) st.assists++;
+      }
+      c.kicks = [];
+    }
+    careerHook('onEvent', e);
+  }
+  // ---- eklenti kancaları (spec.hooks) ve maç içi kariyer göstergesi ----
+  const careerHud = document.createElement('div'); careerHud.id = 'careerHud'; careerHud.className = 'career-hud hidden'; document.body.appendChild(careerHud);
+  function careerHook(name, a) {
+    const c = career; if (!c || !c.spec.hooks || typeof c.spec.hooks[name] !== 'function') return;
+    try { c.spec.hooks[name](c.ctx, a); } catch (err) { console.error('[kariyer maç kancası ' + name + ']', err); }
+  }
+  function finishCareer(abandoned) {
+    if (!career) return;
+    const c = career; career = null;
+    const res = { score: sim ? sim.score.slice() : [0, 0], winner: sim ? sim.winner : -1, abandoned: !!abandoned, me: c.me, me2: c.me2 || null, drillScore: c.drillScore,
+      pens: sim && sim.pens ? sim.pens.score.slice() : null };
+    career = c; careerHook('onEnd', res); career = null;
+    res.ext = c.ctx.data;
+    careerHud.classList.add('hidden'); careerHud.innerHTML = '';
+    if (abandoned && sim && sim.phase !== 'over') res.winner = res.score[0] > res.score[1] ? 0 : res.score[1] > res.score[0] ? 1 : -1;
+    paused = false; $('pause').classList.add('hidden');
+    startAttract();
+    show('careerScreen');
+    try { c.onDone(res); } catch (err) { console.error(err); }
+  }
+  function playCareerMatch(spec, onDone) {
+    const CR = TP.Career;
+    const drill = spec.drill;
+    const sides = [spec.home, spec.away];
+    const cs = [], teams = [], mods = [], decks = [], botIdx = [], ratings = [];
+    let meIdx = -1, meIdx2 = null;
+    const nm = (list, k, fb) => (list && list[k]) || fb;
+    for (const t of [0, 1]) {
+      const club = sides[t], mine = t === spec.meSide;
+      const count = drill ? (mine ? (drill.kind === 'pass' ? 2 : 1) : 1) : spec.fmt;
+      for (let k = 0; k < count; k++) {
+        const isMe = mine && k === 0 && !spec.spectate, isMe2 = mine && k === 1 && !!spec.player2 && !drill && !spec.spectate;
+        if (isMe2) {
+          meIdx2 = cs.length;
+          const ch2 = Object.assign({}, spec.player2.char, { c1: club.c1, c2: club.c2, pattern: club.pattern || 'duz' });
+          cs.push(ch2); teams.push(t);
+          mods.push(CR.modsFromAttr(spec.player2.attr, spec.player2.fitness, spec.player2.morale));
+          decks.push(spec.player2.deck && spec.player2.deck.length ? spec.player2.deck.slice(0, 3) : ['atilma']);
+          continue;
+        }
+        const ch = isMe ? Object.assign({}, spec.player.char) : TP.randomChar(nm(mine ? spec.mateNames : spec.oppNames, isMe ? 0 : mine ? k - 1 : k, (club.short || 'BOT') + ' ' + (k + 1)).slice(0, 14));
+        Object.assign(ch, { c1: club.c1, c2: club.c2, pattern: club.pattern || 'duz' });
+        if (!isMe) ch.number = (k * 7 + 3) % 99 + 1;
+        if (isMe) meIdx = cs.length;
+        else { botIdx.push(cs.length); ratings[cs.length] = club.rating; }
+        cs.push(ch); teams.push(t);
+        mods.push(isMe ? CR.modsFromAttr(spec.player.attr, spec.player.fitness, spec.player.morale) : CR.modsFromRating(club.rating));
+        decks.push(isMe ? (spec.player.deck && spec.player.deck.length ? spec.player.deck.slice(0, 3) : ['atilma']) : TP.randomDeck().slice(0, club.rating >= 70 ? 3 : club.rating >= 55 ? 2 : 1));
+      }
+    }
+    const field = drill ? (drill.kind === 'pass' ? 2 : 1) : spec.fmt;
+    const opts = { time: drill ? (drill.time || 45) : spec.time, goals: 0, theme: pickTheme(), map: 'klasik', chaos: false, field,
+      mods, startScore: spec.startScore, allowDraw: drill ? true : !!spec.allowDraw, drill: !!drill, goalPause: drill ? 70 : undefined,
+      teamNames: [spec.home.name, spec.away.name], kickoff: drill ? 0 : undefined };
+    const blank = () => ({ goals: 0, assists: 0, shots: 0, passes: 0, tackles: 0, touches: 0, ownGoals: 0, dizzied: 0 });
+    career = { spec, onDone, meIdx, meIdx2, side: spec.meSide, kicks: [], drillScore: 0, me: blank(), me2: meIdx2 != null ? blank() : null };
+    startMatch('career', cs, opts, decks, { teams, me: meIdx, botIdx });
+    if (meIdx2 != null) { hudIdx = [meIdx, meIdx2]; hud.ab = [null, null]; hud.slot = [[], []]; for (const t of [0, 1]) $('ab' + t).classList.remove('hidden'); }
+    const c = career;
+    c.ctx = { get sim() { return sim; }, R, A, meIdx, meIdx2, side: spec.meSide, hud: careerHud, data: {}, spec,
+      centerText: (t, ms, pop) => centerText(t, ms, pop), spiker: (t, ms, f) => spiker(t, ms, f), toast,
+      end: () => { if (sim && sim.phase !== 'over') sim.endMatch(); } };
+    careerHud.innerHTML = ''; careerHud.classList.toggle('hidden', !spec.hooks);
+    if (typeof spec.setup === 'function') { try { spec.setup(sim, c.ctx); } catch (err) { console.error(err); } }
+    careerHook('onStart');
+    bots = cs.map((_, i) => botIdx.includes(i) ? new TP.Bot(ratings[i]) : null);
+    if (drill) bots.forEach((b, i) => { if (b && teams[i] !== spec.meSide) b.forceKeeper = true; });
+    if (spec.botTweak) try { spec.botTweak(bots, sim, c.ctx); } catch (err) { console.error(err); }
+    if (spec.title) setTimeout(() => { if (mode === 'career') centerText(spec.title, 1800, true); }, 250);
+  }
+  TP.App = {
+    show(id) { show(id); if (mode === 'attract') $('hud').classList.add('hidden'); },
+    toMenu() { quitToMenu(); },
+    toast,
+    drawChar(cv, ch, o) { drawChar(cv, ch, o); },
+    mainChar() { return Object.assign({}, chars[0]); },
+    editChar(ch, onDone) {
+      chars[2] = TP.sanitizeChar(ch, 0); charEdit = onDone; editIdx = 2;
+      $('creatorTabs').classList.add('hidden'); show('creator'); buildCreator();
+    },
+    playCareerMatch,
+  };
 
   window.__tp = { get sim() { return sim; }, get mode() { return mode; }, get me() { return me; }, get lobby() { return lobby; }, get guestLobby() { return guestLobby; }, get net() { return net; }, get draft() { return draft; }, startMatch, chars, settings, R, beginOffline };
 })();

@@ -362,9 +362,10 @@
   // =====================================================================
   //  SAHA (önceden çizilen statik katman)
   // =====================================================================
-  const PEN_D = 112, PEN_H = 142, BOX_D = 38, BOX_H = C.GH + 26, SPOT_D = 80, ARC_R = 58, CORNER_R = 11;
+  const PEN_D = 112, BOX_D = 38, SPOT_D = 80, ARC_R = 58, CORNER_R = 11;
 
   function makePitch(scale, theme) {
+    const PEN_H = Math.min(C.FH - 40, C.GH + 76), BOX_H = C.GH + 26;
     const { FW, FH, OW, OH, GH, GD, CENTER_R } = C;
     const W = 2 * OW, H = 2 * OH;
     const cv = document.createElement('canvas');
@@ -569,7 +570,7 @@
     setMe(i) { this.me = i; }
 
     setTheme(t) {
-      if (t === this.theme && this.pitch) return;
+      if (t === this.theme && this.pitch && this.bakedFW === C.FW) return;
       this.theme = t; this.bakedScale = 0; this.resize();
     }
 
@@ -600,9 +601,9 @@
       this.dpr = dpr; this.w = w; this.h = h;
       const viewW = 2 * (C.OW + 30), viewH = 2 * (C.OH + 30) + 64;
       this.scale = Math.min(w / viewW, h / viewH);
-      const gs = Math.min(2.5, Math.max(1, this.scale * dpr));
-      if (!this.pitch || Math.abs(gs - this.bakedScale) > 0.2) {
-        this.bakedScale = gs;
+      const gs = Math.min(3, Math.max(1, this.scale * dpr * (this.cam ? this.cam.z : 1)));
+      if (!this.pitch || Math.abs(gs - this.bakedScale) > 0.2 || this.bakedFW !== C.FW) {
+        this.bakedScale = gs; this.bakedFW = C.FW;
         this.pitch = makePitch(gs, this.theme);
         this.stadium = makeStadium(Math.min(2, gs));
       }
@@ -647,6 +648,9 @@
     onEvent(e) {
       const fx = this.fx;
       const tc = (t) => this.teamColors[t] || '#fff';
+      // hayalet rakip: konumunu ele veren kendi efektlerini gösterme
+      const sp0 = this.lastSim && e.pi != null && this.lastSim.players[e.pi];
+      if (sp0 && this.hidden(sp0) && (e.k === 'tired' || e.k === 'ab')) return;
       switch (e.k) {
         case 'kick':
         case 'curve':
@@ -659,6 +663,29 @@
           fx.burst(e.x, e.y, 12, { dir: Math.atan2(e.ny, e.nx) + Math.PI, spread: 1.4, speed: 3, color: ['#8a6d3b', '#6b8e23', '#a0855b'], life: 30, size: 2, vz: 3 });
           fx.ring(e.x, e.y, 8, 55, 18, '#fff', 5);
           this.shakeBy(7); this.zoomPunch = Math.max(this.zoomPunch, 0.025); this.ballVZ = 3.2;
+          break;
+        case 'cone':
+          fx.ring(e.x, e.y, 6, 40, 18, '#ff7b00', 4); fx.burst(e.x, e.y, 10, { spread: 3.2, speed: 3, color: ['#ff7b00', '#fff'], life: 20, size: 2 });
+          break;
+        case 'callpass':
+          fx.ring(e.x, e.y, 10, 46, 20, '#ffffff', 3);
+          fx.text(e.x, e.y - 36, 'PAS!', '#ffffff', 18);
+          break;
+        case 'pass':
+          fx.ring(e.x, e.y, 6, 34, 18, '#fff', 3);
+          fx.text(e.x, e.y - 30, 'PAS ' + '●'.repeat(e.n) + '○'.repeat(Math.max(0, 2 - e.n)), '#fff', 14);
+          break;
+        case 'tiki':
+          fx.ring(e.x, e.y, 8, 70, 22, '#ffd23f', 6);
+          fx.burst(e.x, e.y, 24, { spread: 3.2, speed: 4, color: ['#ffd23f', '#ff9f1c', '#fff'], life: 30, size: 2.6 });
+          fx.text(e.x, e.y - 38, 'TİKİ-TAKA! 🔥', '#ffd23f', 24);
+          this.shakeBy(4);
+          break;
+        case 'tikishot':
+          fx.burst(e.x, e.y, 34, { dir: Math.atan2(e.ny, e.nx), spread: 1.3, speed: 7, color: ['#ffef99', '#ffd23f', '#ff9f1c', '#fff'], life: 30, size: 3.2 });
+          fx.ring(e.x, e.y, 10, 80, 22, '#ffd23f', 7);
+          fx.text(e.x, e.y - 34, 'TAKIM ŞUTU!', '#ffd23f', 22);
+          this.shakeBy(11); this.zoomPunch = Math.max(this.zoomPunch, 0.04); this.ballVZ = 2.4;
           break;
         case 'rocket':
           fx.burst(e.x, e.y, 36, { dir: Math.atan2(e.ny, e.nx), spread: 1.4, speed: 7, color: ['#ffef99', '#ff9f1c', '#ff4d00', '#d00000'], life: 32, size: 3.5 });
@@ -699,6 +726,21 @@
           fx.burst(e.x, e.y, 12, { speed: 3, color: ['#fff', '#ffe08a', tc(e.team)], life: 20, size: 2.2 });
           fx.text(e.x, e.y - 30, 'TUTTU!', '#ffe08a', 18);
           this.shakeBy(4);
+          break;
+        case 'poof':
+          fx.burst(e.x, e.y, 14, { speed: 3, color: ['#fff', '#ffafcc', '#ddd'], life: 22, size: 3, drag: 0.9 });
+          fx.text(e.x, e.y - 20, 'SAHTE!', '#ffafcc', 14);
+          break;
+        case 'portal':
+          fx.burst(e.fx, e.fy, 16, { speed: 3, color: ['#c77dff', '#fff'], life: 22, size: 2.5 });
+          fx.ring(e.x, e.y, 4, 50, 18, '#4cc9f0', 5);
+          fx.burst(e.x, e.y, 22, { speed: 4, color: ['#4cc9f0', '#fff'], life: 26, size: 3 });
+          this.shakeBy(8); this.flash = 0.15;
+          break;
+        case 'shieldbreak':
+          fx.burst(e.x, e.y, 30, { speed: 6, color: ['#fff', tc(e.team), '#ddd'], life: 34, size: 3.5, shape: 'r', drag: 0.93 });
+          fx.ring(e.x, e.y, 10, 70, 20, '#fff', 6); fx.text(e.x, e.y - 30, 'KIRILDI!', '#fff', 18);
+          this.shakeBy(14); this.flash = 0.25;
           break;
         case 'shieldhit':
           fx.ring(e.x, e.y, 6, 30, 14, '#ffffff', 3);
@@ -745,10 +787,32 @@
               fx.ring(e.x, e.y, 40, 6, 18, '#e0c3ff', 4); break;
             case 'turbo':
               fx.ring(e.x, e.y, 10, 60, 18, '#ffd23f', 5); this.shakeBy(4); break;
-            case 'ruzgar':
-              fx.ring(e.x, e.y, 10, 90, 22, '#cfe8ff', 5); break;
-            case 'sis':
-              fx.burst(e.x, e.y, 30, { speed: 3, color: ['rgba(220,225,230,0.7)', 'rgba(200,205,210,0.6)'], life: 60, size: 10, drag: 0.95, shape: 'g' }); break;
+            case 'karadelik':
+              fx.ring(e.tx, e.ty, 120, 10, 22, col, 6);
+              fx.burst(e.tx, e.ty, 20, { speed: 4, color: ['#fff', col, '#222'], life: 26, size: 2.5 }); this.shakeBy(6); break;
+            case 'yerdegis':
+              fx.burst(e.fx, e.fy, 18, { speed: 3, color: ['#fff', col], life: 22, size: 2.5 });
+              fx.burst(e.tx, e.ty, 18, { speed: 3, color: ['#fff', col], life: 22, size: 2.5 });
+              fx.ring(e.fx, e.fy, 4, 36, 16, '#fff', 4); fx.ring(e.tx, e.ty, 4, 36, 16, '#fff', 4);
+              this.swapLine = { ax: e.fx, ay: e.fy, bx: e.tx, by: e.ty, t: 18 }; this.shakeBy(5); break;
+            case 'zaman':
+              fx.ring(e.x, e.y, 10, 600, 30, '#ffffff', 6); this.flash = 0.35; this.shakeBy(8);
+              fx.text(e.x, e.y - 52, 'DUR!', '#fff', 26); break;
+            case 'kanca':
+              this.hookLine = { pi: e.pi, x: e.tx, y: e.ty, t: 16, hit: e.hit };
+              if (e.hit) { fx.burst(e.tx, e.ty, 14, { speed: 3.5, color: ['#fff', '#c0c0c0'], life: 20, size: 2.5 }); this.shakeBy(6); }
+              else fx.text(e.tx, e.ty - 20, 'ISKA', '#ddd', 14);
+              break;
+            case 'cal':
+              if (e.st) { fx.ring(e.tx, e.ty, 40, 8, 18, '#ffd23f', 4); fx.text(e.tx, e.ty - 34, 'ÇALINDI: ' + TP.ABILITIES[e.st].icon, '#ffd23f', 15); }
+              break;
+            case 'devtop':
+              fx.ring(e.x, e.y, 10, 60, 20, '#ff5d8f', 5); this.shakeBy(5); break;
+            case 'hava':
+              this.shakeBy(4); break;
+            case 'roket':
+              if (e.now) break;
+              fx.ring(e.x, e.y, 14, 44, 20, '#ff9f1c', 4); break;
             default:
               fx.ring(e.x, e.y, 14, 44, 20, e.a === 'roket' ? '#ff9f1c' : '#b28dff', 4);
           }
@@ -854,6 +918,7 @@
 
     // ---- Ana çizim ----
     draw(sim, dt, ext) {
+      this.lastSim = sim;
       ext = ext || 0;
       const ctx = this.ctx;
       this.time += dt;
@@ -895,7 +960,7 @@
           this.fx.add({ x: p.x + Math.cos(a) * p.r + Math.cos(a + Math.PI / 2) * off, y: p.y + Math.sin(a) * p.r + Math.sin(a + Math.PI / 2) * off, vx: p.vx * 0.5, vy: p.vy * 0.5, life: 10, max: 10, size: 1.6, color: 'rgba(255,255,255,0.7)', drag: 0.85, shape: 'l' });
         }
         if (p.exhausted && Math.random() < 0.06 * dt) this.fx.add({ x: p.x + (Math.random() - 0.5) * p.r, y: p.y - p.r, vx: (Math.random() - 0.5) * 0.6, vy: -0.5, life: 30, max: 30, size: 1.8, color: '#9fd8ff', grav: 0.06, drag: 0.98 });
-        if (p.dash > 0) this.ghosts.push({ x: p.x, y: p.y, r: p.r, team: p.team, life: 14 });
+        if (p.dash > 0 && !this.hidden(p)) this.ghosts.push({ x: p.x, y: p.y, r: p.r, team: p.team, life: 14 });
         if (p.charge >= 1 && p.kickReady && Math.random() < 0.5 * dt) {
           const a = Math.random() * TAU;
           this.fx.add({ x: p.x + Math.cos(a) * (p.r + 8), y: p.y + Math.sin(a) * (p.r + 8), vx: Math.cos(a) * 1.2, vy: Math.sin(a) * 1.2, life: 14, max: 14, size: 2, color: '#ffd23f', drag: 0.9 });
@@ -908,10 +973,12 @@
       // Kamera
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, this.cv.width, this.cv.height);
-      const s = this.scale * (1 + this.zoomPunch) * this.dpr;
+      const cam = this.cam;
+      const s = this.scale * (1 + this.zoomPunch) * this.dpr * (cam ? cam.z : 1);
       const sx = (Math.random() - 0.5) * this.shake, sy = (Math.random() - 0.5) * this.shake;
       const fx_ = this.zoomPunch * 3 * bx, fy_ = this.zoomPunch * 3 * by;
-      ctx.setTransform(s, 0, 0, s, this.cv.width / 2 + (sx - fx_) * this.dpr * this.scale * 0.5, this.cv.height / 2 + 30 * this.dpr * this.scale + (sy - fy_) * this.dpr * this.scale * 0.5);
+      if (cam) ctx.setTransform(s, 0, 0, s, this.cv.width / 2 - cam.x * s + sx * this.dpr, this.cv.height / 2 - cam.y * s + sy * this.dpr);
+      else ctx.setTransform(s, 0, 0, s, this.cv.width / 2 + (sx - fx_) * this.dpr * this.scale * 0.5, this.cv.height / 2 + 30 * this.dpr * this.scale + (sy - fy_) * this.dpr * this.scale * 0.5);
 
       this.drawStadium(ctx);
       ctx.drawImage(this.pitch, -C.OW, -C.OH, 2 * C.OW, 2 * C.OH);
@@ -922,7 +989,6 @@
       ctx.fillStyle = 'rgba(0,0,0,0.24)';
       for (const p of P) { if (this.hidden(p)) continue; const [x, y] = pos(p); ctx.beginPath(); ctx.ellipse(x + 4, y + 7, p.r * 1.0, p.r * 0.85, 0, 0, TAU); ctx.fill(); }
       // görünmez hayaletin ara ara ayak izi dalgası
-      for (const p of P) if (this.hidden(p) && Math.hypot(p.vx, p.vy) > 1 && Math.random() < 0.035 * dt) this.fx.ring(p.x, p.y, 4, 22, 22, 'rgba(255,255,255,0.35)', 2);
       const z = this.ballZ;
       ctx.fillStyle = `rgba(0,0,0,${0.26 - Math.min(0.12, z * 0.008)})`;
       ctx.beginPath(); ctx.ellipse(bx + 3 + z * 0.7, by + 5 + z * 0.5, b.r * (1 - Math.min(0.3, z * 0.015)), b.r * 0.85 * (1 - Math.min(0.3, z * 0.015)), 0, 0, TAU); ctx.fill();
@@ -968,6 +1034,58 @@
         }
       }
 
+      // yağ lekeleri
+      if (sim.oils) for (const o of sim.oils) {
+        const k = Math.min(1, (420 - o.t) / 10, o.t / 30);
+        ctx.save(); ctx.translate(o.x, o.y); ctx.globalAlpha = k;
+        ctx.fillStyle = 'rgba(20,18,24,0.82)';
+        ctx.beginPath();
+        for (let j = 0; j < 14; j++) { const a = j / 14 * TAU, rr = o.r * (0.86 + 0.14 * Math.sin(j * 2.7 + o.x)); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.8); }
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(160,120,255,0.5)'; ctx.lineWidth = 3; // gökkuşağı yansıma
+        ctx.beginPath(); ctx.ellipse(-o.r * 0.25, -o.r * 0.2, o.r * 0.4, o.r * 0.18, -0.4, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(90,220,200,0.45)';
+        ctx.beginPath(); ctx.ellipse(o.r * 0.25, o.r * 0.15, o.r * 0.3, o.r * 0.12, 0.3, 0, TAU); ctx.stroke();
+        ctx.restore();
+      }
+      // portallar
+      if (sim.portals) for (const o of sim.portals) {
+        const col = this.teamColors[o.team], k = Math.min(1, (300 - o.t) / 10);
+        for (const [x, y, inn] of [[o.ax, o.ay, 1], [o.bx, o.by, 0]]) {
+          ctx.save(); ctx.translate(x, y);
+          const r = 24 * k;
+          ctx.fillStyle = inn ? '#1b0a3d' : '#04263b'; ctx.strokeStyle = inn ? '#c77dff' : '#4cc9f0'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.8, 0, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+          for (let j = 0; j < 3; j++) { const a = (inn ? 1 : -1) * this.time * 0.15 + j * TAU / 3; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.65, r * 0.52, 0, a, a + 1.3); ctx.stroke(); }
+          if (o.t < 60 && Math.floor(this.time / 4) % 2) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, r + 4, (r + 4) * 0.8, 0, 0, TAU); ctx.stroke(); }
+          ctx.restore();
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2; ctx.setLineDash([4, 10]); ctx.lineDashOffset = -this.time * 2;
+        ctx.beginPath(); ctx.moveTo(o.ax, o.ay); ctx.lineTo(o.bx, o.by); ctx.stroke(); ctx.setLineDash([]);
+      }
+      // kara delikler
+      if (sim.holes) for (const h of sim.holes) {
+        const col = this.teamColors[h.team];
+        const grow = Math.min(1, (180 - h.t) / 12, h.t / 12);
+        const rr = 26 * grow;
+        ctx.save(); ctx.translate(h.x, h.y);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 9]);
+        ctx.lineDashOffset = this.time * 2;
+        ctx.beginPath(); ctx.arc(0, 0, 200 * grow, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        for (let k = 0; k < 4; k++) { // içe akan spiral kollar
+          const a0 = -this.time * 0.12 + k * TAU / 4;
+          ctx.strokeStyle = rgba(col, 0.85); ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let j = 0; j <= 14; j++) { const u = j / 14, a = a0 + u * 2.4, r = rr + (1 - u) * 62 * grow; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.9); }
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#05010a'; ctx.strokeStyle = col; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        if (Math.random() < 0.5) { const a = Math.random() * TAU, r = 120 + Math.random() * 60; this.fx.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, vx: -Math.cos(a) * 3 - Math.sin(a) * 1.5, vy: -Math.sin(a) * 3 + Math.cos(a) * 1.5, life: 36, max: 36, size: 2, color: ['#fff', col][(Math.random() * 2) | 0], shape: 'l', drag: 1 }); }
+      }
+
       // mayınlar
       if (sim.mines) for (const m of sim.mines) {
         const col = this.teamColors[m.team];
@@ -982,6 +1100,15 @@
       if (sim.pickups) for (const k of sim.pickups) {
         const bob = Math.sin(this.time * 0.1) * 3, rot = this.time * 0.05;
         ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(k.x + 3, k.y + 8, 10, 6, 0, 0, TAU); ctx.fill();
+        if (k.cone) { // antrenman konisi
+          ctx.save(); ctx.translate(k.x, k.y);
+          ctx.fillStyle = '#ff7b00'; ctx.strokeStyle = 'rgba(10,14,20,0.9)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, -18 - bob * 0.3); ctx.lineTo(10, 6); ctx.lineTo(-10, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.fillRect(-5.5, -6, 11, 3.5);
+          ctx.beginPath(); ctx.ellipse(0, 7, 13, 4, 0, 0, TAU); ctx.fillStyle = '#ff7b00'; ctx.fill(); ctx.stroke();
+          if (k.n != null) { ctx.font = '900 12px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3; ctx.strokeText(String(k.n), 0, -24); ctx.fillText(String(k.n), 0, -24); }
+          ctx.restore(); continue;
+        }
         if (k.t < 120 && Math.floor(this.time / 5) % 2) continue;
         ctx.save(); ctx.translate(k.x, k.y - 6 + bob);
         ctx.strokeStyle = '#7fd1ff'; ctx.lineWidth = 2.5;
@@ -1055,10 +1182,36 @@
       this.drawAim(ctx, sim);
       // derinliğe göre sırala (y)
       const items = [{ y: by, f: () => this.drawBall(ctx, b, bx, by - z, dt, z, sim) }];
+      if (sim.decoys) for (const d of sim.decoys) items.push({ y: d.y, f: () => { // sahte top: sahibinin ekranında soluk
+        const mine = this.viewer !== 'shared' && this.viewer === d.team;
+        const rot = this.ballRot;
+        ctx.globalAlpha = mine ? 0.3 : 1;
+        ctx.fillStyle = 'rgba(0,0,0,0.26)'; ctx.beginPath(); ctx.ellipse(d.x + 3, d.y + 5, d.r, d.r * 0.85, 0, 0, TAU); ctx.fill();
+        this.drawBall(ctx, { x: d.x, y: d.y, vx: d.vx, vy: d.vy, r: d.r, fire: 0, bomb: 0 }, d.x, d.y, 0, 0, null);
+        this.ballRot = rot; ctx.globalAlpha = 1;
+      } });
       for (let i = 0; i < P.length; i++) { const pp = pos(P[i]); items.push({ y: pp[1], f: () => this.drawPlayer(ctx, sim, i, pp, dt) }); }
+      if (!sim.opts || !sim.opts.drill) { this.updateRefs(sim, dt); for (const rf of this.refs) items.push({ y: rf.y, f: () => this.drawRef(ctx, rf) }); }
       items.sort((a, c) => a.y - c.y).forEach(it => it.f());
 
       this.drawShields(ctx, sim, 'top');
+      if (this.hookLine && this.hookLine.t > 0) { // kanca zinciri
+        const h = this.hookLine, o = P[h.pi];
+        if (o) {
+          const k = h.t / 16, ex = h.hit ? h.x + (o.x - h.x) * (1 - k) : o.x + (h.x - o.x) * Math.min(1, (16 - h.t) / 6);
+          const ey = h.hit ? h.y + (o.y - h.y) * (1 - k) : o.y + (h.y - o.y) * Math.min(1, (16 - h.t) / 6);
+          ctx.strokeStyle = '#d9d9d9'; ctx.lineWidth = 3; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ex, ey, 6, 0.4, Math.PI * 1.6); ctx.stroke();
+        }
+        h.t -= dt;
+      }
+      if (this.swapLine && this.swapLine.t > 0) {
+        const w = this.swapLine;
+        ctx.strokeStyle = `rgba(255,255,255,${w.t / 18})`; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(w.ax, w.ay); ctx.lineTo(w.bx, w.by); ctx.stroke(); ctx.setLineDash([]);
+        w.t -= dt;
+      }
       this.drawGoals(ctx, 'front');
       this.drawFlags(ctx);
       this.fx.draw(ctx);
@@ -1150,6 +1303,7 @@
       const tint = { aksam: 'rgba(255,140,60,0.08)', gece: 'rgba(10,20,70,0.06)' }[this.theme];
       if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, this.cv.width, this.cv.height); }
       if (this.flash > 0.01) { ctx.fillStyle = `rgba(255,255,255,${this.flash * 0.5})`; ctx.fillRect(0, 0, this.cv.width, this.cv.height); }
+      if (sim.phase === 'pens' && sim.pens) this.drawPens(ctx, sim);
       const vg = ctx.createRadialGradient(this.cv.width / 2, this.cv.height / 2, Math.min(this.cv.width, this.cv.height) * 0.45, this.cv.width / 2, this.cv.height / 2, Math.max(this.cv.width, this.cv.height) * 0.75);
       vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.18)');
       ctx.fillStyle = vg; ctx.fillRect(0, 0, this.cv.width, this.cv.height);
@@ -1312,7 +1466,7 @@
     }
 
     drawBall(ctx, b, x, y, dt, z, sim) {
-      const fogged = sim && sim.fog > 0;
+      const fogged = sim && sim.fog > 0 && (this.viewer === 'shared' || sim.fogTeam == null || sim.fogTeam < 0 || this.viewer !== sim.fogTeam);
       if (fogged) ctx.globalAlpha = 0.07 + 0.05 * Math.sin(this.time * 0.3);
       const sp = Math.hypot(b.vx, b.vy);
       this.ballRot += sp / b.r * dt * 0.6;
@@ -1378,7 +1532,7 @@
         const il = Math.hypot(p.ix, p.iy);
         if (il > 0.3) { const ux = p.ix / il, uy = p.iy / il; if (ux * nx + uy * ny > 0.05) { const ax = nx + ux * C.AIM_ASSIST, ay = ny + uy * C.AIM_ASSIST, al = Math.hypot(ax, ay) || 1; nx = ax / al; ny = ay / al; } }
         const rocket = p.rocket > 0;
-        let s = rocket ? 21 : (C.KICK_BASE + C.KICK_CHARGE_BONUS * Math.pow(p.charge, 1.3)) * 1.1;
+        let s = rocket ? 20 + 4 * p.charge : (C.KICK_BASE + C.KICK_CHARGE_BONUS * Math.pow(p.charge, 1.3)) * 1.1;
         let vx = nx * s, vy = ny * s, x = b.x, y = b.y, spin = 0;
         if (p.curve > 0) {
           const lat = p.ix * (-ny) + p.iy * nx;
@@ -1392,7 +1546,7 @@
         for (let t = 0; t < 70; t++) {
           if (spin) { const c = Math.cos(spin), sn = Math.sin(spin); const nvx = vx * c - vy * sn; vy = vx * sn + vy * c; vx = nvx; spin *= 0.996; }
           x += vx; y += vy;
-          if (!(rocket && t < 45)) { vx *= C.BALL_DAMP; vy *= C.BALL_DAMP; }
+          if (!(rocket && t < 55)) { vx *= C.BALL_DAMP; vy *= C.BALL_DAMP; } else { vx *= 0.997; vy *= 0.997; }
           if (Math.abs(y) > C.FH || Math.abs(x) > C.FW + C.GD) break;
           ctx.lineTo(x, y);
         }
@@ -1400,8 +1554,82 @@
       }
     }
 
+    drawPens(ctx, sim) {
+      const pn = sim.pens, d = this.dpr, W = this.cv.width;
+      ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0);
+      const w = 300, x0 = W / d / 2 - w / 2, y0 = 78;
+      ctx.fillStyle = 'rgba(6,42,44,0.88)'; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(x0, y0, w, 82, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '900 13px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('PENALTILAR  ' + pn.score[0] + ' - ' + pn.score[1], x0 + w / 2, y0 + 20);
+      const n = Math.max(5, pn.taken[0], pn.taken[1]);
+      for (let t = 0; t < 2; t++) {
+        const ks = pn.kicks.filter(k => k[0] === t), y = y0 + 40 + t * 24;
+        ctx.fillStyle = this.teamColors[t]; ctx.beginPath(); ctx.arc(x0 + 22, y, 7, 0, TAU); ctx.fill();
+        for (let i = 0; i < n; i++) {
+          const cx = x0 + 52 + i * (Math.min(44, (w - 70) / n)), k = ks[i];
+          ctx.beginPath(); ctx.arc(cx, y, 8, 0, TAU);
+          if (k) { ctx.fillStyle = k[1] ? '#06d6a0' : '#e63946'; ctx.fill(); }
+          else { ctx.strokeStyle = pn.turn === t && i === ks.length ? '#fff' : 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke(); }
+        }
+      }
+      ctx.restore();
+    }
+
+    // ---- hakemler: orta hakem topu yakından izler, yan hakemler çizgide; golde orta sahaya koşarlar ----
+    updateRefs(sim, dt) {
+      if (!this.refs || this.refsFW !== C.FW) {
+        this.refsFW = C.FW;
+        this.refs = [
+          { k: 'top', x: 0, y: -(C.FH + 24), ph: 0, sp: 0, ang: 0, look: Math.PI / 2 },
+          { k: 'bot', x: 0, y: C.FH + 24, ph: 0, sp: 0, ang: 0, look: -Math.PI / 2 },
+        ];
+      }
+      const b = sim.ball, reset = sim.phase === 'goal' || sim.phase === 'kickoff' || sim.phase === 'over';
+      for (const rf of this.refs) {
+        let tx, ty;
+        if (rf.k === 'main') {
+          if (reset) { tx = -26; ty = -(C.CENTER_R + 26); }
+          else {
+            const off = b.y > 0 ? -1 : 1;
+            tx = b.x * 0.8 - Math.sign(b.x || 1) * 40; ty = b.y + off * 115;
+            tx = Math.max(-C.FW + 60, Math.min(C.FW - 60, tx)); ty = Math.max(-C.FH + 20, Math.min(C.FH - 20, ty));
+          }
+        } else {
+          ty = rf.k === 'top' ? -(C.FH + 24) : C.FH + 24;
+          if (reset) tx = 0;
+          else tx = rf.k === 'top' ? Math.max(0, Math.min(C.FW - 20, b.x)) : Math.max(-C.FW + 20, Math.min(0, b.x));
+        }
+        const dx = tx - rf.x, dy = ty - rf.y, d = Math.hypot(dx, dy);
+        const max = (reset ? 3.4 : 2.6) * dt;
+        if (d > 1) { const s = Math.min(max, d * 0.12 * dt + 0.2 * dt); rf.x += dx / d * Math.min(s, d); rf.y += dy / d * Math.min(s, d); rf.sp = Math.min(s / Math.max(dt, 0.001), 3.4); rf.ang = Math.atan2(dy, dx); }
+        else rf.sp *= 0.8;
+        rf.ph += rf.sp * 0.25 * dt;
+        rf.look = Math.atan2(b.y - rf.y, b.x - rf.x);
+      }
+    }
+    drawRef(ctx, rf) {
+      const r = 12;
+      if (!this.refChar) this.refChar = { name: 'Hakem', c1: '#e8f20c', c2: '#1c1f24', pattern: 'yatay', number: '', eyes: 'normal', hair: 'kisa', hairColor: '#3a2a1a', acc: 'yok' };
+      ctx.save();
+      ctx.translate(rf.x, rf.y);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(2, 4, r, r * 0.8, 0, 0, TAU); ctx.fill();
+      // yan hakem bayrağı
+      if (rf.k !== 'main') {
+        const fx = rf.look > -Math.PI / 2 && rf.look < Math.PI / 2 ? r * 0.9 : -r * 0.9;
+        const up = this.lastSim && this.lastSim.phase === 'goal';
+        ctx.strokeStyle = '#ddd'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(fx, 2); ctx.lineTo(fx, up ? -r * 2.2 : -r * 0.6); ctx.stroke();
+        const fy = up ? -r * 2.2 : -r * 0.6;
+        ctx.fillStyle = '#ffd23f'; ctx.fillRect(fx, fy, 9, 6); ctx.fillStyle = '#e63946'; ctx.fillRect(fx, fy, 4.5, 3); ctx.fillRect(fx + 4.5, fy + 3, 4.5, 3);
+      }
+      drawPlayerBody(ctx, { r }, this.refChar, { look: rf.look, t: this.time, feet: { phase: rf.ph, ang: rf.ang, speed: rf.sp } });
+      ctx.restore();
+    }
+
     drawPlayer(ctx, sim, i, [x, y], dt) {
       const p = sim.players[i], ch = this.chars[i], b = sim.ball;
+      if (this.hidden(p)) return; // hayalet: rakip ekranında tamamen görünmez
       const target = Math.atan2(b.y - p.y, b.x - p.x);
       let d = target - this.look[i];
       while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
@@ -1431,7 +1659,7 @@
       }
       ctx.save(); ctx.translate(x, y - hop);
       if (this.flyAng[i]) ctx.rotate(this.flyAng[i]);
-      if (p.ghost > 0) ctx.globalAlpha = this.hidden(p) ? 0.035 + 0.03 * Math.max(0, Math.sin(this.time * 0.15)) : 0.38 + 0.1 * Math.sin(this.time * 0.3);
+      if (p.ghost > 0) ctx.globalAlpha = 0.38 + 0.1 * Math.sin(this.time * 0.3);
       const st = Math.min(0.12, sp * 0.02);
       const va = Math.atan2(p.vy, p.vx);
       ctx.rotate(va); ctx.scale(1 + st, 1 - st * 0.7); ctx.rotate(-va);
@@ -1470,6 +1698,14 @@
         ctx.beginPath();
         for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, rr = p.r * (k % 2 ? 1.12 : 1.25); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
         ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      if (p.frz > 0) { // zaman durdu: gri heykel + saat
+        ctx.fillStyle = 'rgba(70,70,80,0.55)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, p.r + 2, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        const a = -Math.PI / 2 + (1 - p.frz / 90) * TAU;
+        ctx.beginPath(); ctx.arc(0, -p.r - 14, 7, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -p.r - 14); ctx.lineTo(Math.cos(a) * 5, -p.r - 14 + Math.sin(a) * 5); ctx.stroke();
       }
       if (p.inv > 0) {
         ctx.strokeStyle = '#ff5d8f'; ctx.lineWidth = 2.5;

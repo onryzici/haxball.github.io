@@ -16,13 +16,14 @@
     { id: 'up', name: 'Yukarı' }, { id: 'down', name: 'Aşağı' }, { id: 'left', name: 'Sol' }, { id: 'right', name: 'Sağ' },
     { id: 'kick', name: 'Şut (basılı tut, bırak)' }, { id: 'sp', name: 'Koş (sprint)' },
     { id: 'ab1', name: 'Yetenek 1' }, { id: 'ab2', name: 'Yetenek 2' }, { id: 'ab3', name: 'Yetenek 3' },
+    { id: 'call', name: 'Pas iste' },
   ];
   const DEFAULTS = {
     solo: { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-      kick: ['Space', 'KeyX'], sp: ['ShiftLeft', 'ShiftRight'], ab1: ['Digit1', 'KeyQ', 'KeyC'], ab2: ['Digit2', 'KeyE', 'KeyV'], ab3: ['Digit3', 'KeyR', 'KeyB'] },
-    p1: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], kick: ['Space'], sp: ['ShiftLeft'], ab1: ['Digit1', 'KeyQ'], ab2: ['Digit2', 'KeyE'], ab3: ['Digit3', 'KeyR'] },
+      kick: ['Space', 'KeyX'], sp: ['ShiftLeft', 'ShiftRight'], ab1: ['Digit1', 'KeyQ', 'KeyC'], ab2: ['Digit2', 'KeyE', 'KeyV'], ab3: ['Digit3', 'KeyR', 'KeyB'], call: ['KeyF'] },
+    p1: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], kick: ['Space'], sp: ['ShiftLeft'], ab1: ['Digit1', 'KeyQ'], ab2: ['Digit2', 'KeyE'], ab3: ['Digit3', 'KeyR'], call: ['KeyF'] },
     p2: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'],
-      kick: ['KeyL', 'Period', 'Numpad0', 'Enter'], sp: ['KeyK', 'ShiftRight'], ab1: ['KeyU', 'Numpad1'], ab2: ['KeyI', 'Numpad2'], ab3: ['KeyO', 'Numpad3'] },
+      kick: ['KeyL', 'Period', 'Numpad0', 'Enter'], sp: ['KeyK', 'ShiftRight'], ab1: ['KeyU', 'Numpad1'], ab2: ['KeyI', 'Numpad2'], ab3: ['KeyO', 'Numpad3'], call: ['KeyJ'] },
   };
   let binds = JSON.parse(JSON.stringify(DEFAULTS));
   try {
@@ -77,11 +78,13 @@
       const ek = scheme === 'p2' ? ['Digit9', 'Digit0', 'Minus', 'Equal'] : ['Digit5', 'Digit6', 'Digit7', 'Digit8'];
       let emo = 0;
       for (let i = 0; i < 4; i++) if (keys.has(ek[i])) { emo = i + 1; break; }
-      return { x, y, kick, ab, sp, emo };
+      const call = any(s.call || []);
+      return { x, y, kick, ab, sp, emo, call };
     },
     label(scheme, action, n) { return binds[scheme][action].slice(0, n || 2).map(keyName).join(' / '); },
     capture(fn) { capture = fn; },
     cancelCapture() { capture = null; },
+    capturing() { return !!capture; },
     setBind(scheme, action, code) {
       // aynı şemada bu tuşu kullanan başka eylemden kaldır
       for (const a in binds[scheme]) if (a !== action) binds[scheme][a] = binds[scheme][a].filter(k => k !== code);
