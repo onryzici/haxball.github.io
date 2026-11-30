@@ -655,3 +655,17 @@ body.replay #goalBanner { opacity: 0 !important; }
 /* maç içi kariyer göstergesi (eklentiler doldurur) */
 .career-hud { position: fixed; top: 74px; right: 16px; z-index: 6; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; font-family: inherit; }
 .career-hud > * { background: rgba(6,42,44,0.86); border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; padding: 8px 12px; color: #fff; }
+/* gol sevinci ara sahnesi (cx_style.js TP.CelebCut) */
+.cxstyle-cut { position: fixed; left: 50%; bottom: 84px; width: min(620px, 92vw); z-index: 30; pointer-events: none; transform: translate(-50%, 0);
+  border-radius: 16px; overflow: hidden; background: #062a2c; border: 1px solid rgba(255,255,255,0.28); box-shadow: 0 18px 50px rgba(0,0,0,0.5); }
+.cxstyle-cut.in { animation: cutIn .38s cubic-bezier(.2,.9,.25,1.15) both; }
+.cxstyle-cut.out { animation: cutOut .4s ease-in both; }
+@keyframes cutIn { from { opacity: 0; transform: translate(-50%, 40px) scale(.92); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes cutOut { to { opacity: 0; transform: translate(-50%, 30px) scale(.96); } }
+.cxstyle-cut canvas { display: block; width: 100%; height: auto; aspect-ratio: 720 / 300; }
+.cxstyle-cut-h { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; align-items: center; gap: 10px; z-index: 1; }
+.cxstyle-cut-ic { font-size: 26px; }
+.cxstyle-cut-h small { display: block; font-size: 10px; font-weight: 800; letter-spacing: .14em; color: rgba(255,255,255,0.7); }
+.cxstyle-cut-h b { display: block; font-size: 20px; font-weight: 900; letter-spacing: .02em; color: var(--cc, #ffd23f); line-height: 1; }
+.cxstyle-cut-h em { margin-left: auto; font-style: normal; font-weight: 800; font-size: 14px; background: rgba(0,0,0,0.45); padding: 4px 10px; border-radius: 8px; }
+.cxstyle-cut-h { top: 0; left: 0; right: 0; padding: 10px 12px 18px; background: linear-gradient(180deg, rgba(4,26,28,0.92), rgba(4,26,28,0.6) 70%, rgba(4,26,28,0)); }

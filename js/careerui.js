@@ -54,12 +54,32 @@
   }
   // canvas işaretleyiciler: data-k = kits[] indeksi; data-live = her karede tekrar çiz
   function cv(ch, cls, opt, live) { kits.push({ ch, opt: opt || {} }); return `<canvas class="${cls || ''}" data-k="${kits.length - 1}"${live ? ' data-live="1"' : ''}></canvas>`; }
-  function badge(c, cls) { if (!c) return ''; return cv(kitChar(c), 'ka-badge ' + (cls || ''), { still: true, look: 0, scale: 0.34, noShadow: true }); }
+  // kulüp arması (TP.Crest; yoksa eski forma-karakter rozeti). Tablo satırı gibi eksik nesneler kulüp verisiyle tamamlanır.
+  function fullClub(c) {
+    if (!c) return c;
+    if (c.id != null && (c.prestige == null || !c.c1)) { try { const k = C() && C().club(c.id); if (k && k.c1) return Object.assign({}, k, c.c1 ? { c1: c.c1, c2: c.c2 || k.c2 } : {}); } catch (e) {} }
+    return c;
+  }
+  function badge(c, cls) {
+    if (!c) return '';
+    if (TP.Crest) return cv(fullClub(c), 'ka-badge ka-crest ' + (cls || ''), { crest: true });
+    return cv(kitChar(c), 'ka-badge ' + (cls || ''), { still: true, look: 0, scale: 0.34, noShadow: true });
+  }
   function avatar(ch, cls, opt) { return cv(ch, 'ka-avatar ' + (cls || ''), Object.assign({ scale: 0.3 }, opt || {}), true); }
   // büyük portre: tam boy animasyonlu futbolcu (TP.drawHero), yoksa drawChar
   function hero(ch, cls, opt) { return cv(ch, 'ka-hero ' + (cls || ''), Object.assign({ hero: true, scale: 0.3 }, opt || {}), true); }
   function drawOne(el) {
     const k = kits[+el.dataset.k]; if (!k || !k.ch) return;
+    if (k.opt.crest && TP.Crest) {
+      try {
+        const css = Math.round(el.clientWidth || el.clientHeight || 30), dpr = Math.min(3, Math.max(1, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+        const px = Math.round(css * dpr);
+        if (el.width !== px || el.height !== px) { el.width = px; el.height = px; }
+        const g = el.getContext('2d'), src = TP.Crest.canvas(k.ch, px, css);
+        g.clearRect(0, 0, px, px); if (src) g.drawImage(src, 0, 0); else TP.Crest.draw(g, px / 2, px / 2, px, k.ch, css);
+        return;
+      } catch (e) {}
+    }
     if (k.opt.hero && typeof TP.drawHero === 'function') { try { TP.drawHero(el, k.ch, { flip: true, zoom: k.opt.zoom || 1.1 }); return; } catch (e) {} }
     const A = APP();
     if (A && A.drawChar) { try { A.drawChar(el, k.ch, k.opt); return; } catch (e) {} }
@@ -184,6 +204,7 @@
   }
   function artCrest(g, x, y, s, c) {
     if (!c) return;
+    if (TP.Crest) { try { TP.Crest.draw(g, x, y + s * 0.02, s * 1.32, fullClub(c)); return; } catch (e) {} }
     const c1 = c.c1 || '#888', c2 = c.c2 || '#fff';
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.35)'; crestPath(g, x + s * 0.05, y + s * 0.06, s); g.fill();

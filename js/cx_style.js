@@ -47,6 +47,9 @@
     { id: 'robot', name: 'Robot', icon: '🤖', col: '#7fd1ff', req: { k: 'buy', n: 6000 }, ct: '🤖 BİP BOP · GOL.EXE',
       desc: 'Kesik kesik robot dansı. Sistem: gol algılandı.',
       lines: ['{n} robota bağladı! Bip bop, sistem gol diyor!', 'Robot dansı! {n} pilleri sonuna kadar şarj etmiş!', '{n} kesik kesik dans ediyor, takım arkadaşları gülmekten yerde!'] },
+    { id: 'griddy', name: 'Griddy', icon: '🕺', col: '#7cf0a8', req: { k: 'goals', n: 30 }, ct: '🕺 GRİDDY ZAMANI!',
+      desc: 'Topuklara vurarak sekip kolları sallar, sonunda elleri gözlük yapar. Tribünler çıldırır.',
+      lines: ['{n} Griddy yapıyor! Topuklar çimde, kollar havada!', 'Griddy! {n} sahayı dans pistine çevirdi!', '{n} gözlük işaretiyle bitirdi: Griddy klasiği!'] },
     { id: 'takla', name: 'Takla', icon: '🤸', col: '#ffb703', req: { k: 'buy', n: 15000 }, ct: '🤸 HAVADA TAKLA!',
       desc: 'Koşu, sıçrama ve havada ters takla. Jimnastikçilerden tam not.',
       lines: ['{n} havada takla attı! Jimnastik hakemleri 10 puan veriyor!', 'Takla! {n} ayakları üstüne indi, kusursuz!', 'Bu bir gol sevinci mi, olimpiyat finali mi? {n} takla attı!'] },
@@ -670,6 +673,19 @@
       }
       if (t === 8) R.fx.text(P.x, P.y - 44, '🤖', '#fff', 30);
     },
+    griddy(c) {
+      const { R, P, t } = c;
+      if (t < 200) {
+        const beat = Math.floor(t / 9), side = beat % 2 ? 1 : -1;
+        const fw = c.dirTo(c.ax * 0.5, 0);
+        P.vx = side * fw[1] * 1.6 + fw[0] * 0.55; P.vy = -side * fw[0] * 1.6 + fw[1] * 0.55; // ritmik yan yan sekme, hafif ileri
+        if (t % 9 === 0) R.fx.burst(P.x, P.y + P.r * 0.6, 5, { speed: 1.6, color: ['#c7f464', '#8a6d3b', '#fff'], life: 16, size: 2, shape: 'r' });
+        if (t % 18 === 4) R.fx.text(P.x + side * 24, P.y - 30, pick(['♪', '♫', '♬']), '#7cf0a8', 18);
+      } else { P.vx *= 0.8; P.vy *= 0.8; }
+      if (t === 6) R.fx.text(P.x, P.y - 44, '🕺', '#fff', 30);
+      if (t === 206) { R.fx.text(P.x, P.y - 40, '👓 GRİDDY!', '#7cf0a8', 24); R.fx.ring(P.x, P.y, 8, 64, 22, '#7cf0a8', 5); }
+      c.keepIn();
+    },
     takla(c) {
       const { R, P, t } = c;
       const flip = (t0) => {
@@ -818,7 +834,12 @@
       live.ax = ax * 0.82; // varsayılan koşu hedefi (köşe yönü)
       if (id === 'diz' || id === 'direk') live.ax = ax;
       st.used[id] = (st.used[id] || 0) + 1;
-      setTimeout(() => { if (live && live.id === id) banner(CEL[id], meName(), true); }, 380);
+      setTimeout(() => {
+        if (!live || live.id !== id) return;
+        const kit = Object.assign({}, meChar(), { c1: ch.c1 || '#fff', c2: ch.c2 || '#000', pattern: ch.pattern || 'duz' });
+        const ok = playCut(kit, id, { who: meName(), cos: { boot: st.cos.boot, band: st.cos.band, arm: st.cos.arm }, st, crowd: [ch.c1 || '#fff', ch.c2 || '#000', '#2c3e50', '#f4d35e', '#e9ecef'] });
+        if (!ok) banner(CEL[id], meName(), true);
+      }, 380);
     });
     addHook(spec, 'onTick', (ctx) => {
       if (!live) return;
@@ -1165,6 +1186,16 @@
       const B = Pz(Object.assign({ lean: 0, mouth: 'flat', eyes: 'robot', x: -1.2 + (Math.floor((q + 1) / 2) % 4) * 0.45 }, POS[q % 6]));
       return mixPose(A, B, k);
     } },
+    griddy: { D: 3.6, f: (t) => {
+      if (t > 2.9) return kf(t, [ // final: eller gözlük
+        [2.9, Pz({ x: 0, lean: -0.05, af: [0.3, 0.6], ab: [-0.2, 0.4], mouth: 'smile', eyes: 'joy' })],
+        [3.15, Pz({ x: 0, lean: -0.08, head: -0.08, lf: [0.18, 0.05], lb: [-0.18, -0.1], af: 'brow', ab: 'ear', mouth: 'open', eyes: 'cool' })],
+        [3.6, Pz({ x: 0, lean: -0.08, head: -0.08, lf: [0.18, 0.05], lb: [-0.18, -0.1], af: 'brow', ab: 'ear', mouth: 'smile', eyes: 'cool' })]]);
+      const ph = t * TAU * 1.9, s = Math.sin(ph), up = Math.max(0, s), dn = Math.max(0, -s);
+      return Pz({ x: 0.25 * Math.sin(ph / 2), air: 0.25 * Math.abs(s), lean: 0.08,
+        lf: [0.25 * up, 0.25 * up - 1.55 * up], lb: [-0.05 + 0.25 * dn, -0.05 + 0.25 * dn - 1.55 * dn], // sırayla topuk geriye: Griddy adımı
+        af: [-0.9 * s + 0.3, -0.9 * s + 1.4], ab: [0.9 * s - 0.3, 0.9 * s + 1.4], mouth: 'open', eyes: 'joy' });
+    } },
     takla: { D: 3.6, f: (t) => kf(t, [
       [0, (t) => runPose(t, -5.4 + t * 3.4)], [0.8, (t) => runPose(t, -5.4 + t * 3.4)],
       [0.98, Pz({ x: -2.4, lean: 0.35, lf: [0.8, -0.5], lb: [0.4, -0.9], af: [-0.9, -0.3], ab: [-1.0, -0.4], mouth: 'open' })],
@@ -1433,7 +1464,8 @@
 
   // ---------------------------------------------------------------- önizleme sahnesi
   const PV = new WeakMap();
-  function crowdCols() { const s = S(); const k = s && s.club ? I().club(s.club) : { c1: '#e63946', c2: '#ffffff' }; return [k.c1, k.c2, '#2c3e50', '#f4d35e', '#e9ecef']; }
+  let crowdOverride = null;
+  function crowdCols() { if (crowdOverride) return crowdOverride; const s = S(); const k = s && s.club ? I().club(s.club) : { c1: '#e63946', c2: '#ffffff' }; return [k.c1, k.c2, '#2c3e50', '#f4d35e', '#e9ecef']; }
   function drawScene(g, w, h, gy, celId, t, st) {
     // tribün
     const sky = g.createLinearGradient(0, 0, 0, gy);
@@ -1457,7 +1489,7 @@
     const by = top + rows * rowH + gy * 0.06, bh = gy * 0.16;
     g.fillStyle = '#0b1416'; g.fillRect(0, by, w, bh);
     const sp = st && st.sp ? st.sp.active.map(c => BRAND[c.brand]) : [];
-    const ads = sp.length ? sp : [{ name: 'TOPARLAK LİG', c1: '#0d5c4f', c2: '#ffd23f' }, { name: 'KARİYER MODU', c1: '#08302f', c2: '#ffffff' }];
+    const ads = sp.length ? sp : [{ name: 'TOPARLAK LİG', c1: '#0d5c4f', c2: '#ffd23f' }, { name: crowdOverride ? 'GOOOL!' : 'KARİYER MODU', c1: '#08302f', c2: '#ffffff' }];
     const aw = Math.max(120, w / Math.max(2, ads.length));
     const off = (t * 22) % (aw * ads.length);
     for (let i = -1; i < Math.ceil(w / aw) + 1; i++) {
@@ -1490,6 +1522,43 @@
     g.fillStyle = '#e63946'; g.beginPath(); g.arc(0, s * 0.05, s * 0.09, 0, TAU); g.fill();
     g.restore();
   }
+  // ---- GOL SEVİNCİ ARA SAHNESİ: gol atınca ekranın altında tam boy karakter sevinci yapar ----
+  const CUT = { el: null, cv: null, raf: 0, until: 0 };
+  function playCut(ch, celId, o) {
+    if (typeof document === 'undefined') return false;
+    o = o || {};
+    const A = ANIM[celId] || ANIM.klasik, cel = CEL[celId] || CEL.klasik;
+    if (!CUT.el) {
+      CUT.el = document.createElement('div'); CUT.el.className = 'cxstyle-cut hidden';
+      CUT.el.innerHTML = '<div class="cxstyle-cut-h"><span class="cxstyle-cut-ic"></span><div><small>GOL SEVİNCİ</small><b></b></div><em></em></div><canvas width="720" height="300"></canvas>';
+      document.body.appendChild(CUT.el); CUT.cv = CUT.el.querySelector('canvas');
+    }
+    CUT.el.querySelector('.cxstyle-cut-ic').textContent = cel.icon || '🎉';
+    CUT.el.querySelector('b').textContent = (cel.name || '').toLocaleUpperCase('tr');
+    CUT.el.querySelector('em').textContent = o.who || ch.name || '';
+    CUT.el.style.setProperty('--cc', o.color || cel.col || '#ffd23f');
+    PV.delete(CUT.cv);
+    const cos = o.cos || { boot: 'siyah', band: 'yok', arm: 'yok' };
+    const t0 = performance.now(), dur = A.D * 1000 + 250;
+    CUT.until = t0 + dur;
+    CUT.el.classList.remove('hidden', 'out'); void CUT.el.offsetWidth; CUT.el.classList.add('in');
+    cancelAnimationFrame(CUT.raf);
+    const loop = (now) => {
+      if (now > CUT.until) { CUT.el.classList.remove('in'); CUT.el.classList.add('out'); setTimeout(() => { if (performance.now() > CUT.until) CUT.el.classList.add('hidden'); }, 420); crowdOverride = null; return; }
+      crowdOverride = o.crowd || null;
+      try { drawPreview(CUT.cv, celId, ch, cos, o.st || null); } catch (e) { console.error(e); CUT.el.classList.add('hidden'); crowdOverride = null; return; }
+      crowdOverride = null;
+      CUT.raf = requestAnimationFrame(loop);
+    };
+    CUT.raf = requestAnimationFrame(loop);
+    return true;
+  }
+  TP.CelebCut = {
+    play: playCut,
+    // kariyer dışı maçlar için: açık (ücretsiz/başlangıç) sevinçlerden rastgele biri
+    randomFree() { const free = CELS.filter(c => c.req.k === 'free' || c.req.k === 'goals' && c.req.n <= 30 || ['ucak', 'kalp', 'sus', 'robot', 'takla', 'griddy', 'diz'].includes(c.id)); return pick(free.length ? free : CELS).id; },
+  };
+
   function drawPreview(cv, celId, ch, cos, st) {
     const { g, w, h } = prepCanvas(cv);
     let S0 = PV.get(cv);

@@ -280,6 +280,11 @@
       case 'whistle': A.whistle(false); centerText('BAŞLA!', 650, true); break;
       case 'goal': {
         A.goal(); slowT = 0.6; goalBanner(e);
+        // gol sevinci ara sahnesi: insan oyuncu attıysa (kariyerde cx_style kendisi gösterir)
+        if (TP.CelebCut && mode !== 'career' && mode !== 'attract' && !e.own && e.pi != null && e.pi >= 0 && matchChars && matchChars[e.pi]) {
+          const isBot = matchEx && matchEx.botIdx ? matchEx.botIdx.includes(e.pi) : /^BOT /.test(matchChars[e.pi].name);
+          if (!isBot) { const ch = matchChars[e.pi]; setTimeout(() => TP.CelebCut.play(ch, TP.CelebCut.randomFree(), { who: ch.name, crowd: [ch.c1, ch.c2, '#2c3e50', '#f4d35e', '#e9ecef'] }), 380); }
+        }
         const k = Math.round(e.s * 10.8);
         const line = e.own ? pick(LINES.own) : k > 115 ? pick(LINES.goalFast) : pick(LINES.goal);
         spiker(fmtLine(line, { n: e.own ? nm(e.team) : pn(e), o: pn(e), k }), 3500, true);
