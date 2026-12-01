@@ -352,8 +352,8 @@
         const k = t.life / t.max;
         ctx.globalAlpha = Math.min(1, k * 2);
         ctx.font = `900 ${t.size}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center';
-        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(t.str, t.x, t.y);
-        ctx.fillStyle = t.color; ctx.fillText(t.str, t.x, t.y);
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.fillStyle = t.color;
+        TP.Icons.drawText(ctx, t.str, t.x, t.y, t.size, undefined, true);
       }
       ctx.globalAlpha = 1;
     }
@@ -1241,7 +1241,7 @@
         }
       }
 
-      // emoji balonları
+      // tepki balonları
       for (let i = 0; i < P.length; i++) {
         const em = this.emotes[i];
         if (!em) continue;
@@ -1255,8 +1255,8 @@
         ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0b0f14'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.roundRect(-17, -17, 34, 30, 10); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-5, 12); ctx.lineTo(0, 20); ctx.lineTo(5, 12); ctx.fill();
-        ctx.font = '20px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(TP.EMOTES[em.e] || '❔', 0, -2);
+        ctx.textBaseline = 'middle';
+        TP.Icons.drawText(ctx, TP.EMOTES[em.e] || '❔', 0, -2, 24);
         ctx.restore();
       }
 
@@ -1270,7 +1270,7 @@
         const k = Math.min(1, (200 - tt.t) / 8), out = Math.min(1, tt.t / 15);
         ctx.save();
         ctx.font = '800 13px Rubik, system-ui, sans-serif';
-        const w = Math.min(280, ctx.measureText(tt.text).width) + 22, h = 30;
+        const w = Math.min(280, TP.Icons.width(ctx, tt.text, 15)) + 22, h = 30;
         let bx2 = Math.max(-C.OW + w / 2, Math.min(C.OW - w / 2, x));
         const by2 = y - p.r - 30 - (this.emotes[i] ? 42 : 0);
         ctx.translate(bx2, by2); ctx.scale((0.7 + 0.3 * k) * out, (0.7 + 0.3 * k) * out);
@@ -1278,7 +1278,7 @@
         ctx.beginPath(); ctx.roundRect(-w / 2, -h, w, h, 12); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x - bx2 - 6, 0); ctx.lineTo(x - bx2, 9); ctx.lineTo(x - bx2 + 6, 0); ctx.fill();
         ctx.fillStyle = '#0b0f14'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(tt.text, 0, -h / 2, 280);
+        TP.Icons.drawText(ctx, tt.text, 0, -h / 2, 15, 280);
         ctx.restore();
       }
 

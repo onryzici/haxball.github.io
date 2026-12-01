@@ -4,6 +4,7 @@
   const C = TP.C;
   const A = TP.Audio;
   const I = TP.Input;
+  const icons = TP.Icons;
 
   function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -70,7 +71,7 @@
   const visible = (id) => !$(id).classList.contains('hidden');
 
   function toast(msg, ms) {
-    const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+    const t = $('toast'); icons.setText(t, msg); t.classList.remove('hidden');
     clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.add('hidden'), ms || 2200);
   }
 
@@ -232,7 +233,7 @@
   function spiker(text, ms, force) {
     const el = $('spiker');
     if (!force && spiker.lock > performance.now()) return;
-    $('spikerText').textContent = text; el.classList.add('show');
+    icons.setText($('spikerText'), text); el.classList.add('show');
     spiker.lock = performance.now() + Math.min(ms || 2500, 1600);
     clearTimeout(spiker.tm); spiker.tm = setTimeout(() => el.classList.remove('show'), ms || 2500);
   }
@@ -300,7 +301,7 @@
 
   function centerText(str, ms, pop) {
     const el = $('centerText');
-    el.textContent = str; el.classList.add('show');
+    icons.setText(el, str); el.classList.add('show');
     if (pop) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
     clearTimeout(centerText.tm);
     if (ms) centerText.tm = setTimeout(() => el.classList.remove('show'), ms);
@@ -316,7 +317,7 @@
     const who = e.pi >= 0 && cs[e.pi] ? cs[e.pi].name : teamName(e.team);
     let sub = e.own ? `${who} kendi kalesine!` : `${who}${fire ? ' • 🔥 ROKET GOL' : ''}`;
     sub += `  •  ${kmh} km/sa`;
-    gb.querySelector('.gb-sub').textContent = sub;
+    icons.setText(gb.querySelector('.gb-sub'), sub);
     gb.classList.remove('show'); void gb.offsetWidth; gb.classList.add('show');
     const sc = $('sbScore' + e.team);
     sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
@@ -346,7 +347,7 @@
           const a = p.deck && p.deck[k], A_ = a && TP.ABILITIES[a];
           el.classList.toggle('hidden', !A_);
           if (!A_) return;
-          el.querySelector('.s-icon').textContent = A_.icon;
+          el.querySelector('.s-icon').innerHTML = icons.markup(a);
           el.querySelector('.s-key').textContent = slotKey(i, k);
           el.title = A_.name;
         });
@@ -402,7 +403,7 @@
     if (w < 0) title = 'BERABERE';
     else if (myT >= 0) title = w === myT ? 'KAZANDIN! 🏆' : 'KAYBETTİN';
     else title = `${teamName(w).toLocaleUpperCase('tr')} KAZANDI! 🏆`;
-    $('endTitle').textContent = title;
+    icons.setText($('endTitle'), title);
     $('endScore').innerHTML = `<span style="color:${teamCol(0)}">${sim.score[0]}</span> - <span style="color:${teamCol(1)}">${sim.score[1]}</span>`;
     const st = sim.stats;
     const pt = st.poss[0] + st.poss[1] || 1;
@@ -420,16 +421,17 @@
     const ser = bumpSeries(w);
     $('endNote').innerHTML = `<div class="series">SERİ <span style="color:${teamCol(0)}">${ser[0]}</span> – <span style="color:${teamCol(1)}">${ser[1]}</span></div>` + (mode === 'guest' ? '<br>Oda sahibi yeni maçı başlatınca devam edersin.' : '');
     $('lobbyBtn').classList.toggle('hidden', mode !== 'host');
-    $('rematchBtn').textContent = mode === 'guest' ? '🔁 Rövanş iste' : '🔁 Rövanş';
+    icons.setText($('rematchBtn'), mode === 'guest' ? '🔁 Rövanş iste' : '🔁 Rövanş');
     const ku = matchOpts && matchOpts.kupa;
     if (ku) {
       const won = w === 0, last = ku.r >= ku.n - 1;
-      $('endTitle').textContent = won ? (last ? 'ŞAMPİYON! 🏆👑' : 'TURU GEÇTİNİZ!') : w < 0 ? 'BERABERE — ELENDİNİZ' : 'ELENDİNİZ';
+      icons.setText($('endTitle'), won ? (last ? 'ŞAMPİYON! 🏆👑' : 'TURU GEÇTİNİZ!') : w < 0 ? 'BERABERE — ELENDİNİZ' : 'ELENDİNİZ');
       const steps = KUPA.map((k, i) => `<span class="kstep${i < ku.r || (i === ku.r && won) ? ' done' : i === ku.r ? ' cur' : ''}">${i === KUPA.length - 1 ? '👑' : i + 1}</span>`).join('');
       $('endNote').innerHTML = `<div class="kupa-road">${steps}</div>` + (mode === 'guest' ? '<br>Oda sahibi sonraki maçı başlatınca devam edersin.' : '');
+      icons.paint($('endNote'));
       if (kupa && mode !== 'guest') {
-        if (won && !last) { kupa.r = ku.r + 1; $('rematchBtn').textContent = '▶ ' + KUPA[kupa.r].name; }
-        else { kupa.r = 0; $('rematchBtn').textContent = won ? '🏆 Yeni Kupa' : '🔁 Kupaya Baştan'; }
+        if (won && !last) { kupa.r = ku.r + 1; icons.setText($('rematchBtn'), '▶ ' + KUPA[kupa.r].name); }
+        else { kupa.r = 0; icons.setText($('rematchBtn'), won ? '🏆 Yeni Kupa' : '🔁 Kupaya Baştan'); }
         if (lobby) pushLobby();
       }
     }
@@ -494,7 +496,7 @@
     $('setFouls').value = settings.fouls === 'off' ? 'off' : 'on';
     { const ex = $('setExtra').selectedOptions[0], th = $('setTheme').selectedOptions[0];
       $('setSummary').textContent = `${$('setTime').selectedOptions[0].textContent} · ${$('setGoals').value === '0' ? 'gol sınırı yok' : $('setGoals').value + ' gol'} · ${ex ? ex.textContent : ''} · ${th ? th.textContent : ''}`; }
-    $('muteBtn').textContent = A.muted ? '🔇 Ses kapalı' : '🔊 Ses açık';
+    icons.setText($('muteBtn'), A.muted ? '🔇 Ses kapalı' : '🔊 Ses açık');
   }
   $('botSize').onclick = (e) => { const n = +e.target.dataset.n; if (!n) return; settings.botSize = n; save('tp_settings', settings); A.ui(); refreshMenu(); };
   $('botLevel').onclick = (e) => { const v = e.target.dataset.v; if (!v) return; settings.bot = v; save('tp_settings', settings); A.ui(); refreshMenu(); };
@@ -615,7 +617,7 @@
       { ic: '🎯', t: 'Frikik, Baraj & Falso', d: 'Faulden sonra top faul yerine konur, rakipler uzaklaşır; kaleye yakınsa 1-2 savunmacı baraj kurar. Vururken sağa ya da sola basılı tutarsan topa FALSO verirsin: top havada kıvrılarak barajın yanından dolanır. Kendi ceza sahanda faul yaparsan PENALTI.', k: ['left', 'right', 'kick'] },
       { ic: '🔁', t: 'Tiki-Taka', d: 'Takım maçlarında arkadaşınla üst üste 2 pas yaparsan TİKİ-TAKA olur: takımının sonraki şutu alev alıp çok sert gider. Rakip topa vurursa kombo bozulur.' },
       { ic: '⚡', t: 'Enerji Küresi', d: 'Sahaya ara ara ⚡ küre düşer. Kapan oyuncunun bekleme süresi en uzun kalan yeteneği anında hazır olur ve koşu barı dolar.' },
-      { ic: '😂', t: 'Emoji & Laf Sokma', d: '5-6-7-8 tuşlarıyla emoji atarsın (2. oyuncu: 9 0 * -). Golden sonraki birkaç saniyede menüdeki “Laflar” ile yazdığın lafları rakibine atabilirsin.' },
+      { ic: '😂', t: 'Tepkiler & Laf Sokma', d: '5-6-7-8 tuşlarıyla tepki gönderirsin (2. oyuncu: 9, 0, -, =). Golden sonraki birkaç saniyede menüdeki “Laflar” ile yazdığın lafları rakibine atabilirsin.' },
     ],
     kontrol: [
       { ic: '🎮', t: 'Tek Oyuncu / Online', s: 'solo' },
@@ -639,9 +641,10 @@
     helpTab = tab;
     for (const b of $('helpTabs').children) b.classList.toggle('on', b.dataset.h === tab);
     let rows;
-    if (tab === 'yetenek') rows = TP.ABILITY_KEYS.map(a => { const A_ = TP.ABILITIES[a], c = CARD_COLORS[a] || ['#2b3748', '#18202b']; return `<button class="acard arow" data-k="${a}" style="--ca:${c[0]};--cb:${c[1]}"><span class="ai">${A_.icon}</span><span class="an">${A_.name}</span><span class="acd">${A_.cd} sn</span></button>`; });
+    if (tab === 'yetenek') rows = TP.ABILITY_KEYS.map(a => { const A_ = TP.ABILITIES[a], c = CARD_COLORS[a] || ['#2b3748', '#18202b']; return `<button class="acard arow" data-k="${a}" style="--ca:${c[0]};--cb:${c[1]}"><span class="ai">${icons.markup(a)}</span><span class="an">${A_.name}</span><span class="acd">${A_.cd} sn</span></button>`; });
     else rows = HELP[tab].map((h, i) => `<button class="acard arow" data-k="${i}"><span class="ai plain">${h.ic}</span><span class="an">${h.t}</span></button>`);
     $('helpList').innerHTML = rows.join('');
+    icons.paint($('helpList'));
     helpShow(tab === 'yetenek' ? TP.ABILITY_KEYS[0] : '0');
   }
   function helpShow(k) {
@@ -652,7 +655,7 @@
       box.classList.remove('hidden');
       if ($('helpDetail').dataset.k !== k) demoStart(k, 'hpVideo');
       const c = CARD_COLORS[k] || ['#2b3748', '#18202b'];
-      $('helpDetail').innerHTML = `<div class="dd-head"><div class="dd-art" style="--ca:${c[0]};--cb:${c[1]}">${A_.icon}</div><div><div class="dd-cat">${CAT_NAME[CARD_CAT[k]] || ''}</div><div class="dd-name">${A_.name}</div></div></div>
+      $('helpDetail').innerHTML = `<div class="dd-head"><div class="dd-art" style="--ca:${c[0]};--cb:${c[1]}">${icons.markup(k)}</div><div><div class="dd-cat">${CAT_NAME[CARD_CAT[k]] || ''}</div><div class="dd-name">${A_.name}</div></div></div>
         <div class="dd-facts"><div><small>Bekleme</small><b>${A_.cd} sn</b></div><div><small>Kullanım</small><b>${kc('solo', 'ab1')} ${kc('solo', 'ab2')} ${kc('solo', 'ab3')}</b></div></div>
         <p class="dd-desc">${A_.desc}</p>`;
     } else {
@@ -663,6 +666,7 @@
       if (h.s) body += `<div class="hp-keys big">${I.ACTIONS.map(a => `<div><small>${a.name}</small>${kc(h.s, a.id, 3)}</div>`).join('')}</div><p class="dd-desc muted">Tuşları menüdeki “Tuşlar” bölümünden değiştirebilirsin.</p>`;
       if (h.pad) body += `<div class="hp-keys big">${[['Hareket', 'Sol çubuk'], ['Şut', 'A / RT'], ['Koş', 'RB / LT'], ['Yetenek 1', 'B'], ['Yetenek 2', 'X'], ['Yetenek 3', 'Y']].map(([n, v]) => `<div><small>${n}</small><kbd>${v}</kbd></div>`).join('')}</div>`;
       $('helpDetail').innerHTML = `<div class="hp-ic">${h.ic}</div><div class="dd-cat">${$('helpTabs').querySelector('.on').textContent}</div><div class="dd-name">${h.t}</div>${body}`;
+      icons.paint($('helpDetail'));
     }
     $('helpDetail').dataset.k = k;
   }
@@ -998,7 +1002,7 @@
       if (!list) { el.classList.add('hidden'); return; }
       el.classList.remove('hidden');
       el.innerHTML = list.length
-        ? '<div class="rooms-h">Açık odalar</div>' + list.map(r => `<button class="btn small room" data-code="${r.code}">⚽ ${esc(r.name)} <span class="muted">${r.n || 1} kişi</span> <b>${r.code}</b></button>`).join('')
+        ? '<div class="rooms-h">Açık odalar</div>' + list.map(r => `<button class="btn small room" data-code="${r.code}">${icons.markup('ball')} ${esc(r.name)} <span class="muted">${r.n || 1} kişi</span> <b>${r.code}</b></button>`).join('')
         : '<div class="rooms-h">Henüz açık oda yok…</div>';
     });
     tick(); roomPoll = setInterval(() => { if (visible('online')) tick(); }, 2000);
@@ -1249,7 +1253,7 @@
     $('lbBot').value = st.bot || 'orta';
     $('lbCoop').value = st.kupa ? 'kupa' : st.coop ? 'coop' : 'versus';
     $('lbKupa').classList.toggle('hidden', !st.kupa);
-    if (st.kupa) $('lbKupa').textContent = '🏆 Sıradaki: ' + KUPA[st.kupaR || 0].name;
+    if (st.kupa) icons.setText($('lbKupa'), '🏆 Sıradaki: ' + KUPA[st.kupaR || 0].name);
     for (const id of ['lbTime', 'lbGoals', 'lbExtra', 'lbBot', 'lbCoop']) $(id).disabled = !isHost;
     const mine = st.members.find(m => m.id === you);
     lobbyCanvases = [];
@@ -1275,7 +1279,7 @@
       }
       for (let k = list.length; k < st.size; k++) {
         const el = document.createElement('div'); el.className = 'lslot empty';
-        el.innerHTML = '<span>🤖 Boş — ' + esc($('lbBot').selectedOptions[0].textContent) + ' bot oynar</span>';
+        el.innerHTML = `<span>${icons.markup('bot')} Boş — ${esc($('lbBot').selectedOptions[0].textContent)} bot oynar</span>`;
         if (isHost) { const b = document.createElement('button'); b.className = 'btn small xs'; b.textContent = '+ Bot'; b.onclick = () => addBot(t); el.appendChild(b); }
         box.appendChild(el);
       }
@@ -1443,7 +1447,8 @@
       const pi = mine.find(i => matchTeams[i] === t);
       if (!open || pi == null) { el.classList.add('hidden'); continue; }
       const kn = keyNameT(pi);
-      el.innerHTML = '<div class="tp-h">💬 Laf sok</div>' + taunts.map((x, i) => `<button class="tp-b" data-t="${pi}" data-i="${i}"><b>${kn[i]}</b>${esc(x)}</button>`).join('');
+      el.innerHTML = `<div class="tp-h">${icons.markup('speech')} Laf sok</div>` + taunts.map((x, i) => `<button class="tp-b" data-t="${pi}" data-i="${i}"><b>${kn[i]}</b>${esc(x)}</button>`).join('');
+      icons.paint(el);
       el.classList.remove('hidden');
     }
   }

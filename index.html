@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=55">
 <link rel="stylesheet" href="css/career.css?v=55">
+<link rel="stylesheet" href="css/icons.css?v=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23e63946' stroke='%23111' stroke-width='8'/><circle cx='38' cy='44' r='9' fill='white'/><circle cx='62' cy='44' r='9' fill='white'/><circle cx='40' cy='45' r='4'/><circle cx='64' cy='45' r='4'/></svg>">
 </head>
 <body>
@@ -147,7 +148,7 @@
       <p class="muted">Oda senin tarayıcında çalışır, arkadaşların sana bağlanır. Boş kalan yerlerde bot oynar.</p>
       <div class="lbl">Mod</div>
       <div class="seg big" id="hostSize"><button data-n="1">1v1</button><button data-n="2">2v2</button><button data-n="3">3v3</button></div>
-      <label class="field">Takım düzeni<select id="hostCoop"><option value="versus">Karşılıklı takımlar</option><option value="coop">Arkadaşlarla aynı takım · botlara karşı</option><option value="kupa">🏆 Co-op Kupa · 4 tur, finalde Boss</option></select></label>
+      <label class="field">Takım düzeni<select id="hostCoop"><option value="versus">Karşılıklı takımlar</option><option value="coop">Arkadaşlarla aynı takım · botlara karşı</option><option value="kupa">Co-op Kupa · 4 tur, finalde Boss</option></select></label>
       <label class="field">Bot seviyesi<select id="hostBot"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option><option value="efsane">Çok Zor</option></select></label>
       <button class="btn primary wide" id="hostBtn">🏟️ Oda Kur</button>
     </div>
@@ -175,7 +176,7 @@
     </div>
     <div class="lobby-settings">
       <div class="seg" id="lbSize"><button data-n="1">1v1</button><button data-n="2">2v2</button><button data-n="3">3v3</button></div>
-      <label>Takım düzeni<select id="lbCoop"><option value="versus">Karşılıklı</option><option value="coop">Hepimiz aynı takım · botlara karşı</option><option value="kupa">🏆 Co-op Kupa (4 tur, final Boss)</option></select></label>
+      <label>Takım düzeni<select id="lbCoop"><option value="versus">Karşılıklı</option><option value="coop">Hepimiz aynı takım · botlara karşı</option><option value="kupa">Co-op Kupa (4 tur, final Boss)</option></select></label>
       <span id="lbKupa" class="kupa-next hidden"></span>
       <label>Bot seviyesi<select id="lbBot"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option><option value="efsane">Çok Zor</option></select></label>
       <label>Süre<select id="lbTime"><option value="120">2 dk</option><option value="180">3 dk</option><option value="300">5 dk</option><option value="0">Sınırsız</option></select></label>
@@ -299,18 +300,19 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="js/config.js?v=55"></script>
+<script src="js/icons.js?v=1"></script>
 <script src="js/sim.js?v=55"></script>
 <script src="js/bot.js?v=55"></script>
 <script src="js/rules.js?v=55"></script>
 <script src="js/audio.js?v=55"></script>
 <script src="js/input.js?v=55"></script>
-<script src="js/render.js?v=55"></script>
+<script src="js/render.js?v=56"></script>
 <script src="js/hero.js?v=55"></script>
 <script src="js/net.js?v=55"></script>
 <script src="js/career_data.js?v=55"></script>
 <script src="js/career_real.js?v=55"></script>
 <script src="js/career.js?v=55"></script>
-<script src="js/main.js?v=55"></script>
+<script src="js/main.js?v=56"></script>
 <script src="js/careerui.js?v=55"></script>
 <script src="js/drills.js?v=55"></script>
 <script src="js/cx_moments.js?v=55"></script>
