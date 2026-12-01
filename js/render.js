@@ -1249,19 +1249,23 @@
           ctx.fillRect(x - w / 2, ny + 5, w * p.stamina, h);
         }
         ctx.font = '700 11px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center';
-        if (this.teamMarkerColors) {
-          const w = Math.ceil(ctx.measureText(ch.name).width) + 10;
-          ctx.beginPath(); ctx.roundRect(x - w / 2, ny - 11, w, 14, 4);
-          ctx.fillStyle = this.teamMarkerColors[p.team]; ctx.fill();
-          ctx.lineWidth = 1.5; ctx.strokeStyle = '#0b0f14'; ctx.stroke();
-          ctx.fillStyle = '#0b0f14'; ctx.fillText(ch.name, x, ny);
-        } else {
-          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-          ctx.strokeText(ch.name, x, ny); ctx.fillStyle = '#fff'; ctx.fillText(ch.name, x, ny);
-          if (this.teamMode) {
-            const tw = Math.min(46, ctx.measureText(ch.name).width);
-            ctx.fillStyle = this.teamColors[p.team]; ctx.fillRect(x - tw / 2, ny + 2, tw, 2);
-          }
+        const markerColor = this.teamMarkerColors?.[p.team];
+        let nameX = x;
+        if (markerColor) {
+          const radius = 3.5, gap = 4, outline = 1.5;
+          const name = ctx.measureText(ch.name);
+          nameX += radius + gap / 2 + outline / 2;
+          const markerX = nameX - name.width / 2 - gap - radius - outline / 2;
+          const markerY = ny + (name.actualBoundingBoxDescent - name.actualBoundingBoxAscent) / 2;
+          ctx.beginPath(); ctx.arc(markerX, markerY, radius, 0, TAU);
+          ctx.fillStyle = markerColor; ctx.fill();
+          ctx.lineWidth = outline; ctx.strokeStyle = '#0b0f14'; ctx.stroke();
+        }
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+        ctx.strokeText(ch.name, nameX, ny); ctx.fillStyle = '#fff'; ctx.fillText(ch.name, nameX, ny);
+        if (!markerColor && this.teamMode) {
+          const tw = Math.min(46, ctx.measureText(ch.name).width);
+          ctx.fillStyle = this.teamColors[p.team]; ctx.fillRect(x - tw / 2, ny + 2, tw, 2);
         }
         if (this.teamMode && i === this.me) {
           const ay = y - p.r - 12 - Math.abs(Math.sin(this.time * 0.08)) * 3;
