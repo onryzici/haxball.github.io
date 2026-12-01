@@ -779,6 +779,8 @@ body:has(#careerScreen:not(.hidden) .ka-post-footer) #toast { bottom: 84px; }
 #careerScreen .ka-training .ka-details { margin: 0; }
 #careerScreen .ka-training-week .ka-details { margin-top: 10px; }
 #careerScreen .ka-tr-mini > b { display: block; margin-bottom: 12px; font-size: 16px; }
+#careerScreen .ka-tr-variant { border-top: 1px solid rgba(255,255,255,.14); margin-top: 14px; padding-top: 12px; }
+#careerScreen .ka-tr-variant p { margin: 6px 0 10px; }
 #careerScreen .ka-settings { max-width: 720px; }
 #careerScreen .ka-settings .ka-row { margin-top: 4px; }
 

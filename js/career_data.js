@@ -585,8 +585,8 @@ TP.CareerData = {
   ],
 
   TRAINING: [
-    { id: 'shoot', name: 'Bitiricilik', icon: '🎯', attrs: ['sho'], drill: 'shoot', desc: 'Kaleciye karşı bitiricilik çalışması. Şut gücü ve isabet gelişir.' },
-    { id: 'pass', name: 'Pas & Oyun Kurma', icon: '🔁', attrs: ['pas', 'dri'], drill: 'pass', desc: 'Takım arkadaşıyla paslaşarak gol ara. Pas ve top sürme gelişir.' },
+    { id: 'shoot', name: 'Bitiricilik', icon: '🎯', attrs: ['sho'], drill: 'shoot', drillVariants: ['billiards'], desc: 'Kaleciye karşı bitiricilik çalışması. Şut gücü ve isabet gelişir.' },
+    { id: 'pass', name: 'Pas & Oyun Kurma', icon: '🔁', attrs: ['pas', 'dri'], drill: 'pass', drillVariants: ['giveGo', 'corridor'], desc: 'Takım arkadaşıyla paslaşarak gol ara. Pas ve top sürme gelişir.' },
     { id: 'speed', name: 'Sürat', icon: '⚡', attrs: ['pac'], drill: 'speed', desc: 'Kısa sprintler ve çabukluk merdiveni. Hızlanman artar.' },
     { id: 'gym', name: 'Kuvvet', icon: '💪', attrs: ['phy'], drill: 'power', desc: 'Ağırlık salonunda kas çalışması. İkili mücadelede yıkılmazsın.' },
     { id: 'cardio', name: 'Dayanıklılık', icon: '🫀', attrs: ['sta'], drill: 'cardio', desc: 'Uzun koşular ve interval. Maç sonuna kadar nefesin yeter.' },

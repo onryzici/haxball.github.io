@@ -933,6 +933,12 @@
       desc: 'Karşında sadece kaleci var. Ne kadar gol atarsan o kadar fazla gelişirsin: her gol 1 puan.' },
     pass: { name: 'Pas Antrenmanı', icon: '🔁', short: 'Pas Antrenmanı (45 sn)',
       desc: 'Takım arkadaşınla birlikte kaleciye karşı oynarsın. Pasla gelen gol 2 puan, tek başına attığın gol 1 puan, arkadaşının senin pasınla attığı gol 1 puan.' },
+    billiards: { name: 'Duvar Bilardosu', icon: '🎱', short: 'Duvar Bilardosu (45 sn)',
+      desc: 'Şutu şarj et, sarı duvar bölümünden sektirip yeşil kale köşesine gönder. Her isabet 2 puan.' },
+    giveGo: { name: 'Boşa Kaç', icon: '↗️', short: 'Boşa Kaç (45 sn)',
+      desc: 'Arkadaşına pas ver, yeşil koridora koş ve orada kalıp dönüş pasını karşıla. Her duvar pası 2 puan.' },
+    corridor: { name: 'Daralan Koridor', icon: '🚧', short: 'Daralan Koridor (45 sn)',
+      desc: 'Topu ayağına yakın tutarak üç daralan kapıdan sırayla geç. Her kapı 2 puan, savunmacıdan topu kaptırmadan çıkmak 2 puan daha.' },
     speed: { name: 'Sürat Antrenmanı', icon: '⚡', short: 'Sürat Antrenmanı (40 sn)',
       desc: 'Sırayla çıkan turuncu konilere koş. Her koni puan getirir, 2 saniyenin altında vardığın koniler ekstra puan verir. Koşu barını bitirme!' },
     power: { name: 'Kuvvet Antrenmanı', icon: '💪', short: 'Kuvvet Antrenmanı (40 sn): Topu Koru',
@@ -1026,9 +1032,18 @@
       : p.injury ? '<p class="ka-muted">Sakatken mini oyun oynanamaz.</p>'
       : spec ? `<button class="btn primary" data-a="drill">${mini.icon} Mini Oyunu Oyna</button>`
       : '<p class="ka-muted">Bu hafta mini oyun oynanamıyor.</p>';
+    const variants = (cur.drillVariants || []).map(kind => {
+      const game = MINI[kind];
+      return `<div class="ka-tr-variant">
+        <b>${game.icon} ${esc(game.short)}</b>
+        <p class="ka-muted">${esc(game.desc)}</p>
+        <button class="btn" data-a="drill" data-id="${kind}" aria-label="${esc(game.name)} ${played ? 'dene' : 'oyna'}"${p.injury ? ' disabled' : ''}>${played ? 'Dene' : 'Oyna'}</button>
+      </div>`;
+    }).join('');
     const miniBox = mini ? `<section class="ka-card ka-tr-mini">
-      <div class="ka-profile-head"><h3>Mini oyun</h3>${hint('drill', mini.name, mini.desc)}</div>
+      <div class="ka-profile-head"><h3>${variants ? 'Mini oyunlar' : 'Mini oyun'}</h3>${hint('drill', mini.name, mini.desc)}</div>
       <b>${esc(mini.short)}</b>${miniStatus}
+      ${variants}
     </section>` : '';
     const last = ui.lastTrain && ui.lastTrain.diff && ui.lastTrain.diff.length
       ? details('Son antrenman', gainBars(ui.lastTrain.diff) + `<p class="ka-muted">+${ui.lastTrain.xp} XP</p>`) : '';
@@ -1052,10 +1067,17 @@
       ${last}
     </div>`;
   }
-  function drillResultModal(tr, o, res) {
+  function drillResultModal(tr, drill, res) {
     const raw = res && res.ext && res.ext.drillScore != null ? res.ext.drillScore : res && res.drillScore;
     const Cr = C(), sc = res && !res.abandoned ? Math.round((+raw || 0) * 10) / 10 : 0, bonus = Cr.state().p.trainBonus || 1;
-    const mini = miniOf(tr) || { name: 'Antrenman' };
+    const mini = MINI[drill.kind] || miniOf(tr) || { name: 'Antrenman' };
+    if (drill.practice) {
+      modal(`<div class="ka-h">ANTRENMAN DENEMESİ</div>
+        <h3>${esc(mini.name)} · ${sc} puan</h3>
+        <p>Bu haftaki antrenman verimi ${xTxt(bonus)}.</p>
+        <div class="ka-row end"><button class="btn primary" data-a="closeModal" data-autofocus>Tamam</button></div>`);
+      return;
+    }
     const q = trainCalc(tr, 1), n = trainCalc(tr, bonus);
     const rows = n.per.map((x, i) => { const y = q.per[i]; return { k: x.k, a0: Cr.player().attr[x.k], a1: Cr.player().attr[x.k], up: 0, from: x.from, to: x.to, quick: y.pct, pct: x.pct }; });
     modal(`<div class="ka-h">ANTRENMAN MİNİ OYUNU BİTTİ</div>
@@ -1661,7 +1683,16 @@
       render();
       $root().querySelector('.ka-tr.on')?.focus({ preventScroll: true });
     },
-    drill: () => { const spec = C().trainingDrillSpec(); if (!spec) return; const tr = C().training(); playSpec(spec, (res) => { const o = C().submitTrainingDrill(res); ui.view = 'hub'; ui.tab = 'train'; drillResultModal(tr, o, res); }); },
+    drill: (b) => {
+      const spec = C().trainingDrillSpec(b.dataset.id);
+      if (!spec) return;
+      const tr = C().training();
+      playSpec(spec, (res) => {
+        if (!spec.drill.practice) C().submitTrainingDrill(res);
+        ui.view = 'hub'; ui.tab = 'train';
+        drillResultModal(tr, spec.drill, res);
+      });
+    },
     buyPerk: (b) => { const r = C().buyPerk(b.dataset.id); toast(r.msg); sfx(r.ok); render(); },
     sellPerk: (b) => confirmBox('İptal et?', 'Satın alma bedeli geri ödenmez; haftalık gider durur.', 'sellPerkYes', 'İptal Et', `data-id="${b.dataset.id}"`),
     sellPerkYes: (b) => { C().sellPerk(b.dataset.id); closeModal(); },

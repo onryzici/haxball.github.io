@@ -434,6 +434,10 @@
       if (this.passCall?.team === p.team && this.passCall.pi !== p.i) this.passCall = null;
       this.lastTouch = p.team; this.lastToucher = p.i; this.shot = null;
       this.passFlight = { by: p.i, until: this.tick + 120 };
+      const dx = b.x - p.x, dy = b.y - p.y;
+      if (dx * nx + dy * ny < 0 && Math.abs(dx * ny - dy * nx) < p.r + b.r) {
+        this.passFlight.release = { nx, ny };
+      }
       this.emit('kick', { x: b.x, y: b.y, team: p.team, pi: p.i, s: speed, ch: 0, nx, ny, manualPass: true });
     }
 
@@ -748,6 +752,15 @@
         for (const o of P) { o.x += o.vx / N; o.y += o.vy / N; }
         // oyuncu - top
         for (const p of P) {
+          const release = this.passFlight?.by === p.i && this.passFlight.release;
+          if (release) {
+            // Pas kendi gövdesinin içinden çıkıyorsa top oyuncuyu yeniden itmesin.
+            const { nx, ny } = release, dx = b.x - p.x, dy = b.y - p.y, radius = p.r + b.r;
+            const movingOut = b.vx * nx + b.vy * ny > 0;
+            const behind = dx * nx + dy * ny < 0;
+            if (movingOut && Math.abs(dx * ny - dy * nx) < radius && (behind || dx * dx + dy * dy < radius * radius)) continue;
+            this.passFlight = { by: p.i, until: this.passFlight.until };
+          }
           const fireBefore = b.fire > 0 && b.fireTeam !== p.team;
           const sp = Math.hypot(b.vx, b.vy), bx = b.x, by = b.y, bvx = b.vx, bvy = b.vy;
           const enemyBall = this.lastTouch >= 0 && this.lastTouch !== p.team;

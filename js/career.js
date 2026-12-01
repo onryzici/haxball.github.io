@@ -1470,13 +1470,17 @@
     S.p.deck.push(key); save(); return { ok: true, msg: 'Kart desteye eklendi.' };
   }
   function setTraining(id) { if ((D().TRAINING || []).some(t => t.id === id)) { S.p.training = id; save(); return true; } return false; }
-  function trainingDrillSpec() {
-    const tr = trainingDef(S.p.training); if (!tr.drill || S.p.injury || S.p.drillDone === S.week + S.season * 100) return null;
+  function trainingDrillSpec(kind) {
+    const tr = trainingDef(S.p.training);
+    kind = kind || tr.drill;
+    const variant = (tr.drillVariants || []).includes(kind);
+    const practice = S.p.drillDone === S.week + S.season * 100;
+    if (!kind || S.p.injury || (!variant && (kind !== tr.drill || practice))) return null;
     const kit = S.club || '_trA';
-    const spec = { title: `Antrenman · ${tr.name}`, home: teamSpec(kit), away: teamSpec(S.club ? '_trB' : '_trB'), fmt: tr.drill === 'pass' ? 2 : 1, time: 45, allowDraw: true, meSide: 0,
-      player: playerSpec(kit), drill: { kind: tr.drill, time: 45 }, mateNames: squadNames(kit, 1), oppNames: ['Kaleci'] };
+    const spec = { title: `Antrenman · ${tr.name}`, home: teamSpec(kit), away: teamSpec('_trB'), fmt: kind === 'pass' ? 2 : 1, time: 45, allowDraw: true, meSide: 0,
+      player: playerSpec(kit), drill: { kind, time: 45, practice }, mateNames: squadNames(kit, 1), oppNames: ['Kaleci'] };
     // sürat / kuvvet / dayanıklılık gibi özel antrenman oyunları js/drills.js'te (TP.Drills)
-    const DR = TP.Drills && TP.Drills[tr.drill];
+    const DR = TP.Drills && TP.Drills[kind];
     return DR ? DR(spec, { addHook, rating: S.club ? cR(S.club) : 50 }) : spec;
   }
   function submitTrainingDrill(res) {

@@ -111,7 +111,244 @@
     return spec;
   }
 
-  TP.Drills = { speed, cardio, power };
+  function challenge(spec, o, name, time, players, opponents, instruction, setup) {
+    spec.title = name;
+    spec.time = time;
+    spec.fmt = players;
+    Object.assign(spec.drill, { time, opponents });
+    o.addHook(spec, 'setup', (sim, ctx) => {
+      freePitch(sim);
+      for (const p of sim.players) p.deck = [];
+      ctx.data.drillScore = 0;
+      setup(sim, ctx);
+    });
+    o.addHook(spec, 'onStart', (ctx) => ctx.spiker(instruction(), 5500, true));
+    return spec;
+  }
+
+  function moveTo(p, x, y) { Object.assign(p, { x, y, vx: 0, vy: 0 }); }
+  function line(x1, y1, x2, y2, color, dashed = false) { return { x1, y1, x2, y2, color, dashed }; }
+  const openColor = '#70efb0', goalColor = '#ffdc65', closedColor = '#ff8389', waitingColor = '#b8c2cb';
+
+  function readyRound(sim) {
+    sim.phase = 'play';
+    sim.goalTimer = 0;
+    sim.lastTouch = sim.lastToucher = -1;
+    sim.shot = sim.passCall = sim.passFlight = null;
+  }
+
+  function award(ctx) {
+    ctx.data.drillScore = Math.min(8, ctx.data.drillScore + 2);
+    if (ctx.data.drillScore === 8) ctx.end();
+  }
+
+  const challengeHud = (ctx, name, task) =>
+    hud(ctx, name, [['Hedef', task], ['Süre', fmtT(ctx.sim.timeLeft)], ['Puan', ctx.data.drillScore + ' / 8']]);
+
+  function billiards(spec, o) {
+    let state;
+    const layouts = [[20, -105], [90, 115], [55, -130], [115, 90]];
+    function next(sim, ctx) {
+      readyRound(sim);
+      const [x, y] = layouts[state.round++ % layouts.length], side = Math.sign(y);
+      const goalY = side * 30, rail = side * (C.FH - sim.ball.r);
+      // Yanal hız duvarda azalır, bu yüzden ilk vuruş daha dik olmalı.
+      const slope = (rail - y + (rail - goalY) / C.BALL_BOUNCE) / (C.FW + sim.ball.r - x);
+      const xHit = x + (rail - y) / slope;
+      const scale = (sim.players[ctx.meIdx].r + sim.ball.r + 3) / Math.hypot(1, slope);
+      moveTo(sim.ball, x, y);
+      moveTo(sim.players[ctx.meIdx], x - scale, y - scale * slope);
+      Object.assign(state, { side, xHit, goalY, shot: 0, rails: 0, banked: false, reset: 0 });
+      sim.drillMarks = [
+        line(xHit - 38, side * C.FH, xHit + 38, side * C.FH, goalColor),
+        line(C.FW + 7, goalY - 22, C.FW + 7, goalY + 22, openColor),
+        line(x, y, xHit, rail, waitingColor, true),
+      ];
+    }
+    challenge(spec, o, 'Duvar Bilardosu', 45, 1, 0,
+      () => 'Şutu basılı tutup bırak. Sarı duvardan sektir, yeşil kale köşesine gönder.', (sim, ctx) => {
+        state = { round: 0 };
+        next(sim, ctx);
+        challengeHud(ctx, spec.title, 'Sarı duvar → yeşil köşe');
+      });
+    o.addHook(spec, 'onEvent', (ctx, e) => {
+      const sim = ctx.sim;
+      if (state.reset || sim.phase === 'over') return;
+      if (e.pi === ctx.meIdx && ['kick', 'power', 'perfect'].includes(e.k)) {
+        state.shot = sim.tick;
+        state.rails = 0;
+        state.banked = false;
+      }
+      if (e.k === 'wall' && state.shot) {
+        state.rails++;
+        state.banked = state.rails === 1 && e.y * state.side >= C.FH - sim.ball.r - 8 && Math.abs(e.x - state.xHit) <= 38;
+      }
+      if (e.k === 'goal') {
+        const good = e.team === ctx.side && !e.own && e.pi === ctx.meIdx && state.banked && Math.abs(e.y - state.goalY) <= 22;
+        if (good) award(ctx);
+        sim.score[0] = sim.score[1] = 0;
+        state.reset = sim.tick + 32;
+        ctx.R.fx.text(C.FW - 52, e.y, good ? '+2' : 'Hedef dışı', good ? openColor : closedColor, 17);
+      }
+    });
+    o.addHook(spec, 'onTick', (ctx) => {
+      const sim = ctx.sim;
+      if (sim.phase !== 'over' && ((state.reset && sim.tick >= state.reset) ||
+        (state.shot && !state.reset && sim.tick - state.shot > 135))) next(sim, ctx);
+      if (sim.tick % 10 === 0) challengeHud(ctx, spec.title, state.banked ? 'Yeşil köşeyi bul' : 'Sarı duvar → yeşil köşe');
+    });
+    return spec;
+  }
+
+  function steer(p, x, y, speed) {
+    const dx = x - p.x, dy = y - p.y, distance = Math.hypot(dx, dy);
+    const factor = speed / Math.max(distance, 18);
+    return { x: dx * factor, y: dy * factor };
+  }
+
+  function giveGo(spec, o) {
+    let state, mate, defender;
+    const laneX = 125, laneY = 112, reach = 62;
+    function showLanes(sim) {
+      sim.drillMarks = [-1, 1].map(side => {
+        const y = side * laneY;
+        const color = state.phase === 'pass' ? waitingColor : side === state.open ? openColor : closedColor;
+        return { x: laneX, y, radius: reach, color, dashed: color !== openColor };
+      });
+    }
+    function next(sim, ctx) {
+      readyRound(sim);
+      const me = sim.players[ctx.meIdx];
+      moveTo(me, -145, 0);
+      me.faceX = 1;
+      me.faceY = 0;
+      moveTo(sim.ball, -116, 0);
+      moveTo(mate, 22, 0);
+      moveTo(defender, 77, 0);
+      state.open = state.round++ % 2 === 0 ? 1 : -1;
+      state.phase = 'pass';
+      state.deadline = 0;
+      showLanes(sim);
+    }
+    challenge(spec, o, 'Boşa Kaç', 45, 2, 1,
+      () => 'Arkadaşına pas ver, yeşil alana koş ve orada durup dönüş pasını al.', (sim, ctx) => {
+        mate = sim.players.find(p => p.i !== ctx.meIdx && p.team === ctx.side);
+        defender = sim.players.find(p => p.team !== ctx.side);
+        state = { round: 0 };
+        next(sim, ctx);
+        challengeHud(ctx, spec.title, 'Takım arkadaşına pas ver');
+      });
+    spec.oppNames = ['Defansçı'];
+    o.addHook(spec, 'botTweak', (bots) => {
+      bots[mate.i].think = () => TP.NO_INPUT;
+      bots[defender.i].think = () => steer(defender, 77, state.phase === 'pass' ? 0 : -state.open * laneY * 0.65, 0.86);
+    });
+    o.addHook(spec, 'onEvent', (ctx, e) => {
+      if (ctx.sim.phase === 'over') return;
+      if (e.k === 'kick' && e.pi === ctx.meIdx && state.phase === 'pass') state.deadline = ctx.sim.tick + 120;
+      if (e.k === 'passresult' && e.pi === ctx.meIdx && e.receiver === mate.i && e.complete && state.phase === 'pass') {
+        state.phase = 'run';
+        state.deadline = ctx.sim.tick + 260;
+        showLanes(ctx.sim);
+      }
+      if (e.k === 'passresult' && e.pi === mate.i && state.phase === 'return') {
+        if (e.receiver === ctx.meIdx && e.complete && Math.hypot(ctx.sim.players[ctx.meIdx].x - laneX, ctx.sim.players[ctx.meIdx].y - state.open * laneY) <= reach) {
+          award(ctx);
+          ctx.R.fx.text(laneX, state.open * laneY - 22, '+2', openColor, 17);
+        }
+        if (ctx.data.drillScore < 8) next(ctx.sim, ctx);
+      }
+      if (e.k === 'goal') next(ctx.sim, ctx);
+    });
+    o.addHook(spec, 'onTick', (ctx) => {
+      const sim = ctx.sim, me = sim.players[ctx.meIdx], b = sim.ball;
+      if (sim.phase !== 'play') return;
+      if (state.deadline && sim.tick >= state.deadline) next(sim, ctx);
+      if (state.phase === 'run') {
+        const dx = me.x - mate.x, dy = me.y - mate.y, d = Math.hypot(dx, dy) || 1;
+        const offset = mate.r + b.r + 2;
+        mate.faceX = dx / d;
+        mate.faceY = dy / d;
+        moveTo(b, mate.x + mate.faceX * offset, mate.y + mate.faceY * offset);
+        if (Math.hypot(me.x - laneX, me.y - state.open * laneY) <= reach - 8 && Math.hypot(me.vx, me.vy) < 1.5) {
+          sim.pass(mate);
+          state.phase = 'return';
+          state.deadline = sim.tick + 120;
+        }
+      }
+      if (sim.tick % 10 === 0) challengeHud(ctx, spec.title,
+        state.phase === 'pass' ? 'Takım arkadaşına pas ver' : state.phase === 'run' ? 'Yeşil koridora koş ve dur' : 'Koridorda pası karşıla');
+    });
+    return spec;
+  }
+
+  function corridor(spec, o) {
+    const gates = [
+      { x: -130, y: -55, width: 135, tilt: 0 },
+      { x: 0, y: 55, width: 108, tilt: 0.33 },
+      { x: 132, y: -28, width: 80, tilt: -0.32 },
+      { x: 265, y: -28, width: 85, tilt: 0 },
+    ];
+    let state, defender;
+    function showGates(sim) {
+      sim.drillMarks = gates.map(({ x, y, width, tilt }, i) => {
+        const dx = Math.sin(tilt) * width / 2, dy = Math.cos(tilt) * width / 2;
+        const color = i < state.gate ? openColor : i === state.gate ? goalColor : waitingColor;
+        return line(x - dx, y - dy, x + dx, y + dy, color, i !== state.gate);
+      });
+    }
+    function next(sim, ctx) {
+      readyRound(sim);
+      moveTo(sim.ball, -237, -55);
+      moveTo(sim.players[ctx.meIdx], -264, -55);
+      moveTo(defender, 320, 44);
+      state.gate = 0;
+      state.prevX = sim.ball.x;
+      state.prevY = sim.ball.y;
+      showGates(sim);
+    }
+    challenge(spec, o, 'Daralan Koridor', 45, 1, 1,
+      () => 'Topu sür, sarı kapılardan sırayla geç ve savunmacıya kaptırmadan çık.', (sim, ctx) => {
+        defender = sim.players.find(p => p.team !== ctx.side);
+        state = { gate: 0 };
+        next(sim, ctx);
+        challengeHud(ctx, spec.title, 'Topla 1. kapıdan geç');
+      });
+    spec.oppNames = ['Defansçı'];
+    o.addHook(spec, 'botTweak', (bots) => {
+      bots[defender.i].think = (sim) => state.gate < 3 ? TP.NO_INPUT : steer(defender, sim.ball.x, sim.ball.y, 0.78);
+    });
+    o.addHook(spec, 'onTick', (ctx) => {
+      const sim = ctx.sim, b = sim.ball, me = sim.players[ctx.meIdx];
+      if (sim.phase === 'over' || state.gate >= gates.length) return;
+      if (sim.lastToucher === defender.i || sim.phase === 'goal') {
+        ctx.R.fx.text(b.x, b.y - 20, 'Baştan!', closedColor, 17);
+        next(sim, ctx);
+        return;
+      }
+      const { x, y, width, tilt } = gates[state.gate];
+      const tx = Math.sin(tilt), ty = Math.cos(tilt);
+      const before = (state.prevX - x) * ty - (state.prevY - y) * tx;
+      const after = (b.x - x) * ty - (b.y - y) * tx;
+      if (before < 0 && after >= 0 && Math.hypot(b.x - me.x, b.y - me.y) <= me.r + b.r + 19) {
+        const f = -before / (after - before);
+        const across = (state.prevX + (b.x - state.prevX) * f - x) * tx + (state.prevY + (b.y - state.prevY) * f - y) * ty;
+        if (Math.abs(across) <= width / 2 - b.r) {
+          state.gate++;
+          ctx.data.drillScore = Math.max(ctx.data.drillScore, state.gate * 2);
+          showGates(sim);
+          ctx.R.fx.text(x, y - 24, state.gate === 4 ? 'ÇIKIŞ!' : 'GEÇTİN', openColor, 17);
+          if (state.gate === gates.length) ctx.end();
+        }
+      }
+      state.prevX = b.x;
+      state.prevY = b.y;
+      if (sim.tick % 10 === 0) challengeHud(ctx, spec.title, state.gate >= 3 ? 'Topu kaptırmadan çık' : 'Topla ' + (state.gate + 1) + '. kapıdan geç');
+    });
+    return spec;
+  }
+
+  TP.Drills = { speed, cardio, power, billiards, giveGo, corridor };
   const st = document.createElement('style');
   st.textContent = `.dr-hud{min-width:170px;display:flex;flex-direction:column;gap:4px;font-size:13px}.dr-hud b{font-size:14px;font-weight:900;letter-spacing:.06em;margin-bottom:2px}
   .dr-hud div{display:flex;justify-content:space-between;gap:16px;border-top:1px solid rgba(255,255,255,.12);padding-top:3px}.dr-hud span{color:rgba(255,255,255,.65);font-weight:700}.dr-hud em{font-style:normal;font-weight:900}`;

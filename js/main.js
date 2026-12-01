@@ -95,6 +95,7 @@
   // ---------- maç ----------
   // Takım formaları: 1v1'de çakışma çözülür; takımlarda herkes kaptanın (ilk oyuncu) formasını giyer
   function teamKits(cs, teams) {
+    if (cs.length === 1) return cs;
     if (cs.length === 2 && teams[0] !== teams[1]) { const a = teams[0] === 0 ? 0 : 1; const r = TP.resolveKits([cs[a], cs[1 - a]]); const o = []; o[a] = r[0]; o[1 - a] = r[1]; return o; }
     const capI = [teams.indexOf(0), teams.indexOf(1)];
     const caps = TP.resolveKits([cs[capI[0]], cs[capI[1]]]);
@@ -157,7 +158,9 @@
         ? teamMarkerColors[t]
         : `linear-gradient(90deg, ${cs[ci].c1} 50%, ${cs[ci].c2} 50%)`;
       const card = $('ab' + t);
-      card.style.setProperty('--tc', cs[hudIdx[t] >= 0 ? hudIdx[t] : ci].c1);
+      const cardChar = cs[hudIdx[t]] || cs[ci];
+      if (cardChar) card.style.setProperty('--tc', cardChar.c1);
+      else card.style.removeProperty('--tc');
       card.title = hudIdx[t] >= 0 ? cs[hudIdx[t]].name : '';
       card.classList.toggle('hidden', hudIdx[t] < 0);
     }
@@ -1689,7 +1692,7 @@
     const nm = (list, k, fb) => (list && list[k]) || fb;
     for (const t of [0, 1]) {
       const club = sides[t], mine = t === spec.meSide;
-      const count = drill ? (mine ? (drill.kind === 'pass' ? 2 : 1) : 1) : spec.fmt;
+      const count = drill ? (mine ? spec.fmt : (drill.opponents ?? 1)) : spec.fmt;
       for (let k = 0; k < count; k++) {
         const isMe = mine && k === 0 && !spec.spectate, isMe2 = mine && k === 1 && !!spec.player2 && !drill && !spec.spectate;
         if (isMe2) {
@@ -1710,7 +1713,7 @@
         decks.push(isMe ? (spec.player.deck && spec.player.deck.length ? spec.player.deck.slice(0, 3) : ['atilma']) : TP.randomDeck().slice(0, club.rating >= 70 ? 3 : club.rating >= 55 ? 2 : 1));
       }
     }
-    const field = drill ? (drill.kind === 'pass' ? 2 : 1) : spec.fmt;
+    const field = spec.fmt;
     const opts = { time: drill ? (drill.time || 45) : spec.time, goals: 0, theme: pickTheme(), map: 'klasik', chaos: false, field,
       mods, startScore: spec.startScore, allowDraw: drill ? true : !!spec.allowDraw, drill: !!drill, goalPause: drill ? 70 : undefined,
       teamNames: [spec.home.name, spec.away.name], kickoff: drill ? 0 : undefined };

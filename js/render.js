@@ -984,6 +984,26 @@
       this.drawStadium(ctx);
       ctx.drawImage(this.pitch, -C.OW, -C.OH, 2 * C.OW, 2 * C.OH);
       this.drawGoals(ctx, 'back');
+      if (sim.drillMarks) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const mark of sim.drillMarks) {
+          ctx.strokeStyle = mark.color;
+          ctx.lineWidth = mark.dashed ? 3 : 6;
+          ctx.setLineDash(mark.dashed ? [8, 7] : []);
+          ctx.beginPath();
+          if (mark.radius) {
+            ctx.arc(mark.x, mark.y, mark.radius, 0, TAU);
+            ctx.fillStyle = mark.color + '20';
+            ctx.fill();
+          } else {
+            ctx.moveTo(mark.x1, mark.y1);
+            ctx.lineTo(mark.x2, mark.y2);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
       this.drawShields(ctx, sim, 'base');
 
       // gölgeler

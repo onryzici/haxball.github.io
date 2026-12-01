@@ -58,3 +58,23 @@ test('a buffered pass expires if the player never reached the ball in time', () 
   sim.step([]);
   assert.equal(passes(sim).length, 0);
 });
+
+test('a stationary player can pass across their body without being pushed backward', () => {
+  const { sim, player } = game(-3);
+  const teammate = sim.players[1];
+  teammate.x = -145;
+  player.faceX = -1;
+  const x = player.x;
+
+  sim.step([{ pass: true }]);
+  const snapshot = sim.snapshot();
+  for (let i = 0; i < 45; i++) sim.step([]);
+
+  assert.equal(player.x, x);
+  assert.ok(sim.events.some(event => event.k === 'passresult' && event.receiver === teammate.i && event.complete));
+
+  const restored = game(-3).sim;
+  restored.applySnapshot(snapshot);
+  for (let i = 0; i < 45; i++) restored.step([]);
+  assert.equal(restored.players[0].x, x);
+});
