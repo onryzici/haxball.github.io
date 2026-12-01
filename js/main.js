@@ -654,7 +654,7 @@
     if (helpTab === 'yetenek') {
       const A_ = TP.ABILITIES[k]; if (!A_) return;
       box.classList.remove('hidden');
-      if ($('helpDetail').dataset.k !== k) demoStart(k, 'hpVideo');
+      if (demo?.a !== k || demo.R.cv !== $('hpVideo') || !demo.raf) demoStart(k, 'hpVideo');
       const c = CARD_COLORS[k] || ['#2b3748', '#18202b'];
       $('helpDetail').innerHTML = `<div class="dd-head"><div class="dd-art" style="--ca:${c[0]};--cb:${c[1]}">${icons.markup(k)}</div><div><div class="dd-cat">${CAT_NAME[CARD_CAT[k]] || ''}</div><div class="dd-name">${A_.name}</div></div></div>
         <div class="dd-facts"><div><small>Bekleme</small><b>${A_.cd} sn</b></div><div><small>Kullanım</small><b>${kc('solo', 'ab1')} ${kc('solo', 'ab2')} ${kc('solo', 'ab3')}</b></div></div>
@@ -788,6 +788,7 @@
     karadelik: ['#5a189a', '#05010a'], yerdegis: ['#06d6a0', '#073b4c'], zaman: ['#e9ecef', '#495057'], kanca: ['#c0c0c0', '#3d405b'],
     sahte: ['#ffafcc', '#6a0572'], devtop: ['#ff5d8f', '#9d0208'], portal: ['#4cc9f0', '#3a0ca3'], yag: ['#6c757d', '#1b1b1b'], hava: ['#ff9f1c', '#6a040f'], cal: ['#ffd23f', '#2b2d42'] };
   let draft = null;
+  const draftPick = $('ddPick');
   // players: [{idx, ch, slot}], online: true ise süre sınırı ve bekleme
   function openDraft(players, onDone, online) {
     draft = { players, k: 0, decks: [null, null], onDone, online, sel: [] };
@@ -802,13 +803,14 @@
     $('draftWho').textContent = draft.players.length > 1 ? `${pl.ch.name} seçiyor (${k + 1}/${draft.players.length})` : pl.ch.name;
     $('draftCards').innerHTML = TP.ABILITY_KEYS.map((a) => {
       const A_ = TP.ABILITIES[a], c = CARD_COLORS[a] || ['#2b3748', '#18202b'];
-      return `<button class="acard arow" data-a="${a}" data-c="${CARD_CAT[a] || 'foe'}" style="--ca:${c[0]};--cb:${c[1]}"><span class="ai">${A_.icon}</span><span class="an">${A_.name}</span><span class="acd">${A_.cd} sn</span><span class="badge"></span></button>`;
+      return `<button class="acard arow" data-a="${a}" data-c="${CARD_CAT[a] || 'foe'}" style="--ca:${c[0]};--cb:${c[1]}"><span class="ai">${icons.markup(a)}</span><span class="an">${A_.name}</span><span class="acd">${A_.cd} sn</span><span class="badge"></span></button>`;
     }).join('');
-    draftTab('all'); draftShow(draft.sel[0] || TP.ABILITY_KEYS[0]);
+    draftTab('all');
     $('draftWait').classList.add('hidden');
-    $('draftCards').classList.remove('hidden'); $('draftRandom').disabled = false;
-    refreshDraft();
+    $('draftCards').classList.remove('hidden'); $('draftRandom').disabled = false; draftPick.disabled = false;
     show('draft');
+    delete $('draftDetail').dataset.a;
+    refreshDraft(draft.sel[0] || TP.ABILITY_KEYS[0]);
     clearInterval(draft.timer);
     $('draftTimer').classList.toggle('hidden', !draft.online);
     if (draft.online) {
@@ -828,80 +830,115 @@
     for (const b of $('draftTabs').children) b.classList.toggle('on', b.dataset.c === c);
     $('draftCards').querySelectorAll('.arow').forEach(el => el.classList.toggle('hidden', c !== 'all' && el.dataset.c !== c));
   }
-  $('draftTabs').onclick = (e) => { const c = e.target.dataset.c; if (c) { A.ui(); draftTab(c); } };
+  $('draftTabs').onclick = (e) => {
+    const c = e.target.dataset.c;
+    if (!c || draftPick.disabled) return;
+    A.ui(); draftTab(c);
+    if (!$('draftCards').querySelector('.cur:not(.hidden)')) {
+      const first = $('draftCards').querySelector('.arow:not(.hidden)');
+      if (first) draftShow(first.dataset.a);
+    }
+  };
   function draftShow(a) {
     const A_ = TP.ABILITIES[a]; if (!A_ || !draft) return;
     const c = CARD_COLORS[a] || ['#2b3748', '#18202b'], i = draft.sel.indexOf(a);
-    if ($('draftDetail').dataset.a !== a) demoStart(a);
-    $('draftDetail').innerHTML = `<div class="dd-head"><div class="dd-art" style="--ca:${c[0]};--cb:${c[1]}">${A_.icon}</div><div>
-      <div class="dd-cat">${CAT_NAME[CARD_CAT[a]] || ''}</div><div class="dd-name">${A_.name}</div></div></div>
-      <div class="dd-facts"><div><small>Bekleme</small><b>${A_.cd} sn</b></div><div><small>Tuş</small><b>${i >= 0 ? i + 1 : '—'}</b></div></div>
-      <p class="dd-desc">${A_.desc}</p>
-      <button class="btn ${i >= 0 ? 'ghost' : 'primary'}" id="ddPick">${i >= 0 ? 'Desteden çıkar' : draft.sel.length >= TP.DECK_SIZE ? 'Son kartla değiştir' : 'Desteye ekle'}</button>`;
+    const changed = $('draftDetail').dataset.a !== a;
+    $('draftDetail').innerHTML = `<div class="dd-head"><div class="dd-art" style="--ca:${c[0]};--cb:${c[1]}">${icons.markup(a)}</div><div>
+      <div class="dd-cat">${CAT_NAME[CARD_CAT[a]] || ''}</div><h3 class="dd-name">${A_.name}</h3>
+      <div class="dd-meta">Bekleme ${A_.cd} sn${i >= 0 ? ` · Tuş ${i + 1}` : ''}</div></div></div>`;
     $('draftDetail').dataset.a = a;
-    $('ddPick').onclick = () => { const el = $('draftCards').querySelector(`[data-a="${a}"]`); if (el) el.click(); };
+    $('draftDescription').textContent = A_.desc;
+    draftPick.classList.toggle('primary', i < 0);
+    draftPick.classList.toggle('ghost', i >= 0);
+    draftPick.textContent = i >= 0 ? 'Desteden çıkar' : draft.sel.length >= TP.DECK_SIZE ? 'Son kartla değiştir' : 'Desteye ekle';
     $('draftCards').querySelectorAll('.arow').forEach(el => el.classList.toggle('cur', el.dataset.a === a));
+    if (changed || demo?.R.cv !== $('ddVideo') || !demo.raf) demoStart(a);
   }
-  $('draftCards').addEventListener('mouseover', (e) => { const c = e.target.closest('.arow'); if (c && draft) draftShow(c.dataset.a); });
-  // ---- kart demosu: küçük bir sahnede kartı canlı kullanır ----
+  function inspectDraftCard(e) {
+    const c = e.target.closest('.arow');
+    if (c && c.dataset.a !== $('draftDetail').dataset.a) draftShow(c.dataset.a);
+  }
+  $('draftCards').addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'mouse') inspectDraftCard(e);
+  });
+  $('draftCards').addEventListener('focusin', inspectDraftCard);
+  window.addEventListener('resize', () => {
+    if (demo) demo.needsResize = true;
+  });
+  // ---- kart demosu ----
   let demo = null;
   function demoBuild() {
-    const d = demo, a = d.a, cat = CARD_CAT[a] || 'atk';
-    TP.setField(1);
-    const me = TP.sanitizeChar(draft && draft.ch ? draft.ch : chars[0], 0), foe = TP.randomChar('Rakip');
-    const cs = teamKits([me, foe], [0, 1]);
-    const s = new TP.Sim({ chars: cs, teams: [0, 1], timeLimit: 0, scoreLimit: 0, decks: [[a], ['atilma']], goalPause: 50 });
-    const P = s.players, b = s.ball;
-    s.phase = 'play'; s.freeze = 0;
-    if (cat === 'def') { P[0].x = -C.FW + 40; P[0].y = 0; P[1].x = -C.FW + 260; P[1].y = 20; b.x = -C.FW + 228; b.y = 16; }
-    else if (cat === 'foe') { P[0].x = -40; P[0].y = 30; P[1].x = 50; P[1].y = 0; b.x = 22; b.y = 0; }
-    else { P[0].x = -40; P[0].y = 0; P[1].x = C.FW - 50; P[1].y = 0; b.x = -12; b.y = 0; }
-    d.sim = s; d.t = 0;
-    d.bots = [new TP.Bot('zor'), new TP.Bot('zor')];
-    if (cat === 'def') d.bots[0].forceKeeper = true; else d.bots[1].forceKeeper = cat === 'atk';
-    d.useAt = cat === 'def' ? 30 : 36;
-    d.R.setTeams(cs, [0, 1]); d.R.reset(); d.R.setViewer('izle');
-    d.R.cam.x = (b.x + P[0].x) / 2; d.R.cam.y = (b.y + P[0].y) / 2;
+    const d = demo;
+    const player = TP.sanitizeChar(draft?.ch || chars[0], 0);
+    const opponent = { ...TP.defaultChar(1), name: 'Rakip' };
+    const cs = teamKits([player, opponent], [0, 1]);
+    d.scene = TP.createAbilityDemo(d.a, cs);
+    d.R.setTeams(cs, [0, 1]); d.R.reset(); d.R.setViewer(0);
+    d.R.ballTrail.length = 0;
+    d.R.craters = [];
+    d.R.hookLine = d.R.swapLine = null;
+    d.R.netWobble.forEach(wobble => wobble.fill(0));
+    demoCamera(1);
+  }
+  function demoCamera(blend) {
+    const { ball, players: [player, opponent] } = demo.scene.sim;
+    const cam = demo.R.cam;
+    const tx = (Math.min(ball.x, player.x, opponent.x) + Math.max(ball.x, player.x, opponent.x)) / 2;
+    const ty = (Math.min(ball.y, player.y, opponent.y) + Math.max(ball.y, player.y, opponent.y)) / 2;
+    const vx = C.OW + 40 - (C.OW + 30) / cam.z;
+    const vy = C.OH + 40 - (C.OH + 62) / cam.z;
+    cam.x += (Math.max(-vx, Math.min(vx, tx)) - cam.x) * blend;
+    cam.y += (Math.max(-vy, Math.min(vy, ty)) - cam.y) * blend;
   }
   function demoStart(a, cvId) {
     const cv = $(cvId || 'ddVideo'); if (!cv) return;
-    if (!demo || demo.R.cv !== cv) {
-      const raf = demo ? demo.raf : 0;
-      demo = { R: new TP.Renderer(cv), raf, last: 0 }; demo.R.cam = { x: 0, y: 0, z: 2.1 }; demo.R.setTheme('gunduz');
+    const field = C.FIELD_N;
+    TP.setField(1);
+    try {
+      if (!demo || demo.R.cv !== cv) {
+        const raf = demo?.raf || 0;
+        demo = { R: new TP.Renderer(cv), raf };
+        demo.R.cam = { x: 0, y: 0, z: 2.1 };
+        demo.R.setTheme('gunduz');
+      }
+      demo.R.resize();
+      demo.needsResize = false;
+      demo.last = performance.now();
+      demo.acc = 0;
+      demo.a = a; demoBuild();
+      if (!demo.raf) demo.raf = requestAnimationFrame(demoLoop);
+    } finally {
+      TP.setField(field);
     }
-    demo.R.resize();
-    demo.a = a; demoBuild();
-    if (!demo.raf) { demo.last = performance.now(); demo.raf = requestAnimationFrame(demoLoop); }
   }
   function demoLoop(now) {
     const d = demo;
-    if (!((visible('draft') && draft) || visible('help'))) { d.raf = 0; return; }
+    const showingDemo = d.R.cv.id === 'ddVideo'
+      ? visible('draft') && draft
+      : visible('help') && d.R.cv.clientWidth;
+    if (!showingDemo) { d.raf = 0; return; }
     d.raf = requestAnimationFrame(demoLoop);
-    const dt = Math.min(3, (now - d.last) / 16.67); d.last = now;
-    d.acc = (d.acc || 0) + dt;
-    const fw = C.FW; TP.setField(1);
-    while (d.acc >= 1) {
-      d.acc -= 1; d.t++;
-      const s = d.sim;
-      const i0 = Object.assign({}, d.bots[0].think(s, 0)), i1 = Object.assign({}, d.bots[1].think(s, 1));
-      i0.ab = d.t >= d.useAt && d.t < d.useAt + 4 ? 1 : 0; i1.ab = 0;
-      if (d.t < d.useAt + 2 && CARD_CAT[d.a] !== 'def') { i0.x = 1; i0.y = (s.ball.y - s.players[0].y) * 0.02; i0.sp = true; } // önce topa/ileri koş
-      s.step([i0, i1]);
-      for (const e of s.events) d.R.onEvent(e);
-      s.events = [];
-      if (d.t > 300 || s.phase === 'goal' && s.goalTimer < 10) demoBuild();
+    const dt = Math.min(3, Math.max(0, (now - d.last) / (C.TICK * 1000)));
+    d.last = now; d.acc += dt;
+    const field = C.FIELD_N;
+    TP.setField(1);
+    try {
+      if (d.needsResize) { d.R.resize(); d.needsResize = false; }
+      while (d.acc >= 1) {
+        d.acc -= 1;
+        const finished = d.scene.step();
+        const { events } = d.scene.sim;
+        for (const e of events) d.R.onEvent(e);
+        events.length = 0;
+        if (finished) demoBuild();
+      }
+      demoCamera(1 - Math.pow(0.9, dt));
+      d.R.draw(d.scene.sim, dt, 0);
+    } finally {
+      TP.setField(field);
     }
-    { // kamera: top ile kartı kullanan oyuncunun ortasını yumuşakça izle
-      const s = d.sim, cam = d.R.cam, tx = s.ball.x * 0.6 + s.players[0].x * 0.4, ty = s.ball.y * 0.6 + s.players[0].y * 0.4;
-      const k = 1 - Math.pow(0.9, dt);
-      cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
-      const vw = C.OW + 40 - (C.OW + 30) / cam.z, vh = C.OH + 40 - (C.OH + 62) / cam.z;
-      cam.x = Math.max(-vw, Math.min(vw, cam.x)); cam.y = Math.max(-vh, Math.min(vh, cam.y));
-    }
-    d.R.draw(d.sim, dt, 0);
-    if (fw !== C.FW) { /* arka plandaki menü maçı farklı sahadaysa dokunma: o ekran şu an görünmüyor */ }
   }
-  function refreshDraft() {
+  function refreshDraft(a = $('draftDetail').dataset.a) {
     const sel = draft.sel;
     $('draftCards').querySelectorAll('.acard').forEach(el => {
       const i = sel.indexOf(el.dataset.a);
@@ -911,23 +948,29 @@
       el.title = i >= 0 ? `Maçta ${i + 1} tuşu` : '';
     });
     let h = '';
-    for (let i = 0; i < TP.DECK_SIZE; i++) h += sel[i] ? `<span class="f" data-a="${sel[i]}"><i>${i + 1}</i>${TP.ABILITIES[sel[i]].icon}<em>${TP.ABILITIES[sel[i]].name}</em></span>` : `<span><i>${i + 1}</i>?<em>Boş</em></span>`;
+    for (let i = 0; i < TP.DECK_SIZE; i++) h += sel[i] ? `<span class="f" data-a="${sel[i]}"><i>${i + 1}</i>${icons.markup(sel[i])}<em>${TP.ABILITIES[sel[i]].name}</em></span>` : `<span><i>${i + 1}</i>?<em>Boş</em></span>`;
     $('draftPicked').innerHTML = h;
-    if ($('draftDetail').dataset.a) draftShow($('draftDetail').dataset.a);
+    draftShow(a);
     $('draftOk').disabled = sel.length !== TP.DECK_SIZE;
   }
   function fillRandom() {
     const pool = TP.ABILITY_KEYS.filter(a => !draft.sel.includes(a)).sort(() => Math.random() - 0.5);
     while (draft.sel.length < TP.DECK_SIZE) draft.sel.push(pool.shift());
   }
-  $('draftCards').onclick = (e) => {
-    const c = e.target.closest('.acard'); if (!c || !draft) return;
-    const a = c.dataset.a, i = draft.sel.indexOf(a);
+  function toggleDraftCard(a) {
+    if (!draft || draftPick.disabled || !TP.ABILITIES[a]) return;
+    const i = draft.sel.indexOf(a);
     if (i >= 0) { draft.sel.splice(i, 1); A.ui(); }
     else if (draft.sel.length < TP.DECK_SIZE) { draft.sel.push(a); A.ability(a); }
     else { draft.sel[TP.DECK_SIZE - 1] = a; A.ability(a); }
-    refreshDraft();
+    refreshDraft(a);
+  }
+  $('draftCards').onclick = (e) => {
+    const c = e.target.closest('.acard'); if (!c) return;
+    if (e.pointerType === 'touch') draftShow(c.dataset.a);
+    else toggleDraftCard(c.dataset.a);
   };
+  draftPick.onclick = () => toggleDraftCard($('draftDetail').dataset.a);
   $('draftRandom').onclick = () => { if (!draft) return; draft.sel = []; fillRandom(); A.uiOk(); refreshDraft(); };
   $('draftOk').onclick = () => confirmDraft();
   function confirmDraft() {
@@ -941,7 +984,7 @@
     const d = draft; draft = d.online ? d : null;
     if (d.online) {
       $('draftCards').classList.add('hidden'); $('draftWait').classList.remove('hidden');
-      $('draftOk').disabled = true; $('draftRandom').disabled = true; $('draftTimer').classList.add('hidden');
+      $('draftOk').disabled = true; $('draftRandom').disabled = true; draftPick.disabled = true; $('draftTimer').classList.add('hidden');
     }
     d.onDone(d.decks);
   }

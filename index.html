@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=55">
+<link rel="stylesheet" href="css/style.css?v=57">
 <link rel="stylesheet" href="css/career.css?v=55">
 <link rel="stylesheet" href="css/icons.css?v=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23e63946' stroke='%23111' stroke-width='8'/><circle cx='38' cy='44' r='9' fill='white'/><circle cx='62' cy='44' r='9' fill='white'/><circle cx='40' cy='45' r='4'/><circle cx='64' cy='45' r='4'/></svg>">
@@ -228,7 +228,16 @@
   </div>
   <div class="dr-body">
     <div class="dr-list" id="draftCards"></div>
-    <div class="dr-detail"><div class="dd-video"><canvas id="ddVideo" width="640" height="360"></canvas><span class="dd-live">● ÖRNEK</span></div><div id="draftDetail"></div></div>
+    <div class="dr-detail">
+      <div class="dd-info">
+        <div id="draftDetail"></div>
+        <button class="btn primary" id="ddPick" type="button">Desteye ekle</button>
+        <p class="dd-desc" id="draftDescription"></p>
+      </div>
+      <div class="dd-preview">
+        <div class="dd-video"><canvas id="ddVideo" width="640" height="360"></canvas></div>
+      </div>
+    </div>
   </div>
   <div class="dr-foot">
     <div class="dr-hint">3 kart seç · maçta <b>1 · 2 · 3</b> tuşlarıyla kullan · aynı anda bas = <b>kombo</b></div>
@@ -312,7 +321,8 @@
 <script src="js/career_data.js?v=55"></script>
 <script src="js/career_real.js?v=55"></script>
 <script src="js/career.js?v=55"></script>
-<script src="js/main.js?v=57"></script>
+<script src="js/ability-demo.js?v=3"></script>
+<script src="js/main.js?v=58"></script>
 <script src="js/careerui.js?v=55"></script>
 <script src="js/drills.js?v=55"></script>
 <script src="js/cx_moments.js?v=55"></script>
