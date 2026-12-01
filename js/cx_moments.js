@@ -23,7 +23,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ================================================================ AYAR
-  function mode() { const s = st(); return s && s.mode === 'moments' ? 'moments' : 'full'; }
+  function mode() { const s = st(); return s && s.mode === 'full' ? 'full' : 'moments'; }
   function setMode(m) { const s = st(); if (!s) return; s.mode = m === 'moments' ? 'moments' : 'full'; try { I.save(); } catch (e) {} }
 
   // ================================================================ OTURUM
@@ -54,7 +54,7 @@
     const fx = u.fx, side = u.meSide, sub = u.role === 'sub', fmt = fx.fmt || 5, pos = S.p.pos;
     const R = ratingsOf(fx);
     const myR = side === 0 ? R.hr : R.ar, opR = side === 0 ? R.ar : R.hr;
-    const eff = myR + (I.ovr() - myR) / fmt * 1.25;
+    const eff = myR + (I.matchOvr() - myR) / fmt * 1.25;
     const startMin = sub ? 60 : 0;
     // an dakikaları
     const n = sub ? (rnd() < 0.4 ? 3 : 2) : wpick([[2, 0.2], [3, 0.5], [4, 0.3]]);
@@ -87,7 +87,7 @@
       shots: poisson((pos === 'FW' ? 1.0 : pos === 'MF' ? 0.6 : 0.2) * frac),
       touches: poisson(8 * frac),
     };
-    const sess = { v: 1, key: fxKey(u), side, sub, pos, fmt, startMin, allowDraw: !!fx.allowDraw, myR, opR, ovr: I.ovr(),
+    const sess = { v: 1, key: fxKey(u), side, sub, pos, fmt, startMin, allowDraw: !!fx.allowDraw, myR, opR, ovr: I.matchOvr(),
       moments, events, idx: 0, me: blankMe(), bg, carry: null, ext: {}, lastLine: null };
     st().sess = sess;
     try { I.save(); } catch (e) {}
@@ -177,7 +177,7 @@
     const spec = CR.matchSpec(); if (!spec) return null;
     const sc = scoreBefore(s, mo.min);
     spec.time = mo.dur; spec.allowDraw = true; spec.startScore = sc.slice();
-    spec.title = `${mo.min}' · ${mo.title}`;
+    delete spec.title;
     spec.cxMoment = { min: mo.min, type: mo.type, i, n: s.moments.length };
     spec.cxCarry = s.carry || null;
     attachMomentHooks(spec, s, mo, sc);
@@ -198,7 +198,7 @@
       if (HAS_DOM && ctx.hud) {
         injectCss();
         const el = document.createElement('div'); el.className = 'cxmom-hud';
-        el.innerHTML = `<small>⚡ ÖNEMLİ AN ${(s.moments.indexOf(mo) + 1)}/${s.moments.length} · ${mo.min}'</small><b>${esc(mo.title)}</b><span>Hedef: ${esc(mo.goal)}</span>`;
+        el.innerHTML = `<small>${TP.Icons.markup('turbo')} ÖNEMLİ AN ${(s.moments.indexOf(mo) + 1)}/${s.moments.length} · ${mo.min}'</small><b>${esc(mo.title)}</b><span>Hedef: ${esc(mo.goal)}</span>`;
         ctx.hud.insertBefore(el, ctx.hud.firstChild); M.el = el;
       }
       setTimeout(() => { try { ctx.spiker(mo.desc, 4200, true); } catch (e) {} }, 60);
@@ -352,6 +352,10 @@
     const out = res.abandoned && !d.res ? 'skip' : (d.res || (gf > ga ? 'goal' : ga > gf ? 'conceded' : ATTACK[mo.type] ? 'timeout' : 'held'));
     mo.res = { out, gf, ga, scorer: d.scorer || null, played: true, me: { goals: me.goals | 0, assists: me.assists | 0, shots: me.shots | 0, tackles: me.tackles | 0, passes: me.passes | 0 } };
     addMe(s, me);
+    if (res.me2) {
+      s.me2 ||= blankMe();
+      addMe({ me: s.me2 }, res.me2);
+    }
     if (res.ext) { mergeExt(s.ext, res.ext); if (res.ext.cxobj) s.carry = res.ext.cxobj; }
     s.lastLine = { i, out, txt: LINE[out] ? LINE[out](d.scorer) : '' };
     s.idx++;
@@ -428,13 +432,13 @@
       goals: s.events.map(e => ({ min: e.min, t: e.t, src: e.src, who: e.who || null })),
     };
     if (L) ext.cxobj = { v: 1, L: { r: L.r, cnt: Object.assign({}, L.cnt) } };
-    return { score, winner: score[0] > score[1] ? 0 : score[1] > score[0] ? 1 : -1, abandoned: false, me, ext };
+    return { score, winner: score[0] > score[1] ? 0 : score[1] > score[0] ? 1 : -1, abandoned: false, me, me2: s.me2 || null, ext };
   }
 
   // ================================================================ EKLENTİ (mantık)
   CR.use({
     id: ID,
-    init(S, s) { if (s.mode !== 'moments') s.mode = 'full'; if (s.sess && s.sess.v !== 1) s.sess = null; },
+    init(S, s) { if (s.mode !== 'full') s.mode = 'moments'; if (s.sess && s.sess.v !== 1) s.sess = null; },
     match(report, info) {
       const ext = report.ext || (info && info.appRes && info.appRes.ext) || null;
       if (ext && ext.cxmom && !report.simulated) report.cxmom = ext.cxmom;
@@ -452,12 +456,6 @@
 .cxmom-hud small { font-size: 10px; font-weight: 900; letter-spacing: 1.6px; color: #ffd23f; }
 .cxmom-hud b { font-size: 13px; font-weight: 900; letter-spacing: .4px; text-transform: uppercase; line-height: 1.2; }
 .cxmom-hud span { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.7); }
-#careerScreen .cxmom-pm { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 2px; }
-#careerScreen .cxmom-pm .ka-row { margin-top: 4px; }
-#careerScreen .cxmom-pm .ka-muted { margin: 0; }
-#careerScreen .cxmom-seg { display: flex; align-items: center; gap: 10px; }
-#careerScreen .cxmom-seg .ka-lbl { margin: 0; }
-#careerScreen .cxmom-pm.on ~ .ka-row [data-a="playMatch"] { display: none; }
 #careerScreen .cxmom-wrap { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 #careerScreen .cxmom-board { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; padding: 18px 22px; }
 #careerScreen .cxmom-board .ka-team.rt { justify-content: flex-end; }
@@ -492,19 +490,7 @@
   if (TP.CareerUI && TP.CareerUI.ext && HAS_DOM) {
     const UI = TP.CareerUI, X = UI.ext, h = UI.h;
     const modeSeg = (on) => `<div class="seg"><button class="${!on ? 'on' : ''}" data-a="cxMomentsMode" data-v="full">Tam Maç</button><button class="${on ? 'on' : ''}" data-a="cxMomentsMode" data-v="moments">⚡ Önemli Anlar</button></div>`;
-    // maç önü: diğer eklentilerin (hedefler vb.) altında, butonların hemen üstünde dursun diye kayıt bir tık sonra
-    setTimeout(() => X.slot('prematch', (ctx) => {
-      injectCss();
-      if (!ctx.plays || !plays(ctx.u)) return '';
-      const on = mode() === 'moments', s = on ? session() : null;
-      const sub = ctx.u.role === 'sub';
-      return `<div class="cxmom-pm ${on ? 'on' : ''}">
-        <div class="cxmom-seg"><span class="ka-lbl">MAÇ MODU</span>${modeSeg(on)}</div>
-        ${on ? `<p class="ka-muted center">${sub ? '60. dakikadan sonraki 2-3 kritik anı' : 'Maçın 2-4 kritik anını'} sen oynarsın; gerisi simüle edilir.</p>
-        <div class="ka-row center"><button class="btn primary big-go" data-a="cxMomentsPlay" data-autofocus>${s && s.idx > 0 ? `⚡ Anlara Devam Et (${s.idx}/${s.moments.length})` : '⚡ Önemli Anları Oyna'}</button><button class="btn ghost" data-a="playMatch">Tam Maç</button></div>` : ''}
-      </div>`;
-    }), 0);
-    X.slot('career', () => {
+    X.slot('settings', () => {
       injectCss();
       const on = mode() === 'moments';
       return `<section class="ka-card cxmom-card"><div class="ka-h">MAÇ MODU ${modeSeg(on)}</div>
@@ -512,12 +498,15 @@
           : '<b>Tam Maç:</b> her maçı baştan sona sen oynarsın. Daha hızlı bir kariyer için Önemli Anlar modunu seçebilirsin.'}</p></section>`;
     });
     X.action('cxMomentsMode', (b) => { setMode(b.dataset.v); try { TP.Audio && TP.Audio.ui(); } catch (e) {} UI.render(); });
-    X.action('cxMomentsPlay', () => {
+    X.action('cxMomentsPlay', (button) => {
+      const preview = button?.hasAttribute('data-preview');
+      if (preview) setMode('moments');
       let s = session();
       if (!s) s = build();
       if (!s) { UI.toast('Bu hafta oynanacak maç yok.'); UI.render(); return; }
       try { TP.Audio && TP.Audio.uiOk(); } catch (e) {}
-      UI.go('cxMoments');
+      if (s.idx === 0 && !preview) UI._act.cxMomentsGo();
+      else UI.go('cxMoments');
     });
     X.action('cxMomentsGo', () => {
       const s = session(); if (!s) { UI.go('hub'); return; }

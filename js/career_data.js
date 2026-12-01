@@ -240,10 +240,10 @@ TP.CareerData = {
     ],
     transferRumor: [
       'Kulis: {o} gözlemcileri {p} için tribündeydi!',
-      'İddia: {o}, {p} için {n} € gözden çıkardı.',
+      'İddia: {o}, {p} için teklif hazırlıyor.',
       'Menajerler telefonda... {p} ile {o} arasında ilk temas kuruldu.',
       'Spor gazetesi yazdı: "{p} transferi yazın bir numaralı gündemi olacak."',
-      '{l} devleri {p} peşinde. {c} yönetimi "satılık değil" diyor.',
+      '{o}, {p} transferini gündemine aldı.',
       'Havalimanında görüntülendi! {p} ile {o} arasında sıcak temas mı var?',
     ],
     injury: [
@@ -286,7 +286,7 @@ TP.CareerData = {
       'Tribünler yeni oyuncuyu alkışladı: {p} sahneye çıktı.',
     ],
     nationalCall: [
-      'Milli davet! {p}, {n} kişilik aday kadroda.',
+      'Milli davet! {p}, aday kadroda.',
       'Teknik direktörden sürpriz: {p} milli takıma çağrıldı.',
       'Ülkesini temsil edecek: {p} milli takım kadrosunda.',
       '{p} için büyük gün: Milli takım kampından telefon geldi.',
@@ -318,13 +318,13 @@ TP.CareerData = {
       '{p}: "Bu ödül takım arkadaşlarımın." Mütevazı yıldız alkış topladı.',
     ],
     trialPass: [
-      'Seçmeler sonuçlandı: {p}, {c} kadrosuna kabul edildi!',
+      'Seçmeler sonuçlandı: {p}, kulüplerin dikkatini çekti!',
       'Hoca tek cümle kurdu: "Bu çocukta iş var." {p} seçmeleri geçti.',
-      'Mahalle sahasından kulübe: {p} artık {c} oyuncusu.',
-      '{p} seçmelerde {n} gol attı, kulübün kapıları ardına kadar açıldı.',
+      'Mahalle sahasından kulübe: {p} ilk sözleşmesine yaklaşıyor.',
+      'Gözlemciler {p} için olumlu rapor verdi.',
     ],
     trialFail: [
-      'Bu sefer olmadı: {p}, {c} seçmelerini geçemedi.',
+      'Bu sefer olmadı: {p}, seçmelerde istediği sonucu alamadı.',
       'Teknik ekip "biraz daha gelişmeli" dedi. {p} için yeni bir kapı aranıyor.',
       'Hayal kırıklığı ama son değil: {p} başka seçmelere hazırlanıyor.',
       'Seçmeler {p} için zor geçti. Ama büyük kariyerler de reddedilerek başlar.',

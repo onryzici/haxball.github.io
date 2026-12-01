@@ -219,10 +219,10 @@
       if (st.seen[c.id] || !celOpen(c.id, st)) continue;
       st.seen[c.id] = 1;
       if (!silent && c.req.k !== 'free' && c.req.k !== 'buy') {
-        I().msg('event', `Yeni gol sevinci: ${c.icon} ${c.name}`, pick([
+        I().msg('event', 'Yeni stil ödülleri', pick([
           `Sosyal medyada herkes aynı şeyi soruyor: "${c.name}" ne zaman? Artık hazırsın! Sevinç & Stil sekmesinden seçebilirsin.`,
           `Antrenmandan sonra arkadaşlarınla çalıştığın "${c.name}" sevinci artık repertuvarında. Sıradaki golünde dene!`,
-          `${reqText(c.req)} hedefine ulaştın ve yeni bir sevinç açtın: ${c.icon} ${c.name}. ${c.desc}`]), { icon: c.icon });
+          `${reqText(c.req)} hedefine ulaştın ve yeni bir sevinç açtın: ${c.icon} ${c.name}. ${c.desc}`]), { icon: '✨', digest: true });
       }
     }
     for (const slot of ['boot', 'band', 'arm']) for (const it of COS[slot]) {
@@ -230,7 +230,7 @@
       if (st.cseen[key] || !cosOpen(slot, it.id, st)) continue;
       st.cseen[key] = 1;
       if (!silent && it.req.k !== 'free' && it.req.k !== 'buy' && it.req.k !== 'sponsor' && !(slot === 'arm' && it.id !== 'sari')) {
-        I().msg('event', `Yeni ${COS_N[slot].toLowerCase()}: ${it.name}`, `${reqText(it.req)} hedefine ulaştın. ${it.name} artık dolabında; Sevinç & Stil sekmesinden giyebilirsin.`, { icon: slot === 'boot' ? '👟' : slot === 'band' ? '🎽' : '©️' });
+        I().msg('event', 'Yeni stil ödülleri', `Yeni ${COS_N[slot].toLowerCase()}: ${it.name}. ${reqText(it.req)} hedefine ulaştın. Sevinç & Stil sekmesinden giyebilirsin.`, { icon: '✨', digest: true });
       }
     }
   }
@@ -800,6 +800,7 @@
     if (!show) { el.classList.remove('show'); return; }
     el.style.setProperty('--cc', cel.col);
     el.innerHTML = `<span class="cxstyle-celban-ic">${cel.icon}</span><span class="cxstyle-celban-tx"><small>GOL SEVİNCİ · ${escH(who)}</small><b>${escH(cel.name.toUpperCase())}</b></span>`;
+    TP.Icons.paint(el);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   }
   const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -936,7 +937,7 @@
   // =====================================================================================================
   if (typeof document === 'undefined' || !TP.CareerUI || !TP.CareerUI.ext) return;
   const UIx = TP.CareerUI.ext, H = TP.CareerUI.h, esc = H.esc;
-  const ui = { cel: null, spSel: null, recTab: 'p' };
+  const ui = { cel: null, celFilter: 'open', spSel: null, recTab: 'p' };
   const rerender = () => TP.CareerUI.render();
   const toast = (m, ms) => TP.CareerUI.toast(m, ms);
   const sfx = (ok) => { try { const A = TP.Audio; if (A) ok ? A.uiOk() : A.ui(); } catch (e) {} };
@@ -945,7 +946,7 @@
   const CSS = `
 #careerScreen .cxstyle-pv { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--ka-line); background: #0a3b36; }
 #careerScreen .cxstyle-pv canvas { display: block; width: 100%; height: 270px; }
-#careerScreen .cxstyle-pv-tag { position: absolute; left: 12px; top: 10px; display: flex; gap: 6px; }
+#careerScreen .cxstyle-filters { margin-bottom: 10px; }
 #careerScreen .cxstyle-pv-name { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 12px; }
 #careerScreen .cxstyle-pv-name h2 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; line-height: 1; }
 #careerScreen .cxstyle-pv-name p { margin: 6px 0 0; color: var(--ka-dim); font-size: 14px; }
@@ -1533,7 +1534,7 @@
       CUT.el.innerHTML = '<div class="cxstyle-cut-h"><span class="cxstyle-cut-ic"></span><div><small>GOL SEVİNCİ</small><b></b></div><em></em></div><canvas width="720" height="300"></canvas>';
       document.body.appendChild(CUT.el); CUT.cv = CUT.el.querySelector('canvas');
     }
-    CUT.el.querySelector('.cxstyle-cut-ic').textContent = cel.icon || '🎉';
+    TP.Icons.setText(CUT.el.querySelector('.cxstyle-cut-ic'), cel.icon || '🎉');
     CUT.el.querySelector('b').textContent = (cel.name || '').toLocaleUpperCase('tr');
     CUT.el.querySelector('em').textContent = o.who || ch.name || '';
     CUT.el.style.setProperty('--cc', o.color || cel.col || '#ffd23f');
@@ -1634,7 +1635,7 @@
       if (p.shape === 'r') { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size); g.restore(); }
       else if (p.shape === 'heart') { heartPath(g, p.x, p.y, p.size); g.fill(); }
       else if (p.shape === 'ring') { const e = 1 - Math.pow(k, 2); g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, Math.max(1, p.r0 + (p.r1 - p.r0) * e), 0, TAU); g.stroke(); }
-      else if (p.shape === 'txt') { g.font = `900 ${p.size}px Rubik, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.strokeText(p.txt, p.x, p.y); g.fillText(p.txt, p.x, p.y); }
+      else if (p.shape === 'txt') { g.font = `900 ${p.size}px Rubik, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.6)'; TP.Icons.drawText(g, p.txt, p.x, p.y, p.size, undefined, true); }
       else if (p.shape === 'arrow') { const a = Math.atan2(p.vy, p.vx); g.save(); g.translate(p.x, p.y); g.rotate(a); g.lineWidth = 2.5; g.beginPath(); g.moveTo(-22, 0); g.lineTo(8, 0); g.stroke(); g.beginPath(); g.moveTo(12, 0); g.lineTo(4, -4); g.lineTo(4, 4); g.closePath(); g.fill(); g.restore(); }
       else if (p.shape === 'g') { g.beginPath(); g.arc(p.x, p.y, Math.max(0.3, p.size * k), 0, TAU); g.fill(); }
       else { g.beginPath(); g.arc(p.x, p.y, p.size, 0, TAU); g.fill(); }
@@ -1772,30 +1773,27 @@
   const bar = (v, max, cls) => H.bar(v, max, cls);
   const fact = (l, v) => H.fact(l, v);
   const logo = (b, sm) => `<span class="cxstyle-logo ${sm === 'xs' ? 'sm xs' : sm ? 'sm' : ''}" style="background:${b.c1};color:${b.c2}">${esc(b.mono)}</span>`;
-  function reqLine(req, st, key) {
-    const cur = reqCur(req, st, key), n = reqN(req), ok = cur >= n;
-    if (ok) return { ok, html: `<small>${esc(reqText(req))} · <span style="color:var(--ka-green)">açık</span></small>` };
-    const prog = req.k === 'buy' || req.k === 'sponsor' || req.k === 'captain' || req.k === 'awards' || req.k === 'caps' || req.k === 'hat' ? '' : bar(cur, n, 'y');
-    return { ok, html: `<small>🔒 ${esc(reqText(req))}${prog ? ` · ${Math.min(cur, n)}/${n}` : ''}</small>${prog}` };
-  }
-
   // ================================================================ SEKME: SEVİNÇ & STİL
   function tabStyle() {
     const st = ensure(), s = S(); if (!st || !s) return H.empty('Kariyer yok.');
     API.sync();
-    const sel = ui.cel && CEL[ui.cel] ? ui.cel : st.cel;
+    const filters = [['open', 'Açık'], ['locked', 'Kilitli'], ['all', 'Tümü']];
+    const visible = CELS.filter(x => ui.celFilter === 'all' || celOpen(x.id, st) === (ui.celFilter === 'open'));
+    const sel = visible.find(x => x.id === ui.cel)?.id || visible.find(x => x.id === st.cel)?.id || visible[0]?.id || st.cel;
     const c = CEL[sel], open = celOpen(sel, st);
     const nOpen = openCels(st).length;
-    let action;
-    if (open && st.cel === sel && !st.random) action = '<span class="ka-pill g">SEÇİLİ SEVİNCİN</span>';
-    else if (open) action = `<button class="btn primary" data-a="cxstyleUse" data-id="${sel}">Bu sevinci kullan</button>`;
-    else if (c.req.k === 'buy') action = `<button class="btn ${s.p.money >= c.req.n ? 'primary' : ''}" data-a="cxstyleBuy" data-id="${sel}" ${s.p.money >= c.req.n ? '' : 'disabled'}>Satın al · ${M(c.req.n)}</button>`;
-    else action = `<span class="ka-pill">🔒 ${esc(reqText(c.req))}</span>`;
-    const used = st.used[sel] || 0;
-    const rows = CELS.map(x => {
-      const ok = celOpen(x.id, st), rl = reqLine(x.req, st, 'cel:' + x.id);
-      const tag = ok ? (st.cel === x.id && !st.random ? '<span class="ka-pill g">Seçili</span>' : (st.used[x.id] ? `<span class="ka-pill">${st.used[x.id]}×</span>` : '')) : x.req.k === 'buy' ? `<span class="ka-pill y">${M(x.req.n)}</span>` : '<span class="ka-pill">Kilitli</span>';
-      return `<button class="cxstyle-row ${x.id === sel ? 'sel' : ''} ${ok ? '' : 'lock'}" data-a="cxstyleSel" data-id="${x.id}"><span class="ic">${x.icon}</span><span class="tx"><b>${esc(x.name)}</b>${ok ? `<small>${esc(x.desc)}</small>` : rl.html}</span>${tag}</button>`;
+    let action = '';
+    if (open && (st.cel !== sel || st.random)) action = `<button class="btn primary" data-a="cxstyleUse" data-id="${sel}">Bu sevinci kullan</button>`;
+    else if (!open && c.req.k === 'buy') action = `<button class="btn ${s.p.money >= c.req.n ? 'primary' : ''}" data-a="cxstyleBuy" data-id="${sel}" ${s.p.money >= c.req.n ? '' : 'disabled'}>Satın al · ${M(c.req.n)}</button>`;
+    else if (!open) {
+      const target = reqN(c.req);
+      const progress = target > 1 ? ` · ${Math.min(reqCur(c.req, st, 'cel:' + sel), target)}/${target}` : '';
+      action = `<span class="ka-pill">🔒 ${esc(reqText(c.req))}${progress}</span>`;
+    }
+    const rows = visible.map(x => {
+      const ok = celOpen(x.id, st);
+      const tag = ok ? (st.cel === x.id && !st.random ? '<span class="ka-pill g">Seçili</span>' : '') : x.req.k === 'buy' ? `<span class="ka-pill y">${M(x.req.n)}</span>` : '<span class="ka-pill">Kilitli</span>';
+      return `<button class="cxstyle-row ${x.id === sel ? 'sel' : ''} ${ok ? '' : 'lock'}" data-a="cxstyleSel" data-id="${x.id}" aria-pressed="${x.id === sel}"><span class="ic">${x.icon}</span><span class="tx"><b>${esc(x.name)}</b></span>${tag}</button>`;
     }).join('');
     const sws = (slot) => COS[slot].map(it => {
       const ok = cosOpen(slot, it.id, st), on = st.cos[slot] === it.id;
@@ -1810,9 +1808,9 @@
     return `<div class="ka-grid two wide-l">
       <div class="ka-col">
         <section class="ka-card"><div class="ka-h">GOL SEVİNCİ ÖNİZLEME <span class="ka-link" style="cursor:default">${nOpen}/${CELS.length} açık</span></div>
-          <div class="cxstyle-pv"><canvas data-cxs="pv" data-cel="${sel}"></canvas><div class="cxstyle-pv-tag"><span class="ka-pill">${c.icon} ${esc(c.name)}</span>${used ? `<span class="ka-pill">${used} kez sahnelendi</span>` : ''}</div></div>
+          <div class="cxstyle-pv"><canvas data-cxs="pv" data-cel="${sel}"></canvas></div>
           <div class="cxstyle-pv-name"><div><h2>${esc(c.name)}</h2><p>${esc(c.desc)}</p></div><div>${action}</div></div>
-          <div class="ka-row between"><span class="ka-muted">Rastgele mod: her golde açık sevinçlerden biri seçilir.</span><button class="btn ghost small" data-a="cxstyleRnd">${st.random ? '🎲 Rastgele: AÇIK' : '🎲 Rastgele: KAPALI'}</button></div>
+          <div class="ka-row"><button class="btn ghost small" data-a="cxstyleRnd" aria-pressed="${st.random}">Rastgele gol sevinci · ${st.random ? 'Açık' : 'Kapalı'}</button></div>
         </section>
         <section class="ka-card"><div class="ka-h">DOLAP · KRAMPON & AKSESUAR</div>
           <div class="cxstyle-cos">
@@ -1824,7 +1822,9 @@
           <div class="cxstyle-note">Kilitli parçaların şartını görmek için üzerine gel. Kozmetikler profilinde ve sevinç önizlemesinde görünür.</div>
         </section>
       </div>
-      <section class="ka-card"><div class="ka-h">SEVİNÇLER</div><div class="cxstyle-list">${rows}</div></section>
+      <section class="ka-card"><div class="ka-profile-head"><h3>Sevinçler</h3></div>
+        <div class="seg cxstyle-filters">${filters.map(([id, name]) => `<button class="${ui.celFilter === id ? 'on' : ''}" data-a="cxstyleFilter" data-id="${id}" aria-pressed="${ui.celFilter === id}">${name}</button>`).join('')}</div>
+        ${rows ? `<div class="cxstyle-list">${rows}</div>` : H.empty('Bu grupta sevinç yok.')}</section>
     </div>`;
   }
 
@@ -1867,7 +1867,7 @@
         <div class="ka-facts">${fact('Haftalık', M(c.weekly))}${fact('Toplam Kazanç', M(c.earned))}${fact('Ceza', c.fineTot ? M(c.fineTot) : '—')}${fact('İmza', c.signed ? c.signed.year : '—')}</div>
         <div>${c.conds.map(k => condRow(c, k, st)).join('')}</div>
         <div class="ka-row between">${dutyMsg || '<span></span>'}<button class="btn ghost small" data-a="cxstyleCancel" data-id="${c.id}">Sözleşmeyi feshet</button></div></div>`;
-    }).join('') : H.empty(s.p.fame < 10 ? 'Markalar seni henüz tanımıyor. Gol at, popülerliğini artır; teklifler gelecek.' : 'Aktif sponsorun yok. Teklifleri değerlendir.');
+    }).join('') : H.empty(s.p.fame < 10 ? 'Popülerliğin arttıkça sponsor teklifi alırsın.' : 'Aktif sponsorun yok.');
     const offers = sp.offers.length ? `<div class="ka-list">${sp.offers.map(o => { const b = BRAND[o.brand]; return `<button class="ka-lrow cxstyle-offer ${o.id === ui.spSel ? 'sel' : ''}" data-a="cxstyleSpSel" data-id="${o.id}">${logo(b, true)}<span class="cl"><b>${esc(b.name)}</b>${o.renew ? '<i class="ka-pill g">Uzatma</i>' : ''}</span><span>${M(o.weekly)}/hf</span><span class="hm">${M(o.bonus)}</span><span class="hm">${o.ttl} hf</span></button>`; }).join('')}</div>` : H.empty('Masada sponsorluk teklifi yok.');
     let detail = '';
     if (sel) {
@@ -1881,7 +1881,9 @@
         <div class="ka-row end"><button class="btn ghost" data-a="cxstyleSpRej" data-id="${sel.id}">Reddet</button><button class="btn primary" data-a="cxstyleSpAcc" data-id="${sel.id}" ${block ? 'disabled' : ''}>✍️ İmzala</button></div></section>`;
     }
     const hist = sp.hist.filter(h => h.end !== 'reddedildi').slice(-6).reverse();
-    return `<section class="ka-card"><div class="ka-facts lg">${fact('Aktif Sponsor', `${sp.active.length}/${MAX_SPONSORS}`)}${fact('Haftalık Sponsor Geliri', M(wk))}${fact('Toplam Sponsor Geliri', M(sp.earned))}${fact('Bonuslar', M(sp.bonus))}${fact('Cezalar', M(sp.fines))}${fact('Popülerlik', Math.round(s.p.fame))}</div></section>
+    return `<section class="ka-card"><div class="ka-facts lg">${fact('Aktif Sponsor', `${sp.active.length}/${MAX_SPONSORS}`)}${fact('Haftalık Gelir', M(wk))}${fact('Bekleyen Teklif', sp.offers.length)}</div>
+      ${sp.earned || sp.bonus || sp.fines ? `<details class="ka-details"><summary>Gelir ayrıntıları</summary>
+        <div><div class="ka-facts">${fact('Toplam Gelir', M(sp.earned))}${fact('Bonuslar', M(sp.bonus))}${fact('Cezalar', M(sp.fines))}</div></div></details>` : ''}</section>
       <div class="ka-grid two" style="margin-top:14px">
         <section class="ka-card"><div class="ka-h">SPONSORLUK ANLAŞMALARIN</div>${active}</section>
         <div class="ka-col"><section class="ka-card"><div class="ka-h">TEKLİFLER · ${sp.offers.length}</div>${offers}</section>${detail}
@@ -1900,6 +1902,11 @@
       return `<div class="ka-lrow ${r && r.me ? 'me' : ''}"><span>${esc(d.n)}</span><span class="v">${esc(v)}</span><span>${r && r.me ? `<b>${esc(who)}</b>` : esc(who)}</span><span>${r && r.year ? r.year : ''}</span></div>`;
     }).join('');
   }
+  function recordTable(defs, recs, scope) {
+    const recorded = defs.filter(d => recs?.[d.k]);
+    return recorded.length ? `<div class="ka-list cxstyle-rec"><div class="ka-lrow h"><span>Rekor</span><span>Değer</span><span>Sahibi</span><span>Yıl</span></div>${recRows(recorded, recs, scope)}</div>`
+      : H.empty('Henüz rekor yok.');
+  }
   function tabTrophy() {
     const st = ensure(), s = S(); if (!st || !s) return H.empty('Kariyer yok.');
     const tro = s.trophies || [], aw = s.awards || [];
@@ -1908,38 +1915,30 @@
     for (const t of tro) { const k = t.name; if (gi[k] == null) { gi[k] = groups.length; groups.push({ name: t.name, kind: trophyKind(t), years: [], clubs: [] }); } const gg = groups[gi[k]]; gg.years.push(t.year); if (!gg.clubs.includes(t.club)) gg.clubs.push(t.club); }
     const order = { euro: 0, intl: 1, league: 2, cup: 3, promo: 4 };
     groups.sort((a, b) => (order[a.kind] - order[b.kind]) || b.years.length - a.years.length);
-    // hedef vitrin (kazanılmamış)
-    const ghosts = [];
-    if (s.club) {
-      const c = I().club(s.club), ln = I().leagueName(c.league) + ' Şampiyonluğu';
-      if (!gi.hasOwnProperty(ln)) ghosts.push({ name: ln, kind: 'league' });
-    }
-    if (!groups.some(g => g.kind === 'euro')) ghosts.push({ name: 'Avrupa Kupası', kind: 'euro' });
-    if (!groups.some(g => g.kind === 'intl')) ghosts.push({ name: 'Milli Turnuva', kind: 'intl' });
-    const cab = groups.map((g, i) => `<div class="cxstyle-tro"><canvas data-cxs="tro" data-kind="${g.kind}" data-v="${hashStr(g.name) % 7}"></canvas><b>${esc(g.name)}${g.years.length > 1 ? ` <span style="color:var(--ka-acc)">×${g.years.length}</span>` : ''}</b>
-      <div class="yrs">${g.years.map(y => `<span>${y - 1}-${String(y).slice(2)}</span>`).join('')}</div><small class="ka-muted">${esc(g.clubs.join(' · '))}</small></div>`).join('')
-      + ghosts.slice(0, Math.max(1, 4 - groups.length)).map(g => `<div class="cxstyle-tro ghost"><canvas data-cxs="tro" data-kind="${g.kind}" data-ghost="1"></canvas><b>${esc(g.name)}</b><small class="ka-muted">Henüz kazanılmadı</small></div>`).join('');
-    const wall = aw.length ? `<div class="cxstyle-wall">${aw.map(a => `<div class="cxstyle-med"><canvas data-cxs="med" data-kind="${awardKind(a.name)}"></canvas><b>${esc(a.name)}</b><small>${a.year} · ${esc(a.detail || '')}</small></div>`).join('')}</div>` : H.empty('Ödül duvarı boş. Gol krallığı, sezonun oyuncusu, Altın Top… hepsinin yeri hazır.');
+    const cab = groups.map(g => `<div class="cxstyle-tro"><canvas data-cxs="tro" data-kind="${g.kind}" data-v="${hashStr(g.name) % 7}"></canvas><b>${esc(g.name)}${g.years.length > 1 ? ` <span style="color:var(--ka-acc)">×${g.years.length}</span>` : ''}</b>
+      <div class="yrs">${g.years.map(y => `<span>${y - 1}-${String(y).slice(2)}</span>`).join('')}</div><small class="ka-muted">${esc(g.clubs.join(' · '))}</small></div>`).join('');
+    const wall = aw.map(a => `<div class="cxstyle-med"><canvas data-cxs="med" data-kind="${awardKind(a.name)}"></canvas><b>${esc(a.name)}</b><small>${a.year} · ${esc(a.detail || '')}</small></div>`).join('');
     const tabs = [['p', 'Kişisel'], ['c', 'Kulüp'], ['l', 'Lig']];
     let rec = '';
     if (ui.recTab === 'c') {
       const cid = s.club || (s.hist.length ? s.hist[s.hist.length - 1].club : null);
-      rec = cid ? `<div class="ka-muted" style="margin-bottom:6px">${esc(I().clubName(cid))} kulüp rekorları${st.tot[cid] ? ` · senin toplamın: ${st.tot[cid].goals} gol, ${st.tot[cid].apps} maç` : ''}</div><div class="ka-list cxstyle-rec"><div class="ka-lrow h"><span>Rekor</span><span>Değer</span><span>Sahibi</span><span>Yıl</span></div>${recRows(CREC, clubRecs(st, cid), 'c')}</div>` : H.empty('Bir kulübe imza at; kulüp rekorları burada.');
+      rec = cid ? `<div class="ka-muted" style="margin-bottom:6px">${esc(I().clubName(cid))} kulüp rekorları${st.tot[cid] ? ` · senin toplamın: ${st.tot[cid].goals} gol, ${st.tot[cid].apps} maç` : ''}</div>${recordTable(CREC, clubRecs(st, cid), 'c')}` : H.empty('Bir kulübe imza at; kulüp rekorları burada.');
     } else if (ui.recTab === 'l') {
       const lid = s.club ? I().club(s.club).league : null;
-      rec = lid ? `<div class="ka-muted" style="margin-bottom:6px">${esc(I().leagueName(lid))} lig rekorları</div><div class="ka-list cxstyle-rec"><div class="ka-lrow h"><span>Rekor</span><span>Değer</span><span>Sahibi</span><span>Yıl</span></div>${recRows(LREC, leagueRecs(st, lid), 'l')}</div>` : H.empty('Lig rekorları için bir kulübe imza at.');
-    } else rec = `<div class="ka-list cxstyle-rec"><div class="ka-lrow h"><span>Rekor</span><span>Değer</span><span>Sahibi</span><span>Yıl</span></div>${recRows(PREC, st.rec.p, 'p')}</div>`;
+      rec = lid ? `<div class="ka-muted" style="margin-bottom:6px">${esc(I().leagueName(lid))} lig rekorları</div>${recordTable(LREC, leagueRecs(st, lid), 'l')}` : H.empty('Lig rekorları için bir kulübe imza at.');
+    } else rec = recordTable(PREC, st.rec.p, 'p');
     const mine = Object.values(st.rec.c).reduce((a, r) => a + Object.values(r).filter(x => x && x.me).length, 0) + Object.values(st.rec.l).reduce((a, r) => a + Object.values(r).filter(x => x && x.me).length, 0);
     const log = st.log.slice(0, 10);
-    return `<section class="ka-card"><div class="ka-facts lg">${fact('Kupa', tro.length)}${fact('Bireysel Ödül', aw.length)}${fact('Kulüp/Lig Rekoru', mine)}${fact('Hat-trick', (st.rec.p.hat && st.rec.p.hat.v) || 0)}${fact('Kariyer Golü', careerGoals())}${fact('Sponsor Geliri', M(st.sp.earned))}</div></section>
-      <section class="ka-card" style="margin-top:14px"><div class="ka-h">KUPA DOLABI · ${tro.length}</div><div class="cxstyle-cab">${cab}</div></section>
-      <div class="ka-grid two" style="margin-top:14px">
-        <section class="ka-card"><div class="ka-h">REKORLAR <div class="cxstyle-seg" style="margin-left:auto">${tabs.map(([k, n]) => `<button class="${ui.recTab === k ? 'on' : ''}" data-a="cxstyleRecTab" data-k="${k}">${n}</button>`).join('')}</div></div>${rec}</section>
-        <div class="ka-col">
-          <section class="ka-card"><div class="ka-h">ÖDÜL DUVARI · ${aw.length}</div>${wall}</section>
-          <section class="ka-card"><div class="ka-h">REKOR GÜNLÜĞÜ</div>${log.length ? `<div class="cxstyle-log">${log.map(l => `<div><small>${l.year - 1}-${String(l.year).slice(2)}</small><span class="ka-pill ${l.scope === 'p' ? '' : l.scope === 'm' ? 'g' : 'y'}">${esc(SCOPE_N[l.scope])}</span><span>${esc(l.name)}${l.sub ? ` <small>· ${esc(l.sub)}</small>` : ''}</span><b>${esc(l.val)}</b></div>`).join('')}</div>` : H.empty('Henüz kırılan rekor yok. Tarih seni bekliyor.')}</section>
-        </div>
-      </div>`;
+    return `<div class="ka-col">
+      <section class="ka-card"><div class="ka-profile-head"><h3>Kupa ve ödüller</h3></div>
+        ${!cab && !wall ? H.empty('Henüz kupa veya bireysel ödül kazanmadın.') : ''}
+        ${cab ? `<div class="cxstyle-cab">${cab}</div>` : ''}
+        ${wall ? `<div class="cxstyle-wall">${wall}</div>` : ''}
+      </section>
+      <section class="ka-card"><div class="ka-h">REKORLAR <div class="cxstyle-seg" style="margin-left:auto">${tabs.map(([k, n]) => `<button class="${ui.recTab === k ? 'on' : ''}" data-a="cxstyleRecTab" data-k="${k}">${n}</button>`).join('')}</div></div>
+        ${mine ? `<div class="ka-facts">${fact('Kulüp ve lig rekoru', mine)}</div>` : ''}${rec}</section>
+      ${log.length ? `<section class="ka-card"><div class="ka-h">REKOR GÜNLÜĞÜ</div><div class="cxstyle-log">${log.map(l => `<div><small>${l.year - 1}-${String(l.year).slice(2)}</small><span class="ka-pill ${l.scope === 'p' ? '' : l.scope === 'm' ? 'g' : 'y'}">${esc(SCOPE_N[l.scope])}</span><span>${esc(l.name)}${l.sub ? ` <small>· ${esc(l.sub)}</small>` : ''}</span><b>${esc(l.val)}</b></div>`).join('')}</div></section>` : ''}
+    </div>`;
   }
 
   // ================================================================ YUVALAR
@@ -1958,7 +1957,7 @@
     if (extra.length) html += `<div class="ka-chips" style="margin-bottom:14px">${extra.join('')}</div>`;
     return html;
   });
-  UIx.slot('prematch', (ctx) => {
+  UIx.slot('prematchDetails', (ctx) => {
     const st = ensure(); if (!st) return '';
     const c = CEL[celOpen(st.cel, st) ? st.cel : 'klasik'];
     const duty = st.sp.active.filter(x => x.conds.some(k => k.k === 'wear'));
@@ -2008,9 +2007,22 @@
   UIx.tab('cxstyle', 'Sevinç & Stil', wrap(tabStyle), { before: 'career' });
   UIx.tab('cxsponsor', 'Sponsorlar', wrap(tabSponsor), { before: 'life' });
   UIx.tab('cxtrophy', 'Kupa Odası', wrap(tabTrophy), { before: 'career' });
+  UIx.action('cxstyleFilter', b => {
+    ui.celFilter = b.dataset.id;
+    ui.cel = null;
+    sfx();
+    rerender();
+    document.querySelector('#careerScreen .cxstyle-filters .on')?.focus({ preventScroll: true });
+  });
   UIx.action('cxstyleSel', (b) => { ui.cel = b.dataset.id; sfx(); rerender(); });
   UIx.action('cxstyleUse', (b) => { const r = API.select(b.dataset.id); toast(r.msg, 2400); sfx(r.ok); rerender(); });
-  UIx.action('cxstyleBuy', (b) => { const r = API.buyCel(b.dataset.id); toast(r.msg, 2600); sfx(r.ok); rerender(); });
+  UIx.action('cxstyleBuy', b => {
+    const r = API.buyCel(b.dataset.id);
+    if (r.ok && ui.celFilter === 'locked') { ui.cel = b.dataset.id; ui.celFilter = 'open'; }
+    toast(r.msg, 2600);
+    sfx(r.ok);
+    rerender();
+  });
   UIx.action('cxstyleRnd', () => { const on = API.toggleRandom(); toast(on ? '🎲 Rastgele sevinç modu açık' : 'Rastgele mod kapalı', 2000); sfx(); rerender(); });
   UIx.action('cxstyleCos', (b) => { const r = API.setCos(b.dataset.slot, b.dataset.id); if (r.msg) toast(r.msg, 2600); sfx(r.ok); rerender(); });
   UIx.action('cxstyleSpSel', (b) => { ui.spSel = +b.dataset.id; sfx(); rerender(); });

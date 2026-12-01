@@ -6,6 +6,7 @@
   const fmtT = (ticks) => { const s = Math.max(0, Math.ceil(ticks / 60)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   function hud(ctx, title, rows) {
     ctx.hud.innerHTML = `<div class="dr-hud"><b>${title}</b>${rows.map(([k, v]) => `<div><span>${k}</span><em>${v}</em></div>`).join('')}</div>`;
+    TP.Icons.paint(ctx.hud);
   }
   function freePitch(sim) {
     sim.phase = 'play'; sim.freeze = 0; sim.pickTimer = -1e9; sim.pickups = [];

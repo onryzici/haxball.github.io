@@ -120,6 +120,7 @@
   function startMatch(m, cs, opts, decks, ex) {
     ex = ex || {}; matchEx = ex;
     const teams = ex.teams || cs.map((_, i) => i % 2);
+    const teamMarkerColors = m === 'career' ? ['#7fd1ff', '#ffb454'] : null;
     mode = m; matchMode = m; paused = false; endShown = false; slowT = 0; acc = 0;
     remotes = new Map(); stallShown = false;
     if (m !== 'guest') cs = teamKits(cs, teams);
@@ -137,10 +138,13 @@
     bots = cs.map((_, i) => (ex.botIdx || []).includes(i) ? new TP.Bot(ex.botLevel || settings.bot) : null);
     lastSnapTk = -1; lastEvId = 0; recentEv = [];
     hostIns = []; pred = []; pendingSnap = null; snapAt = 0; off = new Array(2 + cs.length * 2).fill(0);
-    R.setTeams(cs, teams); R.reset();
+    R.setTeams(cs, teams, teamMarkerColors); R.reset();
     R.setViewer((m === 'local' || m === 'coop') ? 'shared' : me >= 0 ? teams[me] : 'izle');
     R.setMe((m === 'local' || m === 'coop') ? -1 : me);
     for (const s of SCREENS) $(s).classList.add('hidden');
+    clearTimeout(centerText.tm);
+    $('centerText').classList.remove('show', 'pop');
+    $('goalBanner').classList.remove('show');
     $('hud').classList.remove('hidden');
     // yetenek kartları: 1v1'de iki taraf; takım maçında yalnız kendi kartın (kendi tarafında)
     hudIdx = cs.length === 2 ? [teams.indexOf(0), teams.indexOf(1)] : [-1, -1];
@@ -149,7 +153,9 @@
     for (let t = 0; t < 2; t++) {
       const ci = teams.indexOf(t);
       $('sbName' + t).textContent = teamName(t);
-      $('sbBadge' + t).style.background = `linear-gradient(90deg, ${cs[ci].c1} 50%, ${cs[ci].c2} 50%)`;
+      $('sbBadge' + t).style.background = teamMarkerColors
+        ? teamMarkerColors[t]
+        : `linear-gradient(90deg, ${cs[ci].c1} 50%, ${cs[ci].c2} 50%)`;
       const card = $('ab' + t);
       card.style.setProperty('--tc', cs[hudIdx[t] >= 0 ? hudIdx[t] : ci].c1);
       card.title = hudIdx[t] >= 0 ? cs[hudIdx[t]].name : '';
@@ -278,7 +284,10 @@
       case 'catch': A.wall(4); if (Math.random() < 0.5) spiker(fmtLine('{n} topu kucakladı!', { n: pn(e) })); break;
       case 'ab': A.ability(e.a); if (e.a === 'buz' && e.hit === 0) spiker(fmtLine('{n} ıskaladı, buz boşa gitti!', { n: pn(e) }));
         else if (LINES.ab[e.a]) spiker(fmtLine(LINES.ab[e.a], { n: pn(e) })); break;
-      case 'whistle': A.whistle(false); centerText('BAŞLA!', 650, true); break;
+      case 'whistle':
+        A.whistle(false);
+        if (!career?.spec.cxMoment) centerText('BAŞLA!', 650, true);
+        break;
       case 'goal': {
         A.goal(); slowT = 0.6; goalBanner(e);
         // gol sevinci ara sahnesi: insan oyuncu attıysa (kariyerde cx_style kendisi gösterir)

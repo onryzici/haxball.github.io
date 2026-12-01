@@ -580,8 +580,9 @@
     }
 
     // chars: oyuncu başına karakter; teams: oyuncu başına takım (varsayılan 0,1)
-    setTeams(chars, teams) {
+    setTeams(chars, teams, teamMarkerColors = null) {
       this.chars = chars;
+      this.teamMarkerColors = teamMarkerColors;
       this.pteam = teams && teams.length === chars.length ? teams : chars.map((_, i) => i % 2);
       this.teamMode = chars.length > 2;
       this.teamChars = [0, 1].map(t => chars[Math.max(0, this.pteam.indexOf(t))]);
@@ -1228,16 +1229,24 @@
           ctx.fillRect(x - w / 2, ny + 5, w * p.stamina, h);
         }
         ctx.font = '700 11px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center';
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-        ctx.strokeText(ch.name, x, ny); ctx.fillStyle = '#fff'; ctx.fillText(ch.name, x, ny);
-        if (this.teamMode) {
-          const tw = Math.min(46, ctx.measureText(ch.name).width);
-          ctx.fillStyle = this.teamColors[p.team]; ctx.fillRect(x - tw / 2, ny + 2, tw, 2);
-          if (i === this.me) {
-            const ay = y - p.r - 12 - Math.abs(Math.sin(this.time * 0.08)) * 3;
-            ctx.beginPath(); ctx.moveTo(x - 7, ay - 9); ctx.lineTo(x + 7, ay - 9); ctx.lineTo(x, ay); ctx.closePath();
-            ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0b0f14'; ctx.stroke();
+        if (this.teamMarkerColors) {
+          const w = Math.ceil(ctx.measureText(ch.name).width) + 10;
+          ctx.beginPath(); ctx.roundRect(x - w / 2, ny - 11, w, 14, 4);
+          ctx.fillStyle = this.teamMarkerColors[p.team]; ctx.fill();
+          ctx.lineWidth = 1.5; ctx.strokeStyle = '#0b0f14'; ctx.stroke();
+          ctx.fillStyle = '#0b0f14'; ctx.fillText(ch.name, x, ny);
+        } else {
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+          ctx.strokeText(ch.name, x, ny); ctx.fillStyle = '#fff'; ctx.fillText(ch.name, x, ny);
+          if (this.teamMode) {
+            const tw = Math.min(46, ctx.measureText(ch.name).width);
+            ctx.fillStyle = this.teamColors[p.team]; ctx.fillRect(x - tw / 2, ny + 2, tw, 2);
           }
+        }
+        if (this.teamMode && i === this.me) {
+          const ay = y - p.r - 12 - Math.abs(Math.sin(this.time * 0.08)) * 3;
+          ctx.beginPath(); ctx.moveTo(x - 7, ay - 9); ctx.lineTo(x + 7, ay - 9); ctx.lineTo(x, ay); ctx.closePath();
+          ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0b0f14'; ctx.stroke();
         }
       }
 

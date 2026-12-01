@@ -990,7 +990,7 @@
         <div class="cxmgr-hlbl">ANLAYIŞ</div>${seg('m', ['1', '2', '3'])}
         <div class="cxmgr-hlbl">PRES</div>${seg('p', ['4', '5', '6'])}
         <div class="cxmgr-hlbl">TEMPO</div>${seg('t', null)}
-        <button class="cxmgr-hsim" data-x="sim">⏩ Kalanı simüle et</button>`;
+        <button class="cxmgr-hsim" data-x="sim">${TP.Icons.markup('fast')} Kalanı simüle et</button>`;
     };
     let box = null, ctxRef = null;
     const setTac = (g, v) => {

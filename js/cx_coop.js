@@ -636,6 +636,7 @@
     return `<div class="cxcoop-keys">
       <small>Hareket</small><span>${mv}</span>
       <small>Şut</small><span>${kb(kl(scheme, 'kick', P2 ? 'L' : 'Space'))}<em class="ka-muted">basılı tut / bırak</em></span>
+      <small>Pas</small><span>${kb(kl(scheme, 'pass', P2 ? 'H' : 'Q'))}</span>
       <small>Koşu</small><span>${kb(kl(scheme, 'sp', P2 ? 'K' : 'Shift'))}</span>
       <small>Yetenek</small><span>${kb(kl(scheme, 'ab1', P2 ? 'U' : '1'))}${kb(kl(scheme, 'ab2', P2 ? 'I' : '2'))}${kb(kl(scheme, 'ab3', P2 ? 'O' : '3'))}</span>
       <small>Pas iste</small><span>${kb(kl(scheme, 'call', P2 ? 'J' : 'F'))}</span>
@@ -679,23 +680,25 @@
     const preview = (pos) => { const b = P[pos].base; return ATTRS.map(k => `<span><small>${CR.ATTR_SHORT[k]}</small><b>${b[k]}</b></span>`).join(''); };
     const ab = TP.ABILITIES && TP.ABILITIES[w.char.ability];
     return `<section class="ka-card"><div class="ka-h">👥 ARKADAŞLA CO-OP KARİYER</div>
-      <p class="ka-muted" style="margin:0 0 12px">Bir arkadaşını aynı kulübe davet et: aynı klavyede, aynı takımda birlikte büyüyün. Arkadaşının kendi özellikleri, seviyesi, gelişim puanları ve yetenek destesi olur. Sen transfer olursan o da gelmek isteyip istemediğine karar verir.</p>
+      <p class="ka-muted" style="margin:0 0 12px">Aynı klavyede, aynı kulüpte iki kişi oynayın.</p>
       <div class="cxcoop-wiz">
         <div class="cxcoop-wiz-look">
           ${H.hero(Object.assign({}, w.char, { name: w.name || 'Kanka' }, (() => { const k = CR.club(s.club); return { c1: k.c1, c2: k.c2, pattern: k.pattern }; })()), 'cxcoop-wiz-av')}
           <div class="ka-row center"><button class="btn small" data-a="cxcoopEdit">🎨 Görünümü Düzenle</button><button class="btn ghost small" data-a="cxcoopRand">🎲 Rastgele</button></div>
         </div>
         <div>
-          <label class="ka-lbl">ARKADAŞININ ADI</label>
+          <label class="ka-lbl" for="cxcoopName">ARKADAŞININ ADI</label>
           <input id="cxcoopName" class="ka-input" maxlength="14" value="${esc(w.name)}" placeholder="Arkadaşının adı" data-autofocus>
           <label class="ka-lbl">MEVKİ</label>
           <div class="ka-pos">${['FW', 'MF', 'DF'].map(p => `<button class="ka-posbtn ${w.pos === p ? 'on' : ''}" data-a="cxcoopPos" data-p="${p}"><b>${p}</b><span>${P[p].name}</span><div class="ka-posattr">${preview(p)}</div></button>`).join('')}</div>
-          <p class="ka-muted">${esc(s.p.name)} ile aynı yaşta (${Math.floor(s.p.age)}) ve benzer seviyede başlar. İlk yetenek kartı: <b>${esc(ab ? ab.name : '—')}</b>. ${esc(CR.clubName(s.club))} formasını giyer.</p>
-          <div class="ka-grid two" style="gap:12px">
-            <div><span class="cxcoop-tag p1">P1 · ${esc(s.p.name)}</span>${keysHtml('p1')}</div>
-            <div><span class="cxcoop-tag p2">P2 · ARKADAŞIN</span>${keysHtml('p2')}</div>
-          </div>
           <div class="ka-row end"><button class="btn primary big-go" data-a="cxcoopInvite">Takıma Kat →</button></div>
+          <details class="ka-details"><summary>Oyuncu bilgileri ve tuşlar</summary><div>
+            <p class="ka-muted">${Math.floor(s.p.age)} yaşında ${esc(CR.clubName(s.club))} kadrosuna katılır. İlk kartı ${esc(ab ? ab.name : '—')}.</p>
+            <div class="ka-grid two">
+              <div><span class="cxcoop-tag p1">P1 · ${esc(s.p.name)}</span>${keysHtml('p1')}</div>
+              <div><span class="cxcoop-tag p2">P2 · Arkadaşın</span>${keysHtml('p2')}</div>
+            </div>
+          </div></details>
         </div>
       </div>
       ${onlineNote()}
@@ -716,12 +719,12 @@
     const slotsHtml = [0, 1, 2].map(i => {
       if (i >= v.slots) return `<div class="ka-slotcard locked"><span>🔒</span><small>${i === 1 ? 'Profesyonel ligde' : 'Üst seviyede (75+ ya da 1. kademe lig)'}</small></div>`;
       const k = v.deck[i]; const ab = k && TP.ABILITIES ? TP.ABILITIES[k] : null;
-      return ab ? `<button class="ka-slotcard" data-a="cxcoopCard" data-k="${k}"><span>${ab.icon}</span><b>${esc(ab.name)}</b><small>Çıkar</small></button>` : '<div class="ka-slotcard emptyc"><span>＋</span><small>Boş yuva</small></div>';
+      return ab ? `<button class="ka-slotcard" data-a="cxcoopCard" data-k="${k}"><span>${TP.Icons.markup(k)}</span><b>${esc(ab.name)}</b><small>Çıkar</small></button>` : '<div class="ka-slotcard emptyc"><span>＋</span><small>Boş yuva</small></div>';
     }).join('');
     const cards = (TP.ABILITY_KEYS || []).map(k => {
       const ab = TP.ABILITIES[k], have = v.cards.includes(k), inDeck = v.deck.includes(k);
       return `<button class="ka-abcard ${have ? 'have' : 'lock'} ${inDeck ? 'in' : ''}" data-a="${have ? 'cxcoopCard' : 'cxcoopUnlock'}" data-k="${k}" title="${esc(ab.desc)}">
-        <span class="ic">${ab.icon}</span><b>${esc(ab.name)}</b><small>${have ? (inDeck ? 'Destede' : 'Desteye ekle') : '🔒 Aç (1 hak)'}</small></button>`;
+        <span class="ic">${TP.Icons.markup(k)}</span><b>${esc(ab.name)}</b><small>${have ? (inDeck ? 'Destede' : 'Desteye ekle') : '🔒 Aç (1 hak)'}</small></button>`;
     }).join('');
     const T = (I.D().TRAINING || []);
     const ss = v.ss, cs = v.cs;
@@ -796,7 +799,7 @@
       <div class="ka-formrow">${formChips(v.form)}</div></div></section>`;
   });
 
-  UI.ext.slot('prematch', (ctx) => {
+  UI.ext.slot('prematchDetails', (ctx) => {
     const v = CC.view(); if (!v || v.retired) return '';
     const u = ctx.u, s = S();
     if (!u || !u.fx) return '';
@@ -884,7 +887,7 @@
   A('cxcoopUnlock', (b) => {
     const k = b.dataset.k, ab = TP.ABILITIES[k], v = CC.view();
     if (!v || v.tokens < 1) { toast('Arkadaşının kart hakkı yok. Seviye atlayınca, kupa ve ödüllerle kazanır.'); return; }
-    UI.modal(`<h3>${ab.icon} ${esc(ab.name)}</h3><p>${esc(ab.desc)}</p><p class="ka-muted">${esc(v.name)} için 1 kart hakkı harcanacak.</p><div class="ka-row end"><button class="btn ghost" data-a="closeModal">Vazgeç</button><button class="btn primary" data-a="cxcoopUnlockYes" data-k="${k}">Kartı Aç</button></div>`);
+    UI.modal(`<h3>${TP.Icons.markup(k)} ${esc(ab.name)}</h3><p>${esc(ab.desc)}</p><p class="ka-muted">${esc(v.name)} için 1 kart hakkı harcanacak.</p><div class="ka-row end"><button class="btn ghost" data-a="closeModal">Vazgeç</button><button class="btn primary" data-a="cxcoopUnlockYes" data-k="${k}">Kartı Aç</button></div>`);
   });
   A('cxcoopUnlockYes', (b) => { const r = CC.unlockCard(b.dataset.k); toast(r.msg); sfx(r.ok); UI.closeModal(); });
   A('cxcoopTrain', (b) => { CC.setTraining(b.dataset.id); sfx(); UI.render(); });

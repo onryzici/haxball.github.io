@@ -119,14 +119,13 @@
       MF: [['passes', 3], ['contrib', 1.6], ['assists', 1.2], ['sot', 1], ['tackles', 1.1], ['goals', 0.4]],
       DF: [['tackles', 3], ['clean', 2.6], ['passes', 1.6], ['contrib', 0.3]],
     }[pos] || [['passes', 1]];
-    const total = sub ? 1 + (rnd() < 0.55 ? 1 : 0) : 2 + (rnd() < 0.55 ? 1 : 0);
+    const total = 3;
     // takım hedefi
     let team = null;
     if (ko) team = 'win';
     else if (easy > 0) team = rnd() < 0.7 ? 'win' : null;
     else if (easy < 0) team = rnd() < 0.55 ? 'unbeaten' : null;
     else team = rnd() < 0.45 ? 'win' : null;
-    if (sub && total < 2) team = null;
     if (!sub && star && rnd() < 0.35) team = team || 'motm';
     else if (!sub && !team && rnd() < 0.25) team = 'rating';
     const nPers = Math.max(1, total - (team ? 1 : 0));
@@ -313,7 +312,7 @@
       const kick = { kick: 1, power: 1, curve: 1, perfect: 1, rocket: 1, tikishot: 1 }[e.k];
       if (kick && e.pi != null && P[e.pi]) {
         const last = M.lastKick;
-        if (last && last.pi === me && e.pi !== me && sim.tick - last.tk < 240) {
+        if (last && !last.manualPass && last.pi === me && e.pi !== me && sim.tick - last.tk < 240) {
           if (P[e.pi].team === side) bump(L, 'pass', pos, p);
           else if (!last.shot) bump(L, 'turnover', pos, p);
         }
@@ -321,7 +320,7 @@
         if (e.pi === me) {
           L.idle = 0;
           const c = C(), atk = side === 0 ? 1 : -1, b = sim.ball;
-          if (e.nx * atk > 0.45 && b.x * atk > c.FW * 0.15) {
+          if (!e.manualPass && e.nx * atk > 0.45 && b.x * atk > c.FW * 0.15) {
             shot = true;
             // isabet: topun yolu kale ağzını kesiyor mu (kabaca, sürtünme payıyla menzil kontrolü)
             const vx = b.vx, vy = b.vy, gx = atk * c.FW;
@@ -333,8 +332,10 @@
             bump(L, on ? 'sot' : 'shot', pos, p);
           }
         }
-        M.lastKick = { pi: e.pi, tk: sim.tick, shot };
+        M.lastKick = { pi: e.pi, tk: sim.tick, shot, manualPass: e.manualPass };
         M.dirty = true;
+      } else if (e.k === 'passresult' && e.pi === me) {
+        bump(L, e.complete ? 'pass' : 'turnover', pos, p); M.dirty = true;
       } else if (e.k === 'tackle' && e.pi === me) { bump(L, 'tackle', pos, p); M.dirty = true; }
       else if (e.k === 'dizzy' && e.pi === me) { bump(L, 'dizzy', pos, p); M.dirty = true; }
       else if (e.k === 'goal') {
@@ -477,13 +478,16 @@
       return '';
     });
     // ---- maç önü
-    X.slot('prematch', (ctx) => {
+    X.slot('matchGoals', (ctx) => {
       injectCss();
       const u = ctx.u; if (!ctx.plays || !plays(u)) return '';
       const cur = ensure(u); if (!cur) return '';
-      return `<div class="cxobj-pm"><div class="ka-lbl"><span>🧑‍💼 HOCANIN HEDEFLERİ</span><span>${cur.list.length} HEDEF</span></div>
-        <p class="cxobj-q">"${esc(cur.quote)}"</p><div class="cxobj-list">${cur.list.map(o => `<div class="cxobj-row"><span>${(DEFS[o.k] || {}).icon || '•'}</span>
-          <div>${esc(objText(o))}${o.key ? '<em>ÖNCELİK</em>' : ''}</div><span class="cxobj-res"><small>+${18 + 14 * o.d} XP</small></span></div>`).join('')}</div></div>`;
+      if (ctx.expanded) return `<section class="ka-pm-objectives" aria-label="Hocanın hedefleri">
+        <ul>${cur.list.map(o => `<li><span aria-hidden="true">${DEFS[o.k]?.icon || '•'}</span>
+          <b>${esc(objText(o))}</b>${o.key ? '<small>Hocanın önceliği</small>' : ''}</li>`).join('')}</ul></section>`;
+      return `<div class="ka-pm-goals" aria-label="Hocanın hedefleri">${cur.list.map(o => `<details>
+        <summary title="${esc(objText(o))}" aria-label="${esc(objText(o))}">${DEFS[o.k]?.icon || '•'}</summary>
+        <small>${esc(objText(o))} · +${18 + 14 * o.d} XP</small></details>`).join('')}</div>`;
     });
     // ---- maç sonu
     X.slot('post', (ctx) => {

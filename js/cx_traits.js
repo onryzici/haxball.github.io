@@ -192,7 +192,7 @@
       legTxt = `\n\nEFSANE KART AÇILDI: ${TP.ABILITIES[a.leg].icon} ${LEGENDS[a.leg].n} — ${LEGENDS[a.leg].d}${own ? '' : `\n${TP.ABILITIES[a.leg].name} kartı da koleksiyonuna eklendi.`}`;
     }
     st.news.push(a.id); if (st.news.length > 12) st.news.shift();
-    if (!quiet) I().msg('award', `Başarım: ${a.n}`, `${a.d}\n\nÖdül: +${a.pts} Özellik Puanı.${legTxt}`, { icon: a.leg ? '🌟' : a.ic });
+    if (!quiet) I().msg('award', 'Yeni başarımlar', `${a.n} · ${a.d}\nÖdül: +${a.pts} Özellik Puanı.${legTxt}`, { icon: '🏆', digest: true });
     return a;
   }
   function checkAch(st, s, quiet) {
@@ -266,8 +266,9 @@
     function drawHud(ctx) {
       if (!rt.hud) return;
       const icons = ids.map(id => `<span title="${TRAITS[id].n}">${TRAITS[id].ic}</span>`).join('');
-      const legs = deck.filter(k => card[k] && card[k].leg).map(k => `<span class="lg" title="${LEGENDS[k].n}">${TP.ABILITIES[k].icon}</span>`).join('');
+      const legs = deck.filter(k => card[k] && card[k].leg).map(k => `<span class="lg" title="${LEGENDS[k].n}">${TP.Icons.markup(k)}</span>`).join('');
       rt.hud.innerHTML = `<small>ÖZELLİKLER</small><div class="row">${icons || '<i>—</i>'}${legs ? '<b class="sep"></b>' + legs : ''}</div>${rt.flashT > 0 ? `<em>${rt.flash}</em>` : ''}`;
+      TP.Icons.paint(rt.hud);
     }
     function setTmp(me, k, v) { const o = rt.tmp[k]; if (Math.abs(o - v) < 1e-6) return; me.mod[k] = me.mod[k] / o * v; rt.tmp[k] = v; }
 
@@ -509,7 +510,7 @@
         c.m += gi; out.mastery.push({ k, g: gi });
         if (c.lv < 3 && c.m >= CARD_LV[c.lv + 1].need && c.rd !== c.lv) {
           c.rd = c.lv; out.ready.push(k);
-          I().msg('club', `${TP.ABILITIES[k].name} seviye atlamaya hazır`, `${TP.ABILITIES[k].icon} ${TP.ABILITIES[k].name} kartında yeterli ustalık birikti. Özellikler → Kart Koleksiyonu\'ndan Sv ${c.lv + 1}\'e yükselt: bekleme süresi %${Math.round(CARD_LV[c.lv + 1].cd * 100)} daha hızlı dolar${c.lv + 1 === 3 ? ', etki süresi +%15' : ''}.`, { icon: '🃏' });
+          I().msg('club', 'Yetenek kartı ustalığı', `${TP.ABILITIES[k].icon} ${TP.ABILITIES[k].name} kartında yeterli ustalık birikti. Özellikler → Kart Koleksiyonu\'ndan Sv ${c.lv + 1}\'e yükselt: bekleme süresi %${Math.round(CARD_LV[c.lv + 1].cd * 100)} daha hızlı dolar${c.lv + 1 === 3 ? ', etki süresi +%15' : ''}.`, { icon: '🃏', digest: true });
         }
       }
       if (report.goals >= 3) st.flags.hat = 1;
@@ -564,17 +565,12 @@
     if (!s.p.cards.includes(k)) return { ok: false, msg: 'Önce kartı açmalısın.' };
     const c = cardSt(st, k); if (c.lv >= 3) return { ok: false, msg: 'Kart en üst seviyede.' };
     const need = CARD_LV[c.lv + 1].need;
-    if (c.m < need) return { ok: false, msg: `Ustalık yetmiyor (${Math.floor(c.m)}/${need}).` };
+    const credits = Math.max(0, Math.ceil((need - c.m) / TOKEN_M));
+    if (credits > s.p.tokens) return { ok: false, msg: 'Kart seviyesi için ilerleme yetersiz.' };
+    s.p.tokens -= credits;
+    c.m += credits * TOKEN_M;
     c.lv++; CR.save();
     return { ok: true, msg: `${TP.ABILITIES[k].icon} ${TP.ABILITIES[k].name} Sv ${c.lv}!` };
-  }
-  function cardToken(k) {
-    const st = ST(), s = S(); if (!st || !s || !TP.ABILITIES[k]) return { ok: false, msg: '' };
-    if (!s.p.cards.includes(k)) return { ok: false, msg: 'Önce kartı açmalısın.' };
-    const c = cardSt(st, k); if (c.lv >= 3) return { ok: false, msg: 'Kart en üst seviyede.' };
-    if (s.p.tokens < 1) return { ok: false, msg: 'Kart hakkın yok.' };
-    s.p.tokens--; c.m += TOKEN_M; CR.save();
-    return { ok: true, msg: `+${TOKEN_M} ustalık · ${TP.ABILITIES[k].name}` };
   }
   function toggleLegend(k) {
     const st = ST(); if (!st || !st.legends[k]) return { ok: false, msg: 'Efsane varyant kilitli.' };
@@ -587,14 +583,17 @@
     const st = ST(), s = S(); const ni = nodeInfo(id); if (!ni || st.owned[id]) return false;
     const T = TIERS[ni.tier]; return (!ni.prev || !!st.owned[ni.prev]) && s.p.level >= T.lvl && st.pts >= T.cost;
   }
-  TP.CareerTraits = { TRAITS, TREES, TIERS, LEGENDS, ACH, CARD_LV, SLOT_LV, slotsFor, state: ST, buy, equip, cardUp, cardToken, toggleLegend, achProg, mergedFx, nodeInfo, canBuy, readyCards,
+  function nextUnlock() {
+    return ST()?.pts > 0 ? TREES[pos()].flatMap(branch => branch.slice(1)).find(canBuy) : undefined;
+  }
+  TP.CareerTraits = { TRAITS, TREES, TIERS, LEGENDS, ACH, CARD_LV, SLOT_LV, slotsFor, state: ST, buy, equip, cardUp, toggleLegend, achProg, mergedFx, nodeInfo, canBuy, nextUnlock, readyCards,
     cardRate: (k) => { const st = ST(); return st ? cardRate(st, k) : 0; } };
 
   // ================================================================ ARAYÜZ
   if (!TP.CareerUI || !TP.CareerUI.ext || typeof document === 'undefined') return;
   const UI = TP.CareerUI, X = UI.ext, h = UI.h;
   const esc = h.esc;
-  const ui = { sub: 'tree', sel: null, card: null };
+  const ui = { sub: 'tree', sel: null, card: null, cardFilter: 'open' };
 
   (function css() {
     if (document.getElementById('cxtraits-css')) return;
@@ -614,19 +613,18 @@
 #careerScreen .cxtraits-cell { position: relative; padding: 0 0 16px; }
 #careerScreen .cxtraits-cell.link::after { content: ''; position: absolute; left: 50%; bottom: 3px; height: 10px; border-left: 1px dashed var(--ka-line2); }
 #careerScreen .cxtraits-cell.link.lit::after { border-left: 1px solid rgba(255,255,255,0.6); }
-#careerScreen .cxtraits-node { width: 100%; min-height: 86px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px 7px; border-radius: 10px; border: 1px solid var(--ka-line); border-top: 3px solid var(--cxt-c); background: rgba(0,0,0,0.18); color: #fff; font: inherit; cursor: pointer; text-align: center; transition: transform .12s, border-color .12s, background .12s; }
-#careerScreen .cxtraits-node:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.4); border-top-color: var(--cxt-c); }
+#careerScreen .cxtraits-node { width: 100%; min-height: 86px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px 7px; border-radius: 10px; border: 1px solid var(--ka-line); background: rgba(0,0,0,0.18); color: #fff; font: inherit; cursor: pointer; text-align: center; transition: transform .12s, border-color .12s, background .12s; }
+#careerScreen .cxtraits-node:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.4); }
 #careerScreen .cxtraits-node .ic { font-size: 22px; line-height: 1.1; }
-#careerScreen .cxtraits-node b { font-size: 12px; font-weight: 800; line-height: 1.15; }
-#careerScreen .cxtraits-node small { font-size: 10px; font-weight: 800; color: var(--ka-dim); letter-spacing: .4px; }
-#careerScreen .cxtraits-node.lock { opacity: .42; }
-#careerScreen .cxtraits-node.lock.sel { opacity: .8; }
+#careerScreen .cxtraits-node b { font-size: 14px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+#careerScreen .cxtraits-node small { font-size: 12px; font-weight: 700; color: #a9c2bf; }
+#careerScreen .cxtraits-node.lock b { color: #c4d9d6; }
 #careerScreen .cxtraits-node.lock .ic { filter: grayscale(1); }
 #careerScreen .cxtraits-node.avail small { color: var(--ka-acc); }
 #careerScreen .cxtraits-node.own { background: rgba(255,255,255,0.07); }
 #careerScreen .cxtraits-node.own small { color: var(--ka-green); }
-#careerScreen .cxtraits-node.eq small { color: #fff; }
-#careerScreen .cxtraits-node.sel { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.5); border-top: 3px solid var(--cxt-c); }
+#careerScreen .cxtraits-node.eq small { color: var(--ka-green); }
+#careerScreen .cxtraits-node.sel { background: #244a47; border-color: #a9c2bf; }
 #careerScreen .cxtraits-slots { display: flex; flex-direction: column; }
 #careerScreen .cxtraits-slot { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--ka-line); min-height: 46px; }
 #careerScreen .cxtraits-slot:last-child { border-bottom: 0; }
@@ -636,9 +634,11 @@
 #careerScreen .cxtraits-slot.empty b, #careerScreen .cxtraits-slot.locked b { color: var(--ka-dim); font-weight: 600; font-size: 13px; }
 #careerScreen .cxtraits-tierpill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; border: 1px solid var(--cxt-c); color: var(--cxt-c); }
 #careerScreen .cxtraits-det { display: flex; gap: 14px; align-items: flex-start; }
-#careerScreen .cxtraits-det .big { font-size: 40px; line-height: 1; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--ka-line2); border-top: 3px solid var(--cxt-c); background: rgba(0,0,0,0.18); flex: none; }
+#careerScreen .cxtraits-det .big { font-size: 40px; line-height: 1; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--ka-line2); background: rgba(0,0,0,0.18); flex: none; }
 #careerScreen .cxtraits-det h3 { margin: 2px 0 6px; font-size: 22px; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; }
 #careerScreen .cxtraits-eff { font-size: 14px; line-height: 1.45; margin: 10px 0 0; }
+#careerScreen .cxtraits-upgrade { column-gap: 14px; }
+#careerScreen .cxtraits-upgrade small { color: #c4d9d6; }
 #careerScreen .cxtraits-lines { margin-top: 10px; }
 #careerScreen .cxtraits-line { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--ka-line); font-size: 13px; }
 #careerScreen .cxtraits-line span { color: var(--ka-dim); }
@@ -647,15 +647,14 @@
 #careerScreen .cxtraits-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 6px 8px; border-radius: 10px; border: 1px solid var(--ka-line); background: rgba(0,0,0,0.18); color: #fff; font: inherit; cursor: pointer; text-align: center; transition: transform .12s, border-color .12s; }
 #careerScreen .cxtraits-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.4); }
 #careerScreen .cxtraits-card .ic { font-size: 24px; }
-#careerScreen .cxtraits-card b { font-size: 12px; font-weight: 800; line-height: 1.15; }
-#careerScreen .cxtraits-card small { font-size: 10px; color: var(--ka-dim); font-weight: 700; }
-#careerScreen .cxtraits-card.lock { opacity: .42; } #careerScreen .cxtraits-card.lock .ic { filter: grayscale(1); }
+#careerScreen .cxtraits-card b { font-size: 14px; font-weight: 800; line-height: 1.15; }
+#careerScreen .cxtraits-card small { font-size: 12px; color: #c4d9d6; font-weight: 700; }
+#careerScreen #careerScreen .cxtraits-card.lock .ic { filter: grayscale(1); }
 #careerScreen .cxtraits-card.leg { border-color: rgba(255,210,63,0.75); background: linear-gradient(180deg, rgba(255,210,63,0.16), rgba(0,0,0,0.18) 70%); }
 #careerScreen .cxtraits-card.leg b { color: var(--ka-acc); }
 #careerScreen .cxtraits-card.sel { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.5); }
 #careerScreen .cxtraits-card.leg.sel { border-color: var(--ka-acc); }
-#careerScreen .cxtraits-card .rd { position: absolute; top: 6px; right: 6px; font-size: 9px; font-weight: 900; letter-spacing: 1px; color: #1a1405; background: var(--ka-acc); border-radius: 5px; padding: 1px 5px; }
-#careerScreen .cxtraits-card .dk { position: absolute; top: 6px; left: 6px; font-size: 9px; font-weight: 900; letter-spacing: 1px; color: var(--ka-dim); }
+#careerScreen .cxtraits-filters { margin-bottom: 12px; }
 #careerScreen .cxtraits-pips { display: inline-flex; gap: 3px; margin: 2px 0; }
 #careerScreen .cxtraits-pips i { width: 14px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.16); }
 #careerScreen .cxtraits-pips i.on { background: #fff; }
@@ -671,7 +670,7 @@
 #careerScreen .cxtraits-ach:last-child { border-bottom: 0; }
 #careerScreen .cxtraits-ach .ic { font-size: 24px; text-align: center; }
 #careerScreen .cxtraits-ach b { display: block; font-size: 15px; font-weight: 800; }
-#careerScreen .cxtraits-ach small { color: var(--ka-dim); font-size: 12px; }
+#careerScreen .cxtraits-ach small { color: #c4d9d6; font-size: 13px; }
 #careerScreen .cxtraits-ach .pr small { display: block; text-align: right; margin-top: 3px; font-weight: 700; }
 #careerScreen .cxtraits-ach .rw { font-size: 12px; font-weight: 800; text-align: right; color: var(--ka-dim); line-height: 1.35; }
 #careerScreen .cxtraits-ach .rw em { font-style: normal; color: var(--ka-acc); display: block; }
@@ -695,6 +694,29 @@
 .career-hud .cxtraits-hud em { font-style: normal; font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #ffd23f; }
 @media (max-width: 1100px) { #careerScreen .cxtraits-tree { grid-template-columns: 48px repeat(6, minmax(0, 1fr)); gap: 0 5px; } #careerScreen .cxtraits-node b { font-size: 11px; } }
 @media (max-width: 760px) { #careerScreen .cxtraits-ach { grid-template-columns: 34px 1fr; } #careerScreen .cxtraits-ach .pr, #careerScreen .cxtraits-ach .rw { grid-column: 2; text-align: left; } }
+@media (min-width: 981px) {
+  #careerScreen .cxtraits-sub { font-size: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+  #careerScreen .cxtraits-panel .ka-h { font-size: 17px; color: #fff; letter-spacing: 0; text-transform: none; }
+  #careerScreen .cxtraits-panel .ka-grid { align-items: start; }
+  #careerScreen .ka-grid.cxtraits-tree-layout { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  #careerScreen .cxtraits-facts { margin-left: 0; }
+  #careerScreen .cxtraits-facts .ka-fact small { font-size: 14px; color: #c4d9d6; letter-spacing: 0; text-transform: none; }
+  #careerScreen .cxtraits-tree { grid-template-columns: 63px repeat(6, minmax(0, 1fr)); }
+  #careerScreen .cxtraits-bh, #careerScreen .cxtraits-tl {
+    font-size: 13px; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere;
+  }
+  #careerScreen .cxtraits-cell { display: flex; }
+  #careerScreen .cxtraits-node b { font-size: 15px; }
+  #careerScreen .cxtraits-card b { font-size: 16px; }
+  #careerScreen .cxtraits-node small, #careerScreen .cxtraits-tl small,
+  #careerScreen .cxtraits-card small, #careerScreen .cxtraits-det small,
+  #careerScreen .cxtraits-upgrade small, #careerScreen .cxtraits-tierpill,
+  #careerScreen .cxtraits-line, #careerScreen .cxtraits-lvl > * {
+    font-size: 14px; letter-spacing: 0; text-transform: none;
+  }
+  #careerScreen .cxtraits-det h3 { text-transform: none; letter-spacing: 0; }
+  #careerScreen .cxtraits-eff, #careerScreen .cxtraits-panel [data-a="cxtrBuy"] { font-size: 16px; }
+}
 `;
     document.head.appendChild(el);
   })();
@@ -712,17 +734,16 @@
     const head = `<div class="cxtraits-tree">
       <div></div>${tree.map(b => `<div class="cxtraits-bh" title="${esc(b[0])}">${esc(b[0])}</div>`).join('')}
       ${TIERS.map((T, ti) => `<div class="cxtraits-tl" style="color:${T.col}">${T.n}<small>${T.cost} ÖP</small><small>Sv ${T.lvl}+</small></div>` + tree.map(b => {
-        const id = b[ti + 1], t = TRAITS[id], own = !!st.owned[id], eq = st.eq.includes(id), can = canBuy(id);
+        const id = b[ti + 1], t = TRAITS[id], own = !!st.owned[id], eq = st.eq.includes(id);
         const prevOk = ti === 0 || !!st.owned[b[ti]];
         const lock = !own && (!prevOk || s.p.level < T.lvl);
         const cls = [own ? 'own' : '', eq ? 'eq' : '', lock ? 'lock' : '', !own && !lock ? 'avail' : '', ui.sel === id ? 'sel' : ''].join(' ');
-        const lbl = eq ? '● TAKILI' : own ? '✓ AÇIK' : lock ? `🔒 ${!prevOk ? 'Önceki gerekli' : 'Sv ' + T.lvl}` : can ? `${T.cost} ÖP · AÇ` : `${T.cost} ÖP`;
-        return `<div class="cxtraits-cell ${ti < 2 ? 'link' : ''} ${ti < 2 && own ? 'lit' : ''}"><button class="cxtraits-node ${cls}" style="${tierVar(ti)}" data-a="cxtrSel" data-id="${id}" title="${esc(t.d)}"><span class="ic">${t.ic}</span><b>${esc(t.n)}</b><small>${lbl}</small></button></div>`;
+        const lbl = eq ? 'Takılı' : own ? 'Açık' : lock ? '🔒 Kilitli' : `${T.cost} ÖP`;
+        return `<div class="cxtraits-cell ${ti < 2 ? 'link' : ''} ${ti < 2 && own ? 'lit' : ''}"><button class="cxtraits-node ${cls}" style="${tierVar(ti)}" data-a="cxtrSel" data-id="${id}" aria-pressed="${ui.sel === id}"><span class="ic">${t.ic}</span><b>${esc(t.n)}</b><small>${lbl}</small></button></div>`;
       }).join('')).join('')}
     </div>`;
-    const slots = Array.from({ length: SLOT_LV.length }, (_, i) => {
-      if (i >= n) return `<div class="cxtraits-slot locked"><span class="n">${i + 1}</span><span class="ic">🔒</span><b>Sv ${SLOT_LV[i]}'de açılır</b></div>`;
-      const id = st.eq[i]; if (!id) return `<div class="cxtraits-slot empty"><span class="n">${i + 1}</span><span class="ic">＋</span><b>Boş yuva — ağaçtan bir özellik seç</b></div>`;
+    const slots = Array.from({ length: n }, (_, i) => {
+      const id = st.eq[i]; if (!id) return `<div class="cxtraits-slot empty"><span class="n">${i + 1}</span><span class="ic">＋</span><b>Boş yuva</b></div>`;
       const t = TRAITS[id], ni = nodeInfo(id);
       return `<div class="cxtraits-slot"><span class="n">${i + 1}</span><span class="ic">${t.ic}</span><b>${esc(t.n)}</b><span class="cxtraits-tierpill" style="${tierVar(ni.tier)}">${TIERS[ni.tier].n}</span><button class="btn ghost small" data-a="cxtrEq" data-id="${id}">Çıkar</button></div>`;
     }).join('');
@@ -735,7 +756,7 @@
     let btn = '';
     if (own) btn = `<button class="btn ${eq ? 'ghost' : 'primary'}" data-a="cxtrEq" data-id="${id}">${eq ? 'Yuvadan Çıkar' : (st.eq.length >= n ? 'Yuvalar dolu' : 'Tak')}</button>`;
     else btn = `<button class="btn primary" data-a="cxtrBuy" data-id="${id}" ${prevOk && lvOk && ptOk ? '' : 'disabled'}>Aç · ${T.cost} ÖP</button>`;
-    const det = `<section class="ka-card"><div class="ka-h">SEÇİLİ ÖZELLİK</div>
+    const det = `<section class="ka-card"><div class="ka-h">Seçili özellik</div>
       <div class="cxtraits-det" style="${tierVar(ni.tier)}"><div class="big">${t.ic}</div><div style="min-width:0"><span class="cxtraits-tierpill" style="${tierVar(ni.tier)}">${T.n} · ${esc(ni.bname)}</span><h3>${esc(t.n)}</h3></div></div>
       <p class="cxtraits-eff"><b>Maçta:</b> ${esc(t.d)}</p>
       <div class="cxtraits-lines">
@@ -747,16 +768,16 @@
         ${used}
       </div>
       <div class="ka-row">${btn}</div></section>`;
-    const posName = ({ FW: 'FORVET', MF: 'ORTA SAHA', DF: 'DEFANS' })[P];
-    return `<div class="ka-grid two wide-l">
-      <section class="ka-card"><div class="ka-h">${posName} ÖZELLİK AĞACI</div>
-        <div class="cxtraits-facts">${h.fact('Özellik Puanı', st.pts + ' ÖP')}${h.fact('Takılı', st.eq.length + '/' + n)}${h.fact('Açık', Object.keys(st.owned).filter(x => nodeInfo(x)).length + '/18')}${h.fact('Sonraki Yuva', next ? 'Sv ' + next : 'Tamam')}</div>
+    const posName = ({ FW: 'Forvet', MF: 'Orta saha', DF: 'Defans' })[P];
+    return `<div class="ka-grid two cxtraits-tree-layout">
+      <section class="ka-card"><div class="ka-h">${posName} özellik ağacı</div>
+        <div class="cxtraits-facts">${h.fact('Özellik puanı', st.pts + ' ÖP')}${h.fact('Sonraki yuva', next ? 'Sv ' + next : 'Tamam')}</div>
         <div class="cxtraits-treewrap">${head}</div>
-        <p class="ka-muted">Her 3 seviyede 1 ÖP; başarımlar ekstra ÖP verir. Bir dalda üst kademeyi açmak için alttakini açmalısın. Takılı özellikler oynadığın maçlarda gerçek fiziği değiştirir, simüle maçlarda notuna ve gol/asist payına yansır.</p>
+        <details class="ka-details"><summary>Özellik puanı nasıl kazanılır?</summary><div>Her 3 seviyede ve belirli başarımlarda ÖP kazanırsın.</div></details>
       </section>
       <div class="ka-col">
-        <section class="ka-card"><div class="ka-h">TAKILI ÖZELLİKLER · ${st.eq.length}/${n}</div><div class="cxtraits-slots">${slots}</div></section>
         ${det}
+        <section class="ka-card"><div class="ka-h">Takılı özellikler · ${st.eq.length}/${n}</div><div class="cxtraits-slots">${slots}</div></section>
       </div>
     </div>`;
   }
@@ -765,20 +786,35 @@
   function vCards() {
     const s = S(), st = ST(), keys = TP.ABILITY_KEYS || [];
     const own = (k) => s.p.cards.includes(k);
-    if (!ui.card || !TP.ABILITIES[ui.card]) ui.card = s.p.deck[0] || keys[0];
+    const ready = readyCards();
     const pips = (lv) => `<span class="cxtraits-pips">${[1, 2, 3].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>`;
     const order = keys.slice().sort((a, b) => (own(b) - own(a)) || ((st.legends[b] ? 1 : 0) - (st.legends[a] ? 1 : 0)));
-    const grid = order.map(k => {
-      const A = TP.ABILITIES[k], o = own(k), c = st.cards[k] || { lv: 1, m: 0 }, leg = isLeg(st, k), rd = o && c.lv < 3 && c.m >= CARD_LV[c.lv + 1].need;
+    const filters = [['open', 'Açık'], ['locked', 'Kilitli'], ['all', 'Tümü']];
+    if (ui.cardFilter === 'locked' && ui.card && own(ui.card)) ui.cardFilter = 'open';
+    const visible = order.filter(k => ui.cardFilter === 'all' || own(k) === (ui.cardFilter === 'open'));
+    if (!visible.includes(ui.card)) ui.card = visible[0] || null;
+    const grid = visible.map(k => {
+      const A = TP.ABILITIES[k], o = own(k), c = st.cards[k] || { lv: 1, m: 0 }, leg = isLeg(st, k);
       const nm = leg ? LEGENDS[k].n : A.name;
-      return `<button class="cxtraits-card ${o ? '' : 'lock'} ${leg ? 'leg' : ''} ${ui.card === k ? 'sel' : ''}" data-a="cxtrCard" data-k="${k}">${s.p.deck.includes(k) ? '<span class="dk">DESTE</span>' : ''}${rd ? '<span class="rd">SV+</span>' : ''}
-        <span class="ic">${A.icon}</span><b>${esc(nm)}</b>${o ? pips(c.lv) : ''}<small>${o ? `Sv ${c.lv} · ${secs(cdLine(k, st).eff)} sn` : (st.legends[k] ? '🌟 Efsane hazır' : '🔒 Kilitli')}</small></button>`;
+      return `<button class="cxtraits-card ${o ? '' : 'lock'} ${leg ? 'leg' : ''} ${ui.card === k ? 'sel' : ''}" data-a="cxtrCard" data-k="${k}" aria-pressed="${ui.card === k}">
+        <span class="ic">${TP.Icons.markup(k)}</span><b>${esc(nm)}</b>${o ? pips(c.lv) : ''}<small>${o ? `Sv ${c.lv}${s.p.deck.includes(k) ? ' · Destede' : ''}${ready.includes(k) ? ' · Hazır' : ''}` : (st.legends[k] ? '🌟 Efsane hazır' : '🔒 Kilitli')}</small></button>`;
     }).join('');
-    // detay
+    const controls = `<section class="ka-card"><div class="ka-profile-head"><h3>Kart koleksiyonu</h3><span>${s.p.tokens} kart hakkı</span></div>
+      <div class="seg cxtraits-filters">${filters.map(([id, label]) => `<button class="${ui.cardFilter === id ? 'on' : ''}" data-a="cxtrCardFilter" data-s="${id}" aria-pressed="${ui.cardFilter === id}">${label}</button>`).join('')}</div>
+      <div class="cxtraits-cards">${grid}</div>${grid ? '' : h.empty('Bu grupta kart yok.')}</section>`;
+    if (!ui.card) return controls;
     const k = ui.card, A = TP.ABILITIES[k], o = own(k), c = st.cards[k] || { lv: 1, m: 0 }, cl = cdLine(k, st);
-    const nextNeed = c.lv < 3 ? CARD_LV[c.lv + 1].need : null;
+    const inDeck = s.p.deck.includes(k);
+    const canToggle = inDeck ? s.p.deck.length > 1 : s.p.deck.length < s.p.slots;
+    const nextLevel = CARD_LV[c.lv + 1];
+    const credits = nextLevel ? Math.max(0, Math.ceil((nextLevel.need - c.m) / TOKEN_M)) : 0;
+    const nextCooldown = nextLevel ? cl.base / (1 + cl.r - CARD_LV[c.lv].cd + nextLevel.cd) : null;
+    const upgrade = o && nextLevel ? `<div class="ka-row cxtraits-upgrade">
+      <button class="btn primary" data-a="cxtrCardUp" data-k="${k}" ${credits <= s.p.tokens ? '' : 'disabled'}>Sv ${c.lv + 1}'e yükselt${credits ? ' · ' + credits + ' kart hakkı' : ''}</button>
+      <small>Bekleme süresi ${secs(cl.eff)} sn → ${secs(nextCooldown)} sn</small>
+    </div>` : '';
     const L = LEGENDS[k], la = legAch(k), legHave = !!st.legends[k];
-    const lvRows = [1, 2, 3].map(l => `<b class="${l === c.lv && o ? 'cur' : ''}">Sv ${l}</b><span class="${l === c.lv && o ? 'cur' : ''}">${l === 1 ? 'Standart kart' : `Bekleme ${pct(CARD_LV[l].cd)} hızlı dolar${l === 3 ? ' · etki süresi +%15 (roket +%5 hız)' : ''}`} · ustalık ${CARD_LV[l].need}</span>`).join('');
+    const lvRows = [1, 2, 3].map(l => `<b class="${l === c.lv && o ? 'cur' : ''}">Sv ${l}</b><span class="${l === c.lv && o ? 'cur' : ''}">${l === 1 ? 'Standart kart' : `Bekleme ${pct(CARD_LV[l].cd)} hızlı dolar${l === 3 ? ' · etki süresi +%15 (roket +%5 hız)' : ''}`}</span>`).join('');
     let legHtml = '';
     if (L) {
       const pr = la ? achProg(la) : [0, 1];
@@ -786,81 +822,95 @@
         ${legHave ? `<div class="ka-row" style="margin-top:6px"><button class="btn ${isLeg(st, k) ? 'ghost' : 'primary'} small" data-a="cxtrLeg" data-k="${k}">${isLeg(st, k) ? 'Standart karta dön' : 'Efsane varyantı kullan'}</button><span class="ka-pill ${isLeg(st, k) ? 'y' : ''}">${isLeg(st, k) ? 'Etkin' : 'Kapalı'}</span></div>`
         : `<div class="cxtraits-line"><span>Açılış: ${la ? esc(la.ic + ' ' + la.n) + ' — ' + esc(la.d) : '—'}</span><b>${pr[0]}/${pr[1]}</b></div>${h.bar(pr[0], pr[1], 'y')}`}</div>`;
     } else legHtml = `<div class="cxtraits-legbox off"><h4>Efsane varyant yok</h4><p class="ka-muted" style="margin:0">Bu kartın efsane bir sürümü henüz yok; seviye atlayarak güçlendir.</p></div>`;
-    const det = `<section class="ka-card"><div class="ka-h">KART DETAYI</div>
-      <div class="cxtraits-det" style="--cxt-c:${isLeg(st, k) ? '#ffd23f' : 'rgba(255,255,255,0.35)'}"><div class="big">${A.icon}</div><div style="min-width:0">
+    const det = `<section class="ka-card"><div class="ka-h">Kart detayı</div>
+      <div class="cxtraits-det" style="--cxt-c:${isLeg(st, k) ? '#ffd23f' : 'rgba(255,255,255,0.35)'}"><div class="big">${TP.Icons.markup(k)}</div><div style="min-width:0">
         ${o ? pips(c.lv) : '<span class="ka-pill">Kilitli</span>'}<h3 style="${isLeg(st, k) ? 'color:var(--ka-acc)' : ''}">${esc(isLeg(st, k) ? L.n : A.name)}</h3>
         <small class="ka-muted">Bekleme ${secs(cl.base)} sn${o && cl.r > 0 ? ` → <b style="color:#fff">${secs(cl.eff)} sn</b>` : ''}</small></div></div>
+      ${upgrade}
       <p class="cxtraits-eff">${esc(A.desc)}</p>
-      ${o ? `<div class="ka-xp" style="margin-top:10px"><span>Ustalık</span>${h.bar(c.lv >= 3 ? 1 : c.m, c.lv >= 3 ? 1 : nextNeed, 'y')}<small>${c.lv >= 3 ? 'EN ÜST SEVİYE' : `${Math.floor(c.m)}/${nextNeed}`}</small></div>
-        <div class="ka-row">${c.lv < 3 ? `<button class="btn primary small" data-a="cxtrCardUp" data-k="${k}" ${c.m >= nextNeed ? '' : 'disabled'}>Sv ${c.lv + 1}'e yükselt</button><button class="btn ghost small" data-a="cxtrCardTok" data-k="${k}" ${s.p.tokens > 0 ? '' : 'disabled'}>🃏 Kart hakkı → +${TOKEN_M} ustalık (${s.p.tokens})</button>` : '<span class="ka-pill g">Sv 3 · Usta</span>'}</div>`
-        : `<p class="ka-muted">Bu kartı Oyuncum sekmesinden 1 kart hakkıyla açabilirsin${L ? ' ya da efsane başarımını tamamlayarak kazanırsın' : ''}.</p>`}
+      <div class="ka-row">${o
+        ? `<button class="btn ghost" data-a="card" data-k="${k}" ${canToggle ? '' : 'disabled'}>${inDeck ? 'Desteden çıkar' : 'Desteye ekle'}</button>
+          <span class="ka-muted">${canToggle ? `${s.p.deck.length}/${s.p.slots} yuva dolu` : inDeck ? 'Destende en az bir kart kalmalı.' : 'Destede boş yuva yok.'}</span>`
+        : `<button class="btn primary" data-a="unlock" data-k="${k}" ${s.p.tokens ? '' : 'disabled'}>Kartı aç · 1 hak</button>`}</div>
+      ${o ? `<div class="ka-xp" style="margin-top:10px"><span>Kart Sv ${c.lv}</span>${h.bar(nextLevel ? c.m : 1, nextLevel ? nextLevel.need : 1, 'y')}<small>${nextLevel ? `${Math.floor(c.m)}/${nextLevel.need}` : 'En üst seviye'}</small></div>`
+        : ''}
       <div class="cxtraits-lvl">${lvRows}</div>
       ${legHtml}
       </section>`;
-    const legN = Object.keys(st.legends).length;
-    return `<div class="ka-grid two wide-l">
-      <section class="ka-card"><div class="ka-h">KART KOLEKSİYONU · ${s.p.cards.length}/${keys.length} · ${legN}/${Object.keys(LEGENDS).length} efsane</div>
-        <div class="cxtraits-cards">${grid}</div>
-        <p class="ka-muted">Destedeki kartlar her maçta ustalık kazanır (oynadığın maçta +3 ve kullanım başına +1, simülede +2). Seviye atlayan kartın bekleme süresi daha hızlı dolar; Sv 3'te etkisi uzar. Efsane varyantlar başarımlarla açılır.</p></section>
-      <div class="ka-col">${det}</div>
-    </div>`;
+    return `<div class="ka-grid two wide-l">${controls}<div class="ka-col">${det}</div></div>`;
   }
 
   // ---------------------------------------------------------------- Başarımlar
   function vAch() {
     const st = ST();
     const done = ACH.filter(a => st.ach[a.id]).length;
-    const rows = ACH.map(a => {
-      const d = st.ach[a.id], [c, t] = achProg(a);
+    const entries = ACH.map(a => ({ a, progress: achProg(a), done: st.ach[a.id] }));
+    entries.sort((a, b) => Number(!!b.done) - Number(!!a.done)
+      || b.progress[0] / b.progress[1] - a.progress[0] / a.progress[1]);
+    const rows = entries.map(({ a, progress: [c, t], done: d }) => {
       const fresh = st.news.includes(a.id);
       const L = a.leg && LEGENDS[a.leg] ? `${TP.ABILITIES[a.leg].icon} ${LEGENDS[a.leg].n}` : '';
       return `<div class="cxtraits-ach ${d ? 'done' : ''} ${fresh && d ? 'fresh' : ''}"><span class="ic">${a.ic}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div>
-        <div class="pr">${h.bar(d ? 1 : c, d ? 1 : t, d ? 'g' : 'y')}<small>${d ? `${d.y - 1}-${String(d.y).slice(2)} sezonu` : `${c}/${t}`}</small></div>
+        <div class="pr">${!d && t > 1 ? h.bar(c, t, 'y') : ''}<small>${d ? `${d.y - 1}-${String(d.y).slice(2)} sezonu` : t === 1 ? 'Bekliyor' : `${c}/${t}`}</small></div>
         <div class="rw">+${a.pts} ÖP${L ? `<em>${esc(L)}</em>` : ''}</div></div>`;
     }).join('');
-    return `<section class="ka-card"><div class="ka-h">BAŞARIMLAR · ${done}/${ACH.length}</div>${rows}</section>`;
+    return `<section class="ka-card"><div class="ka-h">Başarımlar · ${done}/${ACH.length}</div>${rows}</section>`;
   }
 
   function vTab() {
     const s = S(), st = ST(); if (!s || !st) return h.empty('Kariyer yüklenemedi.');
     const done = ACH.filter(a => st.ach[a.id]).length, rc = readyCards().length;
     const subs = [['tree', 'Özellik Ağacı', st.pts ? st.pts + ' ÖP' : ''], ['cards', 'Kart Koleksiyonu', rc ? rc + ' hazır' : ''], ['ach', 'Başarımlar', done + '/' + ACH.length]];
-    const nav = `<nav class="cxtraits-subs">${subs.map(([id, n, b]) => `<button class="cxtraits-sub ${ui.sub === id ? 'on' : ''}" data-a="cxtrSub" data-s="${id}">${n}${b ? `<i>${b}</i>` : ''}</button>`).join('')}</nav>`;
+    const nav = `<nav class="cxtraits-subs" aria-label="Özellikler bölümleri">${subs.map(([id, n, b]) => `<button class="cxtraits-sub ${ui.sub === id ? 'on' : ''}" ${ui.sub === id ? 'aria-current="page"' : ''} data-a="cxtrSub" data-s="${id}">${n}${b ? `<i>${b}</i>` : ''}</button>`).join('')}</nav>`;
     const body = ui.sub === 'cards' ? vCards() : ui.sub === 'ach' ? vAch() : vTree();
     if (ui.sub === 'ach') st.news = [];
-    return nav + body;
+    return `<div class="cxtraits-panel">${nav}${body}</div>`;
   }
   X.tab('cxtraits', 'Özellikler', vTab, { before: 'inbox' });
 
   const act = (fn) => (b) => { const r = fn(b); if (r && r.msg) UI.toast(r.msg); try { const A = TP.Audio; if (A) r && r.ok ? A.uiOk() : A.ui(); } catch (e) {} UI.render(); };
-  X.action('cxtrSub', act((b) => { ui.sub = b.dataset.s; return null; }));
-  X.action('cxtrSel', act((b) => { ui.sel = b.dataset.id; return null; }));
+  const select = (key, fn) => (b) => {
+    act(fn)(b);
+    document.querySelector(`#careerScreen [data-a="${b.dataset.a}"][data-${key}="${b.dataset[key]}"]`)?.focus({ preventScroll: true });
+  };
+  X.action('cxtrSub', select('s', b => { ui.sub = b.dataset.s; }));
+  X.action('cxtrSel', select('id', b => { ui.sel = b.dataset.id; }));
   X.action('cxtrBuy', act((b) => { ui.sel = b.dataset.id; return buy(b.dataset.id); }));
   X.action('cxtrEq', act((b) => equip(b.dataset.id)));
-  X.action('cxtrCard', act((b) => { ui.card = b.dataset.k; return null; }));
+  X.action('cxtrCardFilter', select('s', b => { ui.cardFilter = b.dataset.s; ui.card = null; }));
+  X.action('cxtrCard', select('k', b => { ui.card = b.dataset.k; }));
   X.action('cxtrCardUp', act((b) => cardUp(b.dataset.k)));
-  X.action('cxtrCardTok', act((b) => cardToken(b.dataset.k)));
   X.action('cxtrLeg', act((b) => toggleLegend(b.dataset.k)));
-  X.action('cxtrGo', act((b) => { const u = UI._ui; ui.sub = b.dataset.s || 'tree'; u.tab = 'cxtraits'; u.view = 'hub'; return null; }));
+  X.action('cxtrGo', (b) => {
+    const { s, id, k } = b.dataset;
+    ui.sub = s || 'tree';
+    if (id) ui.sel = id;
+    if (k) {
+      ui.cardFilter = 'open';
+      ui.card = k;
+    }
+    UI.go('hub', { tab: 'cxtraits' });
+    if (id || k) document.querySelector(`#careerScreen [data-a="${id ? 'cxtrBuy' : 'cxtrCardUp'}"]:enabled`)?.focus();
+    try { TP.Audio?.ui(); } catch (e) {}
+  });
 
   // ---------------------------------------------------------------- yuvalar
   const chipsOf = (st) => st.eq.map(id => `<span class="cxtraits-chip" title="${esc(TRAITS[id].d)}">${TRAITS[id].ic} ${esc(TRAITS[id].n)}</span>`).join('');
   X.slot('home', () => {
     const s = S(), st = ST(); if (!s || !st) return '';
     const items = [];
-    if (st.pts > 0 && TREES[pos()].some(b => b.slice(1).some(id => canBuy(id)))) items.push(`<button class="ka-chip" data-a="cxtrGo" data-s="tree">🧬 ${st.pts} Özellik Puanı harcanmayı bekliyor</button>`);
     if (st.eq.length < maxEq(s) && Object.keys(st.owned).some(id => !st.eq.includes(id))) items.push(`<button class="ka-chip" data-a="cxtrGo" data-s="tree">＋ Boş özellik yuvan var</button>`);
-    const rc = readyCards(); if (rc.length) items.push(`<button class="ka-chip y" data-a="cxtrGo" data-s="cards">🃏 ${rc.map(k => TP.ABILITIES[k].name).join(', ')} seviye atlayabilir</button>`);
     if (st.news.length) items.push(`<button class="ka-chip y" data-a="cxtrGo" data-s="ach">🌟 ${st.news.length} yeni başarım</button>`);
     if (!items.length) return '';
     return `<section class="ka-card" style="margin-top:14px"><div class="ka-h">ÖZELLİKLER & KARTLAR</div><div class="ka-chips">${items.join('')}</div></section>`;
   });
-  X.slot('player', () => {
+  X.slot('playerLoadout', () => {
     const s = S(), st = ST(); if (!s || !st) return '';
-    return `<section class="ka-card" style="margin-top:14px"><div class="ka-h">OYUNCU ÖZELLİKLERİ · ${st.eq.length}/${maxEq(s)} <button class="ka-link" data-a="cxtrGo" data-s="tree">Özellik ağacı →</button></div>
-      <div class="cxtraits-chips">${chipsOf(st) || '<span class="ka-muted">Takılı özellik yok.</span>'}</div></section>`;
+    return `<div><div class="ka-profile-head"><h3>Pasif özellikler <span>${st.eq.length}/${maxEq(s)}</span></h3>
+      <button class="ka-link" data-a="cxtrGo" data-s="tree">Özellik ağacı →</button></div>
+      <div class="cxtraits-chips">${chipsOf(st) || '<span class="ka-muted">Takılı özellik yok</span>'}</div></div>`;
   });
-  X.slot('prematch', (ctx) => {
+  X.slot('prematchDetails', (ctx) => {
     const s = S(), st = ST(); if (!s || !st || !ctx || !ctx.plays) return '';
     const legs = s.p.deck.slice(0, s.p.slots).filter(k => isLeg(st, k)).map(k => `<span class="cxtraits-chip g">${TP.ABILITIES[k].icon} ${esc(LEGENDS[k].n)}</span>`).join('');
     const lv = s.p.deck.slice(0, s.p.slots).filter(k => st.cards[k] && st.cards[k].lv > 1 && !isLeg(st, k)).map(k => `<span class="cxtraits-chip">${TP.ABILITIES[k].icon} Sv ${st.cards[k].lv}</span>`).join('');

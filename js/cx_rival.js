@@ -576,7 +576,7 @@
     const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     let h = '';
     if (X.derby) h += `<div class="cxrival-hud-d">DERBİ · ${esc(X.derby)}</div>`;
-    if (X.rival) h += `<div class="cxrival-hud-r">⚔️ ${esc(rName)} <b>${X.rg} gol</b></div>`;
+    if (X.rival) h += `<div class="cxrival-hud-r">${TP.Icons.markup('versus')} ${esc(rName)} <b>${X.rg} gol</b></div>`;
     X.el.innerHTML = h;
   }
 
@@ -947,19 +947,19 @@
     const ro = Math.round(r.ovr);
     const ravg = r.ss.apps ? r.ss.rsum / r.ss.apps : 0, mavg = S.ss.apps ? S.ss.rsum / S.ss.apps : 0;
     const rows = [
+      row('Gol', S.ss.goals, r.ss.goals, { noBar: true }),
+      row('Asist', S.ss.assists, r.ss.assists, { noBar: true }),
+      row('Ort. Not', mavg ? mavg.toFixed(2) : '-', ravg ? ravg.toFixed(2) : '-', { noBar: true }),
+    ].join('');
+    const totals = [
       row('Yaş', p.age, Math.floor(r.age), { noBar: true }),
-      row('Piyasa Değeri', p.value, rivalValue(r), { fa: (v) => CR.money(v) }),
-      row('Popülerlik', p.fame, Math.round(r.fame)),
-      row('Sezon · Maç', S.ss.apps, r.ss.apps),
-      row('Sezon · Gol', S.ss.goals, r.ss.goals),
-      row('Sezon · Asist', S.ss.assists, r.ss.assists),
-      row('Sezon · Ort. Not', mavg ? mavg.toFixed(2) : '-', ravg ? ravg.toFixed(2) : '-'),
-      row('Kariyer · Maç', my.apps, r.cs.apps),
-      row('Kariyer · Gol', my.goals, r.cs.goals),
-      row('Kariyer · Asist', my.assists, r.cs.assists),
-      row('Kupa', my.tro, r.trophies.length),
-      row('Bireysel Ödül', my.aw, r.awards.length),
-      row('Milli Maç', my.caps, r.caps),
+      row('Piyasa Değeri', p.value, rivalValue(r), { fa: v => CR.money(v), noBar: true }),
+      row('Popülerlik', p.fame, Math.round(r.fame), { noBar: true }),
+      row('Sezon · Maç', S.ss.apps, r.ss.apps, { noBar: true }),
+      row('Kariyer · Maç', my.apps, r.cs.apps, { noBar: true }),
+      row('Kariyer · Gol', my.goals, r.cs.goals, { noBar: true }),
+      row('Kariyer · Asist', my.assists, r.cs.assists, { noBar: true }),
+      row('Milli Maç', my.caps, r.caps, { noBar: true }),
     ].join('');
     const [vi, vt] = verdictText(st);
     const H = st.h2h;
@@ -974,10 +974,11 @@
         <div class="cxrival-top"><span class="ka-pill red">EZELİ RAKİP</span><h2>${esc(S.p.name)} <span class="ka-muted">vs</span> ${esc(r.name)}</h2><small>${r.retired ? `${firstName(r.name)} ${r.retiredAt ? r.retiredAt.year : ''} yılında futbolu bıraktı` : `${esc(CR.POS[r.pos].name)} · ${rClub ? esc(CR.leagueName(rClub.league)) : ''}`}</small></div>
         <div class="cxrival-grid">
           ${sideHtml(h.meChar(), S.p.name, myClub, p.ovr, 'SEN · ' + esc(CR.POS[S.p.pos].name))}
-          <div class="cxrival-rows">${rows}</div>
+          <div class="cxrival-rows"><h3>Bu sezon</h3>${rows}</div>
           ${sideHtml(rivalChar(r), r.name, r.retired ? null : rClub, ro, r.retired ? 'EMEKLİ' : 'RAKİP · ' + esc(CR.POS[r.pos].name), true, r.inj > 0 ? ' · 🩹 SAKAT' : '')}
         </div>
         <div class="cxrival-verdict"><span>${vi}</span><span>${esc(vt)}</span></div>
+        <details class="ka-details"><summary>Kariyer karşılaştırması</summary><div>${totals}</div></details>
       </section>
       <div class="ka-grid two">
         <section class="ka-card"><div class="ka-h">KAFA KAFAYA · ${H.p} MAÇ</div>
@@ -1019,19 +1020,11 @@
     const S = CR.state(), r = st.r;
     const opp = u.meSide === 0 ? u.fx.a : u.fx.h;
     const d = derbyOf(u.fx.h, u.fx.a);
-    let out = '';
-    if (d) {
-      const rec = st.dby.by[d.key];
-      const atmo = (DERBY_ATMO[d.lvl] || DERBY_ATMO[1])[(S.season + S.week) % (DERBY_ATMO[d.lvl] || DERBY_ATMO[1]).length];
-      out += `<div class="cxrival-band d"><div class="cxrival-band-h">🔥 DERBİ · ${esc(d.name)}<em class="cxrival-lv">${lvTxt(d.lvl)}</em></div><p>${esc(atmo)}</p>
-        <p class="ka-muted">${rec ? `Bu derbide karnen: ${rec.w}G ${rec.d}B ${rec.l}M · ${rec.goals} gol` : 'Bu derbiye ilk kez çıkıyorsun.'} Kazanırsan moral ve popülerlik uçar; kaybedersen taraftar affetmez.</p></div>`;
-    }
-    if (r && !r.retired && opp === r.club) {
-      const H = st.h2h;
-      out += `<div class="cxrival-band"><div class="cxrival-band-h">⚔️ EZELİ RAKİP KARŞINDA<em>${H.p ? `${H.w}G ${H.d}B ${H.l}M` : 'İLK DÜELLO'}</em></div>
-        ${miniRival(st, `<small>Bu sezon ${r.ss.apps} maç · ${r.ss.goals} gol · ${r.ss.assists} asist</small>`)}
-        <p>${r.inj > 0 ? `${esc(firstName(r.name))} sakat, bu maçta yok. Yine de gözler üzerinde.` : `${esc(firstName(r.name))} rakip takımın ilk numarası olarak sahada olacak. Onu geçmek, takımını geçmekten daha tatlı.`}</p></div>`;
-    }
+    let out = '<div class="ka-row center ka-pm-rival">';
+    if (d) out += `<span class="ka-pill red">🔥 ${esc(d.name)}</span>`;
+    if (r && !r.retired && opp === r.club) out += `<span class="ka-pill">⚔️ ${esc(r.name)}${r.inj > 0 ? ' · Sakat' : ''}</span>`;
+    out += '</div>';
+    if (!d && (!r || r.retired || opp !== r.club)) return '';
     return out;
   });
   // Maç sonu: düello & derbi
