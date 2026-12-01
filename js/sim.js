@@ -47,6 +47,7 @@
       kickReady: false, kickHeld: false, charge: 0, abHeld: false, abMask: 0,
       cd: [0, 0, 0], cdMax: [1, 1, 1], rocket: 0, curve: 0, magnet: 0, giant: 0, dash: 0, stun: 0,
       ix: 0, iy: 0, stamina: 1, stDelay: 0, exhausted: false, sprinting: false, kickBuf: 0, kickRel: 0,
+      faceX: team === 0 ? 1 : -1, faceY: 0, passHeld: false, passUntil: 0,
       ghost: 0, turbo: 0, mini: 0, inv: 0, hits: 0, hitT: 0, hitImm: 0, tackleCd: 0, lastEmo: 0, emoCd: 0, fly: 0, flyGoal: false, fullT: 0, perfect: false,
       glove: 0, hold: 0, frz: 0,
       mod: { acc: 1, kick: 1, aim: 1, mass: 1, drain: 1, regen: 1 },
@@ -137,7 +138,6 @@
       this.kickoffTeam = opts.drill ? 0 : opts.kickoff != null ? opts.kickoff : Math.random() < 0.5 ? 0 : 1;
       this.freeze = 0;
       this.goalTimer = 0;
-      this.lastTouch = -1;
       this.lastGoal = null;
       this.winner = -1;
       this.events = [];
@@ -159,6 +159,9 @@
     resetKickoff(first) {
       const b = this.ball;
       b.x = 0; b.y = 0; b.vx = 0; b.vy = 0; b.fire = 0; b.spin = 0; b.curveT = 0; b.rocketT = 0; b.callT = 0;
+      this.lastTouch = this.lastToucher = -1;
+      this.shot = null;
+      this.passFlight = null;
       this.shields = []; this.mines = []; this.holes = []; this.decoys = []; this.portals = []; this.oils = []; this.bigT = 0; this.wind = null; this.fog = 0; this.bouncy = 0; b.bomb = 0; this.meteors = [];
       this.players.forEach((p, i) => {
         const side = p.team === 0 ? -1 : 1;
@@ -168,6 +171,7 @@
           : n === 4 ? [[150, -70], [150, 70], [300, 0], [395, 0]] : [[140, -95], [140, 95], [270, -110], [270, 110], [395, 0]];
         const f = F[k] || [200 + 60 * k, 0];
         p.x = side * f[0] * C.FW / 420; p.y = f[1] * C.FH / 200; p.vx = 0; p.vy = 0;
+        p.faceX = -side; p.faceY = 0; p.passUntil = 0;
         p.kickReady = false; p.charge = 0; p.dash = 0; p.stun = 0; p.magnet = 0; p.giant = 0; p.kickBuf = 0; p.slow = 0;
         p.kickRel = 0; p.ghost = 0; p.turbo = 0; p.mini = 0; p.inv = 0; p.hits = 0; p.hitT = 0; p.fly = 0;
         p.glove = 0; p.hold = 0; p.frz = 0;
@@ -254,7 +258,7 @@
           b.vx = dx / d * sp; b.vy = dy / d * sp;
           b.spin = 0; b.curveT = 0; b.rocketT = 0; b.fire = 0;
           b.callT = 90; b.callBy = p.i;
-          this.lastTouch = p.team;
+          this.lastTouch = p.team; this.shot = null;
           break;
         }
         case 'karadelik': {
@@ -354,7 +358,7 @@
               const f = 3.5 + 6.5 * Math.max(0, 1 - d / R);
               const k = o === b ? 1.15 : 1;
               o.vx += dx / d * f * k; o.vy += dy / d * f * k;
-              if (o === b) { b.spin = 0; this.lastTouch = p.team; }
+              if (o === b) { b.spin = 0; this.lastTouch = p.team; this.shot = null; }
               else { o.stun = Math.max(o.stun, 20); o.kickReady = false; o.fly = Math.max(o.fly, 25); o.vx *= 1.3; o.vy *= 1.3; }
             }
           }
@@ -383,8 +387,60 @@
       this.registerHit(o, 1);
     }
 
+    finishPass(receiver) {
+      const flight = this.passFlight;
+      this.passFlight = null;
+      if (!flight || flight.by === receiver.i || this.tick >= flight.until) return false;
+      const team = this.players[flight.by].team;
+      const complete = receiver.team === team;
+      this.emit('passresult', { pi: flight.by, team, receiver: receiver.i, complete });
+      if (complete) {
+        if (!this.combo[team] && ++this.chain[team] >= 2) {
+          this.combo[team] = 1;
+          this.emit('tiki', { team, pi: receiver.i, x: receiver.x, y: receiver.y });
+        }
+      } else {
+        this.chain[team] = 0;
+        this.combo[team] = 0;
+      }
+      return complete;
+    }
+
+    pass(p) {
+      const b = this.ball;
+      let nx = p.faceX, ny = p.faceY, speed = 5.2, best = -Infinity;
+      for (const mate of this.players) {
+        if (mate === p || mate.team !== p.team) continue;
+        const dx = mate.x - b.x, dy = mate.y - b.y, dist = Math.hypot(dx, dy);
+        if (dist < 1 || dist > 400) continue;
+        const alignment = (p.faceX * dx + p.faceY * dy) / dist;
+        if (alignment < 0.5) continue;
+        const score = alignment - dist / 1000;
+        if (score <= best) continue;
+        best = score;
+        const lead = Math.min(14, dist / 9);
+        const x = Math.max(-C.FW + b.r, Math.min(C.FW - b.r, mate.x + mate.vx * lead)) - b.x;
+        const y = Math.max(-C.FH + b.r, Math.min(C.FH - b.r, mate.y + mate.vy * lead)) - b.y;
+        const length = Math.hypot(x, y) || 1;
+        nx = x / length; ny = y / length;
+        speed = Math.max(5.2, Math.min(12.5, length * 0.019 + 2.2));
+      }
+      this.finishPass(p);
+      b.vx = nx * speed; b.vy = ny * speed;
+      b.spin = 0; b.fire = 0; b.rocketT = 0; b.curveT = 0; b.callT = 0;
+      p.magnet = 0; p.hold = 0; p.glove = 0;
+      p.kickReady = false; p.kickRel = 0; p.charge = 0; p.perfect = false;
+      p.passUntil = 0;
+      if (this.passCall?.team === p.team && this.passCall.pi !== p.i) this.passCall = null;
+      this.lastTouch = p.team; this.lastToucher = p.i; this.shot = null;
+      this.passFlight = { by: p.i, until: this.tick + 120 };
+      this.emit('kick', { x: b.x, y: b.y, team: p.team, pi: p.i, s: speed, ch: 0, nx, ny, manualPass: true });
+    }
+
     kick(p) {
       const b = this.ball;
+      p.passUntil = 0;
+      const receivedPass = this.finishPass(p);
       p.magnet = 0; // kendi şutunu geri çekip öldürmesin
       if (p.hold > 0) { p.hold = 0; p.glove = 0; }
       const dx = b.x - p.x, dy = b.y - p.y;
@@ -420,7 +476,7 @@
       if (this.teamSize[p.team] > 1) {
         const prev = this.lastToucher != null && this.lastToucher >= 0 ? this.players[this.lastToucher] : null;
         if (this.combo[p.team]) tiki = true;
-        else if (prev && prev !== p && prev.team === p.team) {
+        else if (!receivedPass && prev && prev !== p && prev.team === p.team) {
           this.chain[p.team]++;
           if (this.chain[p.team] >= 2) { this.combo[p.team] = 1; this.emit('tiki', { team: p.team, pi: p.i, x: p.x, y: p.y }); }
           else this.emit('pass', { team: p.team, pi: p.i, x: p.x, y: p.y, n: this.chain[p.team] });
@@ -450,6 +506,7 @@
       p.vx -= nx * C.KICK_RECOIL; p.vy -= ny * C.KICK_RECOIL;
       if (this.passCall && this.passCall.team === p.team && this.passCall.pi !== p.i) this.passCall = null; // pas atıldı
       this.lastToucher = p.i;
+      this.shot = passS ? null : { by: p.i, deflected: false };
       p.kickReady = false; p.kickBuf = 0; p.kickRel = 0;
       this.lastTouch = p.team;
       this.stats.fast[p.team] = Math.max(this.stats.fast[p.team], Math.round(s * 10.8));
@@ -461,8 +518,14 @@
 
     step(inputs) {
       this.tick++;
+      for (const p of this.players) {
+        const held = !!inputs[p.i]?.pass;
+        if (held && !p.passHeld) p.passUntil = this.tick + C.KICK_BUFFER;
+        p.passHeld = held;
+      }
       if (this.hitstop > 0) { this.hitstop--; return; }
       const b = this.ball, P = this.players;
+      if (this.passFlight && (this.tick >= this.passFlight.until || !['play', 'kickoff'].includes(this.phase))) this.passFlight = null;
       if (this.freeze > 0) {
         this.freeze--;
         if (this.freeze === 0) this.emit('whistle', {});
@@ -497,6 +560,7 @@
         const l = Math.hypot(ax, ay);
         if (l > 1) { ax /= l; ay /= l; }
         p.ix = ax; p.iy = ay;
+        if (l > 0.1) { p.faceX = ax / Math.min(l, 1); p.faceY = ay / Math.min(l, 1); }
         // Şut: basınca hazır, basılı tutunca şarj; bırakınca kısa bir süre daha geçerli (tampon)
         // Şut: basılı tutunca şarj olur, TUŞU BIRAKINCA vurur (top o an uzaksa kısa süre daha geçerli)
         if (inp.kick && !p.kickHeld) { p.kickReady = true; p.charge = 0; p.kickRel = 0; }
@@ -685,11 +749,25 @@
         // oyuncu - top
         for (const p of P) {
           const fireBefore = b.fire > 0 && b.fireTeam !== p.team;
-          const sp = Math.hypot(b.vx, b.vy), bvx = b.vx, bvy = b.vy;
+          const sp = Math.hypot(b.vx, b.vy), bx = b.x, by = b.y, bvx = b.vx, bvy = b.vy;
           const enemyBall = this.lastTouch >= 0 && this.lastTouch !== p.team;
           const c = collideCircles(b, p, this.bouncy > 0 && this.bouncyTeam !== p.team ? 0.9 : 0.3);
           if (c) {
             touch[p.team] = 1;
+            if (c.rv < 0 && this.passFlight && this.passFlight.by !== p.i && this.finishPass(p)) {
+              b.vx = p.vx + bvx * 0.2; b.vy = p.vy + bvy * 0.2;
+            }
+            const shot = this.shot;
+            if (shot && c.rv < 0 && p.i !== shot.by) {
+              const shootingTeam = P[shot.by].team;
+              if (p.team === shootingTeam) this.shot = null;
+              else if (!shot.deflected) {
+                const direction = shootingTeam === 0 ? 1 : -1;
+                const goalTime = Math.max(0, (direction * (C.FW + b.r) - bx) / bvx);
+                this.shot = direction * bvx > 0 && Math.abs(by + bvy * goalTime) < C.GH
+                  ? { by: shot.by, deflected: true } : null;
+              }
+            }
             const gloved = p.glove > 0;
             const hitNow = enemyBall && sp > 5.5 && p.hitImm <= 0 && !gloved;
             if (fireBefore && sp > 4 && p.frz <= 0 && p.fly <= 0) {
@@ -806,18 +884,24 @@
           const fl = Math.hypot(fx, fy); fx /= fl; fy /= fl;
           const dd = p.r + b.r + 0.5;
           b.x = p.x + fx * dd; b.y = p.y + fy * dd; b.vx = p.vx; b.vy = p.vy; b.spin = 0; b.fire = 0; b.bomb = 0;
-          this.lastTouch = p.team;
+          this.lastTouch = p.team; this.shot = null;
           if (p.hold === 0) { b.vx += fx * 2.5; b.vy += fy * 2.5; p.glove = 0; }
         } else if (p.glove > 0 && touch[p.team] && this.phase === 'play' && b.fire <= 0 && atk * b.x < -(C.FW - 170) && Math.hypot(b.x - p.x, b.y - p.y) < p.r + b.r + 4) {
           p.hold = C.GLOVE_HOLD;
+          this.shot = null;
           this.emit('catch', { x: b.x, y: b.y, team: p.team, pi: p.i });
         }
       }
 
-      // Şut
+      // Pas ve şut
       for (const p of P) {
-        if (!p.kickReady || p.kickRel <= 0) continue;
+        const passPhase = this.phase === 'play' || (this.phase === 'kickoff' && this.kickoffTeam === p.team);
+        const canPass = this.tick < p.passUntil && passPhase && !frozen
+          && !p.stun && !p.fly && !p.frz && !p.slide && !p.sinbin;
+        if (!canPass && (!p.kickReady || p.kickRel <= 0)) continue;
         const d = Math.hypot(b.x - p.x, b.y - p.y) - p.r - b.r;
+        if (canPass && d < C.KICK_RANGE) { this.pass(p); continue; }
+        if (!p.kickReady || p.kickRel <= 0) continue;
         if (d < C.KICK_RANGE) { this.kick(p); continue; }
         // top uzak ama rakip dibimizdeyse: rakibe vur
         const o = this.nearestFoe(p);
@@ -830,6 +914,7 @@
       for (const p of P) { const d = p.fly > 0 ? 0.982 : p.oiled ? 0.993 : icy ? 0.984 : C.PLAYER_DAMP; p.vx *= d; p.vy *= d; }
       const bd = b.rocketT > 0 ? 0.997 : this.bouncy > 0 || icy ? 0.995 : C.BALL_DAMP;
       b.vx *= bd; b.vy *= bd;
+      if (this.shot && b.vx * b.vx + b.vy * b.vy < 0.25) this.shot = null;
       if (b.fire > 0) { b.fire--; if (Math.hypot(b.vx, b.vy) < 3) b.fire = 0; }
 
       // Emniyet kelepçesi
@@ -953,12 +1038,18 @@
         else if (b.x > C.FW + b.r && Math.abs(b.y) < C.GH) scorer = 0;
         if (scorer >= 0) {
           this.score[scorer]++;
-          const own = this.lastTouch >= 0 && this.lastTouch !== scorer;
+          let own = this.lastTouch >= 0 && this.lastTouch !== scorer;
+          let pi = this.lastToucher;
+          // Kaleye giden şutun rakipten sekmesi golcüyü değiştirmez.
+          if (this.shot?.deflected && P[this.shot.by].team === scorer) {
+            pi = this.shot.by;
+            own = false;
+          }
           this.lastGoal = { team: scorer, own, speed: Math.hypot(b.vx, b.vy), fire: b.fire > 0 };
           this.phase = 'goal';
           this.goalTimer = this.opts.goalPause || C.GOAL_PAUSE;
           this.kickoffTeam = this.opts.drill ? 0 : 1 - scorer;
-          this.emit('goal', { team: scorer, own, pi: this.lastToucher != null ? this.lastToucher : -1, x: b.x, y: b.y, s: Math.hypot(b.vx, b.vy), score: this.score.slice() });
+          this.emit('goal', { team: scorer, own, pi, x: b.x, y: b.y, s: Math.hypot(b.vx, b.vy), score: this.score.slice() });
         }
       }
 
@@ -1010,6 +1101,7 @@
         p.penX = p.x; p.penY = p.y;
       }
       this.lastToucher = -1;
+      this.shot = null;
       this.emit('pen_setup', { team: T, pi: sh.i, n: pn.taken[T] + 1 });
     }
     stepPens() {
@@ -1062,8 +1154,10 @@
         b: [r(b.x), r(b.y), r(b.vx), r(b.vy), b.fire, r(b.spin * 1000), b.fireTeam, b.bomb, b.bombTeam, r(b.r), b.curveT, b.curveTeam, b.rocketT, b.curveBy, this.lastToucher != null ? this.lastToucher : -1, b.callT, b.callBy],
         p: this.players.map(p => [r(p.x), r(p.y), r(p.vx), r(p.vy), r(p.r), p.kickReady ? 1 : 0, r(p.charge), p.cd, p.cdMax,
           p.rocket, p.curve, p.magnet, p.giant, p.dash, p.stun, Math.round(p.stamina * 100) / 100, (p.sprinting ? 1 : 0) | (p.exhausted ? 2 : 0), p.deck, p.abMask, p.slow,
-          p.kickHeld ? 1 : 0, p.abHeld ? 1 : 0, p.kickRel, p.stDelay, p.ghost, p.turbo, p.mini, p.inv, p.hits, p.hitT, p.tackleCd, p.hitImm, p.fly, p.fullT, p.perfect ? 1 : 0, p.glove, p.hold, p.frz]),
+          p.kickHeld ? 1 : 0, p.abHeld ? 1 : 0, p.kickRel, p.stDelay, p.ghost, p.turbo, p.mini, p.inv, p.hits, p.hitT, p.tackleCd, p.hitImm, p.fly, p.fullT, p.perfect ? 1 : 0, p.glove, p.hold, p.frz, p.passHeld ? 1 : 0, p.faceX, p.faceY, p.passUntil]),
         cx: this.chaos ? [this.chaos.k, this.chaos.t] : 0, mt: this.meteors.map(m => [m.x, m.y, m.t]), ct: this.chaosTimer,
+        shot: this.shot || undefined,
+        pf: this.passFlight || undefined,
         hs: this.hitstop, tt: [this.chain, this.combo],
         pn: this.pens ? [this.pens.st, this.pens.turn, this.pens.score, this.pens.taken, this.pens.shooter, this.pens.keeper, this.pens.kicks, this.pens.kicked, this.pens.t] : 0,
         hl: this.holes.map(h => [h.team, h.x, h.y, h.t]), bt2: this.bigT,
@@ -1079,6 +1173,8 @@
 
     applySnapshot(s) {
       this.tick = s.tk; this.phase = s.ph; this.freeze = s.fr; this.goalTimer = s.gt; this.timeLeft = s.tl;
+      this.shot = s.shot || null;
+      this.passFlight = s.pf || null;
       this.overtime = !!s.ot; this.score = s.sc; this.kickoffTeam = s.ko; this.lastTouch = s.lt; this.winner = s.w; this.lastGoal = s.lg;
       const b = this.ball;
       [b.x, b.y, b.vx, b.vy, b.fire] = s.b; b.spin = s.b[5] / 1000; b.fireTeam = s.b[6]; b.bomb = s.b[7] || 0; b.bombTeam = s.b[8]; if (s.b[9]) b.r = s.b[9];
@@ -1095,6 +1191,8 @@
         if (a.length > 34) p.perfect = !!a[34];
         if (a.length > 36) { p.glove = a[35]; p.hold = a[36]; }
         p.frz = a[37] || 0;
+        p.passHeld = !!a[38]; p.faceX = a[39] ?? (p.team === 0 ? 1 : -1); p.faceY = a[40] ?? 0;
+        p.passUntil = a[41] || 0;
       });
       this.stats = { kicks: s.st[0], power: s.st[1], poss: s.st[2], abil: s.st[3], fast: s.st[4] || [0, 0], dizzy: s.st[5] || [0, 0] };
       this.holes = (s.hl || []).map(a => ({ team: a[0], x: a[1], y: a[2], t: a[3] })); this.bigT = s.bt2 || 0;

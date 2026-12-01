@@ -37,12 +37,12 @@ Maç başında 25 karttan 3'ünü seçersin. Maçta üçü de elinde: **1-2-3** 
 - **Stadyum:** gündüz, akşam, gece ya da rastgele.
 
 ## Tuşlar (menüdeki ⌨️ Tuşlar ekranından değiştirilebilir)
-| | Hareket | Şut | Koş | Yetenek |
-|---|---|---|---|---|
-| Tek / Online | WASD / Oklar | Space / X | Shift | E / C / Q |
-| Aynı klavye P1 | WASD | Space | Sol Shift | E / Q |
-| Aynı klavye P2 | Oklar | L / . | K / Sağ Shift | J / / |
-| Gamepad | Sol çubuk | A / RT | RB / LT | B / X / Y |
+| | Hareket | Şut | Pas | Pas iste | Koş | Yetenek |
+|---|---|---|---|---|---|---|
+| Tek / Online | WASD / Oklar | Space / X | Q | F | Shift | 1 / 2 / 3 |
+| Aynı klavye P1 | WASD | Space | Q | F | Sol Shift | 1 / 2 / 3 |
+| Aynı klavye P2 | Oklar | L / . | H | J | K / Sağ Shift | U / I / O |
+| Gamepad | Sol çubuk | A / RT | | | RB / LT | B / X / Y |
 
 - Şut anında hangi yöne basıyorsan top o yöne kayar.
 - Sprint barı biterse bir süre koşamazsın.

@@ -160,8 +160,8 @@
     hud.score = [-1, -1];
     const L = (s, a) => I.label(s, a, 1);
     const hint = (isLocal() || (m === 'career' && career && career.meIdx2 != null))
-      ? `P1: WASD • ${L('p1', 'kick')} şut • ${L('p1', 'sp')} koş • 1-2-3 yetenek • 5-8 emoji   |   P2: Oklar • ${L('p2', 'kick')} şut • ${L('p2', 'sp')} koş • ${L('p2', 'ab1')}-${L('p2', 'ab2')}-${L('p2', 'ab3')} yetenek`
-      : `${I.label('solo', 'kick')}: basılı tut → BIRAK = şut • ${I.label('solo', 'sp')} koş • 1-2-3 yetenek (aynı anda bas = KOMBO) • 5-8 emoji • Esc menü`;
+      ? `P1: WASD • ${L('p1', 'kick')} şut • ${L('p1', 'pass')} pas • ${L('p1', 'sp')} koş • 1-2-3 yetenek • 5-8 tepki   |   P2: Oklar • ${L('p2', 'kick')} şut • ${L('p2', 'pass')} pas • ${L('p2', 'sp')} koş • ${L('p2', 'ab1')}-${L('p2', 'ab2')}-${L('p2', 'ab3')} yetenek`
+      : `${I.label('solo', 'kick')}: basılı tut → BIRAK = şut • ${L('solo', 'pass')} pas • ${I.label('solo', 'sp')} koş • 1-2-3 yetenek (aynı anda bas = KOMBO) • 5-8 tepki • Esc menü`;
     const h = $('controlsHint'); h.textContent = hint; h.classList.remove('fade', 'hidden');
     if (m === 'career' && me < 0) h.classList.add('hidden'); // teknik direktör izleme modu: oyuncu yok
     clearTimeout(hintTimer); hintTimer = setTimeout(() => h.classList.add('fade'), 7000);
@@ -611,6 +611,7 @@
       { ic: '💎', t: 'Mükemmel Şut', d: 'Halka tamamen dolup maviye döndüğü an bırakırsan şut %20 daha sert gider ve ekranda MÜKEMMEL yazar. Zamanlama her şey.', k: ['kick'] },
       { ic: '🎯', t: 'Nişan Alma', d: 'Şut anında hangi yöne basıyorsan top o yöne kayar. Kaleye koşarken köşeye basarak bırak.', k: ['up', 'down', 'kick'] },
       { ic: '👊', t: 'Rakibe Vurma & Sersemletme', d: 'Top uzaktayken rakibin dibinde şutu bırakırsan ona vurursun. 2.5 saniye içinde ard arda 3 isabet ettirirsen rakip sersemler ve bir süre oynayamaz. Roket şut rakibi uçurur!', k: ['kick'] },
+      { ic: '🔁', t: 'Pas', d: 'Topa yaklaş, takım arkadaşına doğru yön ver ve Pas tuşuna dokun. Top mesafeye uygun hızda, arkadaşın koşuyorsa biraz önüne gider. Arkadaşın topu aldığında pas tamamlanır.', k: ['pass'] },
       { ic: '🙋', t: 'Pas İste', d: 'Takım maçlarında Pas iste tuşuna bas: topu süren bot takım arkadaşın sana destekli pas atar — top koşu yoluna, mesafeye uygun güçte gelir. Boşa çık, iste, bitir!', k: ['call'] },
       { ic: '🦵', t: 'Kayarak Müdahale', d: 'Koşu tuşu basılıyken, top senden biraz uzaktayken şut tuşuna bas: topa doğru kayarsın. Önce TOPA değersen temiz müdahaledir ve top kayma yönüne seker. Rakibe önce değersen faul olabilir. Kaydıktan sonra kalkman biraz zaman alır.', k: ['sp', 'kick'] },
       { ic: '🟨', t: 'Faul & Kartlar', d: 'Her temas faul değildir: itişmek ve rakibe vurmak serbest. Sadece kayarak müdahale faul olur — topa değmeden arkadan kayarsan ya da topu süren oyuncuyu sertçe biçersen. Arkadan sert müdahale SARI kart, ikinci sarı KIRMIZI: 45 saniye saha dışı. Faulleri menüdeki Maç ayarlarından kapatabilirsin.' },
@@ -1102,7 +1103,7 @@
         r.at = performance.now();
         const lan = typeof net.via === 'function' ? net.via(gid) === 'lan' : net.via === 'lan';
         // yerel ağda (TCP) mesajlar sıralı gelir; doğrudan/aktarmada eskileri ele
-        if (lan || m.q > r.q || m.q < r.q - 30) { r.q = m.q; r.inp = { x: +m.x || 0, y: +m.y || 0, kick: !!m.k, ab: (+m.a | 0) & 7, sp: !!m.p, emo: (+m.e | 0) % 5, call: !!m.c }; }
+        if (lan || m.q > r.q || m.q < r.q - 30) { r.q = m.q; r.inp = { x: +m.x || 0, y: +m.y || 0, kick: !!m.k, ab: (+m.a | 0) & 7, sp: !!m.p, emo: (+m.e | 0) % 5, call: !!m.c, pass: !!m.ps }; }
         return;
       }
     }
@@ -1357,7 +1358,7 @@
     if (me >= 0) {
       inp = I.read('solo', 0);
       const q = ++guestSeq;
-      net.send({ t: 'i', q, x: inp.x, y: inp.y, k: inp.kick ? 1 : 0, a: inp.ab | 0, p: inp.sp ? 1 : 0, e: inp.emo || 0, c: inp.call ? 1 : 0 }, true);
+      net.send({ t: 'i', q, x: inp.x, y: inp.y, k: inp.kick ? 1 : 0, a: inp.ab | 0, p: inp.sp ? 1 : 0, e: inp.emo || 0, c: inp.call ? 1 : 0, ps: inp.pass ? 1 : 0 }, true);
       pred.push({ q, inp });
       if (pred.length > 120) pred.shift();
     }
@@ -1367,7 +1368,7 @@
   function reconcile(m) {
     const before = posList();
     sim.applySnapshot(m.s);
-    if (Array.isArray(m.ins)) hostIns = m.ins.map(a => a ? { x: +a[0] || 0, y: +a[1] || 0, kick: !!a[2], ab: a[3] | 0, sp: !!a[4] } : TP.NO_INPUT);
+    if (Array.isArray(m.ins)) hostIns = m.ins.map(a => a ? { x: +a[0] || 0, y: +a[1] || 0, kick: !!a[2], ab: a[3] | 0, sp: !!a[4], pass: !!a[5] } : TP.NO_INPUT);
     const ack = m.a && me >= 0 ? m.a[me] : null;
     if (ack != null) while (pred.length && pred[0].q <= ack) pred.shift();
     if (me >= 0) {
@@ -1392,7 +1393,7 @@
   function sendSnap() {
     const a = {};
     for (const [i, r] of remotes) a[i] = r.q;
-    const ins = hostIns.map(h => h ? [Math.round((h.x || 0) * 100) / 100, Math.round((h.y || 0) * 100) / 100, h.kick ? 1 : 0, h.ab | 0, h.sp ? 1 : 0] : 0);
+    const ins = hostIns.map(h => h ? [Math.round((h.x || 0) * 100) / 100, Math.round((h.y || 0) * 100) / 100, h.kick ? 1 : 0, h.ab | 0, h.sp ? 1 : 0, h.pass ? 1 : 0] : 0);
     net.broadcast({ t: 's', m: matchId, s: sim.snapshot(), ev: recentEv, a, ins }, true);
   }
 
@@ -1576,17 +1577,18 @@
     if (kickKinds[e.k] && e.pi != null) {
       const last = c.kicks[c.kicks.length - 1];
       for (const [mi, st] of humans) {
-        if (last && last.pi === mi && e.pi !== mi && P[e.pi] && P[e.pi].team === c.side && sim.tick - last.tk < 240) st.passes++;
+        if (last && !last.manualPass && last.pi === mi && e.pi !== mi && P[e.pi] && P[e.pi].team === c.side && sim.tick - last.tk < 240) st.passes++;
         if (e.pi === mi) {
           st.touches++;
           const atk = c.side === 0 ? 1 : -1, bx = sim.ball.x;
-          if (e.nx * atk > 0.45 && bx * atk > C.FW * 0.15) st.shots++;
+          if (!e.manualPass && e.nx * atk > 0.45 && bx * atk > C.FW * 0.15) st.shots++;
         }
       }
-      c.kicks.push({ pi: e.pi, team: P[e.pi] ? P[e.pi].team : -1, tk: sim.tick });
+      c.kicks.push({ pi: e.pi, team: P[e.pi] ? P[e.pi].team : -1, tk: sim.tick, manualPass: e.manualPass });
       if (c.kicks.length > 30) c.kicks.shift();
     }
     for (const [mi, st] of humans) {
+      if (e.k === 'passresult' && e.pi === mi && e.complete) st.passes++;
       if (e.k === 'tackle' && e.pi === mi) st.tackles++;
       if (e.k === 'dizzy' && e.pi === mi) st.dizzied++;
     }

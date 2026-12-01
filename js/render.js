@@ -655,7 +655,7 @@
         case 'kick':
         case 'curve':
           fx.burst(e.x, e.y, 6, { dir: Math.atan2(e.ny, e.nx) + Math.PI, spread: 1.6, speed: 2, color: ['#cfe8a9', '#86c06c', '#fff'], life: 20, size: 2 });
-          this.shakeBy(1.2); this.ballVZ = Math.max(this.ballVZ, 0.5 + (e.ch || 0) * 1.5);
+          if (!e.manualPass) { this.shakeBy(1.2); this.ballVZ = Math.max(this.ballVZ, 0.5 + (e.ch || 0) * 1.5); }
           if (e.k === 'curve') fx.ring(e.x, e.y, 6, 40, 22, '#b28dff', 3);
           break;
         case 'power':

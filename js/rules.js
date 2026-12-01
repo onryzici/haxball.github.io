@@ -68,7 +68,7 @@
       if (!p.slideBall && Math.hypot(b.x - p.x, b.y - p.y) < p.r + b.r + 4) {
         p.slideBall = true;
         b.vx = b.vx * 0.3 + p.slideDir[0] * 4.2; b.vy = b.vy * 0.3 + p.slideDir[1] * 4.2;
-        s.lastToucher = p.i; s.lastTouch = p.team;
+        s.lastToucher = p.i; s.lastTouch = p.team; s.shot = null;
         s.emit('slideBall', { pi: p.i, x: b.x, y: b.y });
       }
       // rakibe değdi mi
@@ -114,6 +114,7 @@
     if (kind === 'pen') { x = defGoal - dir * penSpot(); y = 0; }
     x = Math.max(-C.FW + 30, Math.min(C.FW - 30, x)); y = Math.max(-C.FH + 24, Math.min(C.FH - 24, y));
     b.x = x; b.y = y; b.vx = 0; b.vy = 0; b.spin = 0; b.curveT = 0; b.fire = 0; b.rocketT = 0; b.callT = 0; b.bomb = 0;
+    s.shot = null;
     const att = P.filter(q => q.team === team), def = P.filter(q => q.team !== team);
     let kicker = att.find(q => q.i === victimI) || att[0];
     if (!kicker) return;
