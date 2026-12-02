@@ -1,3 +1,6 @@
 node_modules/
 # gerçek kulüp isimleri sadece bu bilgisayarda
 js/career_real.js
+__pycache__/
+*.pyc
+.DS_Store

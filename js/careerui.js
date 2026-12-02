@@ -166,7 +166,7 @@
     hd: { width: 2400, height: 860, limit: 12, cache: new Map() },
   };
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-  const FROMSRC = { news: 'Toparlak Spor Gazetesi', manager: 'Teknik Direktörün Notu', agent: 'Menajerlik Ajansı', press: 'Basın Toplantısı', event: 'Sosyal Medya', club: 'Kulüp Duyurusu',
+  const FROMSRC = { news: 'Roundies Spor Gazetesi', manager: 'Teknik Direktörün Notu', agent: 'Menajerlik Ajansı', press: 'Basın Toplantısı', event: 'Sosyal Medya', club: 'Kulüp Duyurusu',
     national: 'Milli Takım Bülteni', offer: 'Transfer Masası', award: 'Ödül Töreni', medical: 'Sağlık Ekibi Raporu' };
   const KIND_TAG = { match: 'MAÇ SONUCU', transfer: 'İMZA', rumor: 'SÖYLENTİ', contract: 'SÖZLEŞME', injury: 'SAKATLIK', recover: 'DÖNÜŞ', award: 'ÖDÜL', trophy: 'ŞAMPİYON',
     promo: 'YÜKSELDİK', releg: 'KÜME DÜŞTÜK', press: 'BASIN', national: 'MİLLİ TAKIM', derby: 'DERBİ', season: 'YENİ SEZON', retire: 'VEDA', birthday: 'DOĞUM GÜNÜ',
@@ -225,7 +225,7 @@
   function font(g, px, w) { g.font = `${w || 900} ${Math.round(px)}px Rubik, system-ui, sans-serif`; }
   function artBg(g, W, H, tint, R) {
     const gr = g.createLinearGradient(0, 0, W, H);
-    gr.addColorStop(0, '#062a2c'); gr.addColorStop(0.5, '#0b4a45'); gr.addColorStop(1, '#08302f');
+    gr.addColorStop(0, '#0D1C38'); gr.addColorStop(0.5, '#13284D'); gr.addColorStop(1, '#0D1C38');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     if (tint) { g.fillStyle = hexA(tint, 0.28); g.beginPath(); g.moveTo(W * 0.58, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(W * 0.42, H); g.closePath(); g.fill(); }
     // çapraz şeritler
@@ -243,7 +243,7 @@
     g.strokeRect(H * 0.06, H * 0.08, W - H * 0.12, H * 0.84);
     g.beginPath(); g.moveTo(W / 2, H * 0.08); g.lineTo(W / 2, H * 0.92); g.stroke();
     g.beginPath(); g.arc(W / 2, H / 2, H * 0.2, 0, 7); g.stroke();
-    g.fillStyle = 'rgba(4,24,26,0.35)'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(13,28,56,0.35)'; g.fillRect(0, 0, W, H);
   }
   function crestPath(g, x, y, s) {
     g.beginPath(); g.moveTo(x - s * 0.5, y - s * 0.55); g.lineTo(x + s * 0.5, y - s * 0.55); g.lineTo(x + s * 0.5, y - s * 0.05);
@@ -391,7 +391,7 @@
         if (a) artCrest(g, cx + dx, 44 * u, 44 * u, a); else artBall(g, cx + dx, 46 * u, 14 * u);
         if (h) artText(g, String(h.short || '').toLocaleUpperCase('tr'), cx - dx, 84 * u, 10 * u);
         if (a) artText(g, String(a.short || '').toLocaleUpperCase('tr'), cx + dx, 84 * u, 10 * u);
-        g.fillStyle = 'rgba(4,20,22,0.85)'; rr(g, cx - 26 * u, 26 * u, 52 * u, 38 * u, 4 * u); g.fill();
+        g.fillStyle = 'rgba(10,20,40,0.85)'; rr(g, cx - 26 * u, 26 * u, 52 * u, 38 * u, 4 * u); g.fill();
         g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = Math.max(1, u * 0.6); g.stroke();
         artText(g, sc ? `${sc[0]}-${sc[1]}` : 'MAÇ', cx, 46 * u, sc ? 26 * u : 15 * u);
         if (pl && pl.compName) artText(g, String(pl.compName).toLocaleUpperCase('tr').slice(0, 22), cx, 72 * u, 5.6 * u, 'rgba(255,255,255,0.8)', 'center', 800);
@@ -452,8 +452,8 @@
       case 'press': {
         artBg(g, W, H, '#5fa8ff');
         // sponsor panosu
-        g.save(); g.globalAlpha = 0.18; for (let y = 0; y < 4; y++) for (let x = 0; x < Math.ceil(W / (26 * u)); x++) { const tx = x * 26 * u + (y % 2) * 13 * u, ty = 6 * u + y * 18 * u; artText(g, (x + y) % 2 ? 'TOPARLAK' : '◆ LİG', tx + 12 * u, ty + 6 * u, 5 * u); } g.restore();
-        g.fillStyle = 'rgba(4,20,22,0.85)'; g.fillRect(0, 76 * u, W, 24 * u);
+        g.save(); g.globalAlpha = 0.18; for (let y = 0; y < 4; y++) for (let x = 0; x < Math.ceil(W / (26 * u)); x++) { const tx = x * 26 * u + (y % 2) * 13 * u, ty = 6 * u + y * 18 * u; artText(g, (x + y) % 2 ? 'ROUNDIES' : '◆ LİG', tx + 12 * u, ty + 6 * u, 5 * u); } g.restore();
+        g.fillStyle = 'rgba(10,20,40,0.85)'; g.fillRect(0, 76 * u, W, 24 * u);
         artBody(g, cx, 52 * u, 22 * u, myKitChar(), null, Math.PI / 2);
         artMic(g, cx - 18 * u, 70 * u, 30 * u, -0.45, '#ff6b6b'); artMic(g, cx + 2 * u, 72 * u, 30 * u, 0.05, '#ffd23f'); artMic(g, cx + 20 * u, 70 * u, 30 * u, 0.5, '#3ee3b4');
         if (wide) { artMic(g, cx - 36 * u, 78 * u, 28 * u, -0.7, '#5fa8ff'); artMic(g, cx + 38 * u, 78 * u, 28 * u, 0.75, '#c18bff'); }
@@ -545,7 +545,7 @@
       case 'club': {
         const k = club(findClub(txt)) || myClub;
         artBg(g, W, H, k && k.c1);
-        g.save(); g.fillStyle = 'rgba(4,20,22,0.7)'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, 66 * u); g.quadraticCurveTo(cx, 40 * u, W, 66 * u); g.lineTo(W, H); g.closePath(); g.fill();
+        g.save(); g.fillStyle = 'rgba(10,20,40,0.7)'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, 66 * u); g.quadraticCurveTo(cx, 40 * u, W, 66 * u); g.lineTo(W, H); g.closePath(); g.fill();
         g.fillStyle = 'rgba(255,255,255,0.08)'; for (let i = 0; i < 40; i++) { g.fillRect(i * W / 40, 70 * u + Math.abs(i - 20) * 0.6 * u, W / 80, 30 * u); } g.restore();
         for (const lx of [cx - 60 * u, cx + 60 * u]) { g.fillStyle = '#20262c'; g.fillRect(lx - 0.8 * u, 18 * u, 1.6 * u, 50 * u); g.fillStyle = '#e8eef2'; g.fillRect(lx - 7 * u, 12 * u, 14 * u, 7 * u); }
         if (k) artCrest(g, cx, 42 * u, 50 * u, k); else artBall(g, cx, 42 * u, 16 * u);
@@ -555,7 +555,7 @@
         artBg(g, W, H);
         g.save(); g.translate(cx, 52 * u); g.rotate(-0.05);
         g.fillStyle = '#d9d4c5'; g.fillRect(-36 * u, -30 * u, 72 * u, 62 * u); g.fillStyle = '#f4f1e8'; g.fillRect(-38 * u, -34 * u, 72 * u, 62 * u);
-        artText(g, 'TOPARLAK SPOR', -2 * u, -26 * u, 7 * u, '#0b2a2a');
+        artText(g, 'ROUNDIES SPOR', -2 * u, -26 * u, 7 * u, '#0b2a2a');
         g.fillStyle = '#0b2a2a'; g.fillRect(-34 * u, -21 * u, 64 * u, 0.8 * u);
         g.fillStyle = '#9aa5b1'; g.fillRect(-34 * u, -17 * u, 30 * u, 22 * u);
         g.fillStyle = 'rgba(0,0,0,0.3)'; for (let i = 0; i < 6; i++) g.fillRect(0, -17 * u + i * 4 * u, 30 * u, 1.3 * u); for (let i = 0; i < 4; i++) g.fillRect(-34 * u, 9 * u + i * 4 * u, 64 * u, 1.3 * u);
@@ -570,6 +570,177 @@
     const cards = (S?.p.cards?.length ? S.p.cards : TP.ABILITY_KEYS).slice(-3);
     return [0, 1, 2].map(i => TP.ABILITIES[cards[i]] ? cards[i] : 'star');
   }
+  // ================================================================ 3D RENDER HABER GÖRSELLERİ + EKRAN ARKA PLANLARI
+  // assets/news/manifest.json: { w, h, key:{primary,secondary}, types:{ <tür>: [dosya…] }, bg:{ <ad>: yol } }
+  // Görsellerdeki anahtar renkler (macenta ≈300°, camgöbeği ≈180°) haberin kulübünün c1/c2 renklerine boyanır.
+  // Manifest/görsel yüklenemezse eski prosedürel çizime (drawNewsArt) düşülür.
+  const NA = { st: 'idle', man: null, base: '', imgs: new Map(), recol: new Map(), bgUrl: new Map(), waiters: 0 };
+  const REND_TYPES = ['match', 'win', 'loss', 'press', 'transfer', 'rumor', 'injury', 'recovery', 'award', 'trophy', 'promotion', 'relegation', 'national', 'derby', 'season', 'retire', 'birthday', 'card', 'coach', 'social', 'club', 'trials', 'training', 'contract', 'fans', 'tunnel'];
+  const REND_FALLBACK = { win: 'match', loss: 'match', derby: 'match', recovery: 'training', promotion: 'trophy', relegation: 'loss', award: 'trophy', rumor: 'transfer', contract: 'transfer', coach: 'training', trials: 'training', fans: 'match', tunnel: 'match', season: 'club', retire: 'fans', birthday: 'social', card: 'training', club: 'fans', national: 'match', press: 'club', social: 'fans' };
+  const NEUTRAL = { id: '_neutral', c1: '#1f9e78', c2: '#f4f1e8', name: '', short: '' };
+  function hash32(str) { let h = 2166136261 >>> 0; str = String(str); for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; return (h ^ (h >>> 15)) >>> 0; }
+  function artBase() { const o = TP.CareerUI && TP.CareerUI._artBase; return o || 'assets/news/'; }
+  function naKick() { try { fillArts(); applyBg(true); } catch (e) {} }
+  function loadManifest() {
+    if (NA.st !== 'idle' || typeof fetch !== 'function' || typeof location === 'undefined') { if (NA.st === 'idle') NA.st = 'fail'; return; }
+    NA.st = 'loading';
+    let base; try { base = new URL(artBase(), location.href).href; } catch (e) { NA.st = 'fail'; return; }
+    if (!/\/$/.test(base)) base += '/';
+    NA.base = base;
+    fetch(base + 'manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+      .then(j => { if (!j || !j.types) throw new Error('manifest'); NA.man = j; NA.st = 'ok'; naKick(); })
+      .catch(() => { NA.st = 'fail'; naKick(); });
+  }
+  // yüklü <img> | null (yükleniyor) | false (hata)
+  function naImg(url) {
+    let e = NA.imgs.get(url);
+    if (!e) {
+      const im = new Image(); e = { im, st: 0 }; NA.imgs.set(url, e);
+      try { if (new URL(url, location.href).origin !== location.origin) im.crossOrigin = 'anonymous'; } catch (er) {}
+      im.decoding = 'async';
+      im.onload = () => { e.st = 1; naKick(); }; im.onerror = () => { e.st = -1; naKick(); };
+      im.src = url;
+    }
+    return e.st === 1 ? e.im : e.st === -1 ? false : null;
+  }
+  // anahtar rengi boyama: piksel = beyaz bileşen (min) + kroma × anahtar yönü → beyaz + kroma × hedef renk
+  function rgbOf(hex) { const n = parseInt(String(hex || '#888888').replace('#', '').padEnd(6, '0').slice(0, 6), 16) || 0; return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function recolorPixels(d, P, Q) {
+    const p0 = P[0] / 255, p1 = P[1] / 255, p2 = P[2] / 255, q0 = Q[0] / 255, q1 = Q[1] / 255, q2 = Q[2] / 255;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const mx = r > g ? (r > b ? r : b) : (g > b ? g : b); if (mx < 10) continue;
+      const mn = r < g ? (r < b ? r : b) : (g < b ? g : b); const c = mx - mn; if (c < 8) continue;
+      const sat = c / mx; if (sat < 0.2) continue;
+      let h; if (mx === r) h = (g - b) / c; else if (mx === g) h = (b - r) / c + 2; else h = (r - g) / c + 4;
+      h *= 60; if (h < 0) h += 360;
+      let dh = h - 300; if (dh < 0) dh = -dh; let t0, t1, t2;
+      if (dh <= 46) { t0 = p0; t1 = p1; t2 = p2; } else { dh = h - 180; if (dh < 0) dh = -dh; if (dh > 46) continue; t0 = q0; t1 = q1; t2 = q2; }
+      const wh = dh <= 24 ? 1 : 1 - (dh - 24) / 22;
+      const ws = sat >= 0.45 ? 1 : (sat - 0.2) / 0.25;
+      const w = wh * ws; if (w <= 0) continue;
+      const nr = mn + c * t0, ng = mn + c * t1, nb = mn + c * t2;
+      d[i] = r + (nr - r) * w; d[i + 1] = g + (ng - g) * w; d[i + 2] = b + (nb - b) * w;
+    }
+  }
+  // boyanmış kanvas (dosya × renk çifti) — küçük LRU
+  function recolored(url, club, maxW) {
+    const k = url + '|' + club.c1 + '|' + club.c2 + '|' + maxW;
+    let cv0 = NA.recol.get(k); if (cv0) { NA.recol.delete(k); NA.recol.set(k, cv0); return cv0; }
+    const im = naImg(url); if (!im) return im;
+    const W0 = Math.min(maxW, im.naturalWidth || im.width || maxW), H0 = Math.round(W0 * (im.naturalHeight || im.height || 540) / (im.naturalWidth || im.width || 960));
+    cv0 = document.createElement('canvas'); cv0.width = W0; cv0.height = H0;
+    const g = cv0.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W0, H0);
+    try { const id = g.getImageData(0, 0, W0, H0); recolorPixels(id.data, rgbOf(club.c1), rgbOf(club.c2)); g.putImageData(id, 0, 0); }
+    catch (e) { /* çapraz köken: boyamadan kullan */ }
+    NA.recol.set(k, cv0); if (NA.recol.size > 8) NA.recol.delete(NA.recol.keys().next().value);
+    return cv0;
+  }
+  // haberin 3D render türü
+  function myOutcome(m) {
+    const S = C().state(), pl = matchOf(m);
+    if (pl && S) { const side = pl.h === S.club ? 0 : pl.a === S.club ? 1 : (pl.mySide != null ? pl.mySide : 0); const a = side ? pl.ga : pl.gh, b = side ? pl.gh : pl.ga; return a > b ? 1 : a < b ? -1 : 0; }
+    const sc = /(\d+)\s*-\s*(\d+)/.exec(m.title || '') || /(\d+)\s*-\s*(\d+)/.exec(m.body || '');
+    if (!sc) return null;
+    const tl = String(m.title || '').toLocaleLowerCase('tr');
+    if (/yenil|kaybet|mağlup|hüsran|darbe/.test(tl)) return -1;
+    if (/kazan|galip|zafer|geçti|devirdi|farklı/.test(tl)) return 1;
+    if (S && S.club) { const mm = /^(.*?)\s(\d+)\s*-\s*(\d+)\s(.*)$/.exec(m.title || ''); if (mm) { const h = findClub(mm[1]), a = findClub(mm[4]); const x = +mm[2], y = +mm[3]; if (h === S.club) return x > y ? 1 : x < y ? -1 : 0; if (a === S.club) return y > x ? 1 : y < x ? -1 : 0; } }
+    return 0;
+  }
+  function renderType(m, kind) {
+    const tl = (String(m.title || '') + ' ' + String(m.body || '')).toLocaleLowerCase('tr');
+    switch (kind) {
+      case 'match': { const o = myOutcome(m); return o == null ? (hash32('t' + m.id) & 1 ? 'tunnel' : 'match') : o > 0 ? 'win' : o < 0 ? 'loss' : 'match'; }
+      case 'recover': return 'recovery';
+      case 'promo': return 'promotion';
+      case 'releg': return 'relegation';
+      case 'manager': return /antrenman|idman|çalış|kamp/.test(tl) ? 'training' : 'coach';
+      case 'trial': return 'trials';
+      case 'news': return /antrenman|idman/.test(tl) ? 'training' : /taraftar|tribün|stat/.test(tl) ? 'fans' : (hash32('n' + m.id) % 3 ? 'fans' : 'tunnel');
+      default: return REND_TYPES.indexOf(kind) >= 0 ? kind : 'fans';
+    }
+  }
+  function renderFile(m, type) {
+    const T = NA.man && NA.man.types; if (!T) return null;
+    let t = type, guard = 0;
+    while (t && !(T[t] && T[t].length) && guard++ < 4) t = REND_FALLBACK[t];
+    if (!t || !T[t] || !T[t].length) { const any = Object.keys(T).find(x => T[x] && T[x].length); if (!any) return null; t = any; }
+    const list = T[t];
+    return NA.base + list[hash32((m.id || 0) + ':' + (m.season || 0) + ':' + t) % list.length];
+  }
+  // haberin "sahibi" kulüp (renkler bu kulübe boyanır)
+  function newsClub(m, kind) {
+    const Cr = C(), S = Cr.state();
+    const my = S && S.club ? Cr.club(S.club) : null;
+    if (kind === 'national') return { id: '_tr', name: 'Türkiye', short: 'TÜR', c1: '#e30a17', c2: '#ffffff', prestige: 5 };
+    if (kind === 'transfer' || kind === 'rumor' || kind === 'contract' || kind === 'club') { const id = findClub(m.title) || findClub(m.body); if (id) { try { return Cr.club(id); } catch (e) {} } }
+    return my || NEUTRAL;
+  }
+  function matchTeams(m) {
+    const Cr = C(), pl = matchOf(m);
+    const club = (id) => { try { return id ? Cr.club(id) : null; } catch (e) { return null; } };
+    if (pl) return { h: club(pl.h), a: club(pl.a), sc: [pl.gh, pl.ga], comp: pl.compName };
+    const mm = /^(.*?)\s(\d+)\s*-\s*(\d+)\s(.*)$/.exec(m.title || '');
+    if (mm) return { h: club(findClub(mm[1])), a: club(findClub(mm[4])), sc: [+mm[2], +mm[3]] };
+    const b = /(\d+)\s*-\s*(\d+)/.exec(m.body || '');
+    return { h: null, a: null, sc: b ? [+b[1], +b[2]] : null };
+  }
+  // görsel + yayın tarzı katmanlar
+  function composeNewsArt(g, W, H, m, kind, base) {
+    const u = H / 100, cx = W / 2, Cr = C(), S = Cr.state();
+    const myClub = S && S.club ? Cr.club(S.club) : null;
+    // cover yerleşim (dikeyde biraz yukarıdan kırp: yüzler/ana obje üst-orta bölgede)
+    const iw = base.width, ih = base.height, sc = Math.max(W / iw, H / ih), dw = iw * sc, dh = ih * sc;
+    g.drawImage(base, (W - dw) / 2, (H - dh) * 0.42, dw, dh);
+    // okunurluk: alttan teal-siyah degrade + kenar kararması
+    let gr = g.createLinearGradient(0, H * 0.45, 0, H);
+    gr.addColorStop(0, 'rgba(4,22,24,0)'); gr.addColorStop(1, 'rgba(4,22,24,0.72)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    gr = g.createLinearGradient(0, 0, 0, H * 0.3); gr.addColorStop(0, 'rgba(4,22,24,0.38)'); gr.addColorStop(1, 'rgba(4,22,24,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H * 0.3);
+    const rg = g.createRadialGradient(cx, H * 0.5, Math.min(W, H) * 0.35, cx, H * 0.5, Math.max(W, H) * 0.75);
+    rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,0.38)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    const tag = KIND_TAG[kind] || 'HABER';
+    const bad = kind === 'injury' || kind === 'releg' || kind === 'derby';
+    const crestAt = (c, x, y, s) => { if (c) { try { TP.Crest.draw(g, x, y, s, fullClub(c)); } catch (e) {} } };
+    if (kind === 'match' || kind === 'derby') {
+      const t = matchTeams(m);
+      let h = t.h, a = t.a;
+      if (kind === 'derby' && (!h || !a)) { h = h || myClub; if (!a) { const txt = (m.title || '') + ' ' + (m.body || ''); const id = findClub(txt.split(myClub ? myClub.name : '§').join(' ')); try { a = id ? Cr.club(id) : null; } catch (e) {} } }
+      // alt üçte bir skor bandı (yayın tarzı)
+      const bw = Math.min(W * 0.86, 150 * u), bh = 22 * u, bx = cx - bw / 2, by = H - bh - 7 * u;
+      g.fillStyle = 'rgba(5,24,26,0.9)'; rr(g, bx, by, bw, bh, 3 * u); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = Math.max(1, 0.5 * u); g.stroke();
+      const hasSc = t.sc && kind === 'match' || (t.sc && kind === 'derby');
+      const sw = 34 * u;
+      g.fillStyle = '#f4f1e8'; rr(g, cx - sw / 2, by + 2.5 * u, sw, bh - 5 * u, 2 * u); g.fill();
+      artText(g, hasSc ? `${t.sc[0]} - ${t.sc[1]}` : 'VS', cx, by + bh / 2 + 0.5 * u, (hasSc ? 13 : 10) * u, '#0b2a2a');
+      const side = (c, right) => {
+        if (!c) return;
+        const x0 = right ? cx + sw / 2 + 4 * u : cx - sw / 2 - 4 * u;
+        const cs = 30 * u;
+        crestAt(c, right ? bx + bw - cs * 0.42 : bx + cs * 0.42, by + bh / 2 - 3 * u, cs);
+        const label = String(c.short || c.name || '').toLocaleUpperCase('tr').slice(0, 4);
+        artText(g, label, right ? x0 + (bx + bw - cs * 0.9 - x0) / 2 : x0 - (x0 - bx - cs * 0.9) / 2, by + bh / 2 + 0.5 * u, 10 * u, '#fff', 'center', 900);
+      };
+      side(h, false); side(a, true);
+      const comp = t.comp ? String(t.comp).toLocaleUpperCase('tr').slice(0, 26) : '';
+      if (comp && W > 400) artText(g, comp, cx, by - 4 * u, 4.6 * u, 'rgba(255,255,255,0.85)', 'center', 800);
+    } else if (kind === 'transfer' || kind === 'rumor' || kind === 'contract' || kind === 'club') {
+      const k = newsClub(m, kind);
+      if (k && k !== NEUTRAL) crestAt(k, W - 24 * u, H - 26 * u, 40 * u);
+      if (kind === 'rumor') artText(g, '?', W - 46 * u, H - 40 * u, 20 * u, '#ffd23f');
+    } else if (kind === 'national') {
+      artFlagTR(g, W - 40 * u, H - 30 * u, 32 * u, 22 * u);
+    } else if (myClub) {
+      const big = kind === 'trophy' || kind === 'promo' || kind === 'releg' || kind === 'season';
+      const s = big ? 34 * u : 22 * u;
+      crestAt(myClub, W - s * 0.62 - 3 * u, H - s * 0.66 - 3 * u, s);
+    }
+    artTag(g, tag, 5 * u, 6 * u, u, bad ? '#ff6b6b' : kind === 'national' ? '#ffffff' : '#ffd23f', bad ? '#fff' : kind === 'national' ? '#c00812' : '#1a1405');
+    g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(0, H - Math.max(2, u * 0.8), W, Math.max(2, u * 0.8));
+  }
+  // null → henüz hazır değil (ağ bekleniyor); dize → dataURL
   function artURL(m, sz) {
     const size = ART_SIZES[sz] || ART_SIZES.th;
     const cache = artCache(size), key = m.id + '|' + m.season;
@@ -578,44 +749,153 @@
     const kind = newsKind(m);
     if (kind === 'card' && !TP.Icons.ready(newsCards(C().state()))) return null;
     const { width: W, height: H, limit } = size;
+    if (NA.st === 'idle') loadManifest();
+    if (NA.st === 'loading') return null;
+    let base = null;
+    if (NA.st === 'ok' && TP.Crest) {
+      const file = renderFile(m, renderType(m, kind));
+      if (file) { base = recolored(file, newsClub(m, kind), 960); if (base === null) return null; }
+    }
     const cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H;
     const g = cvs.getContext('2d'); if (!g) return BLANK;
     let url = BLANK;
-    try { drawNewsArt(g, W, H, m, kind); url = cvs.toDataURL('image/png'); }
-    catch (e) { console.warn('[kariyer haber görseli]', e); }
+    try { if (base) composeNewsArt(g, W, H, m, kind, base); else drawNewsArt(g, W, H, m, kind); url = cvs.toDataURL('image/jpeg', sz === 'hd' ? 0.88 : 0.84); }
+    catch (e) { console.warn('[kariyer haber görseli]', e); try { drawNewsArt(g, W, H, m, kind); url = cvs.toDataURL('image/jpeg', 0.86); } catch (e2) {} }
     const fontsOk = !document.fonts || !document.fonts.check || document.fonts.check('900 20px Rubik');
     if (fontsOk) { cache.set(key, url); if (cache.size > limit) cache.delete(cache.keys().next().value); }
     return url;
   }
-  // liste/detay için <img>: önbellekteyse hemen, değilse fillArts() doldurur
+  // liste/detay için <img>: önbellekteyse hemen, değilse fillArts() kare kare doldurur
   function artImg(m, sz, cls) {
     const src = (sz === 'hd' ? artURL(m, sz) : artCache(ART_SIZES[sz]).get(m.id + '|' + m.season)) || BLANK;
     return `<img class="ka-art ka-art-${sz} ${cls || ''}" src="${src}" alt="" data-art="${m.id}" data-sz="${sz}"${src === BLANK ? ' data-pending="1"' : ''}>`;
   }
-  let artTimer = 0;
+  let artTimer = 0, artTimeout = 0;
   function fillArts() {
-    const r = $root(); if (!r || artTimer) return;
+    const r = $root(); if (!r || artTimer || typeof requestAnimationFrame !== 'function') return;
     const step = () => {
       artTimer = 0;
       const imgs = r.querySelectorAll('img[data-pending]'); if (!imgs.length || !C() || !C().active()) return;
-      const box = C().inbox(); const t0 = performance.now();
-      for (const im of imgs) {
+      const box = C().inbox(); const t0 = performance.now(); let waiting = false;
+      // önce büyük (hd) görsel, sonra görünür sıradakiler
+      const list = Array.from(imgs).sort((a, b) => (b.dataset.sz === 'hd') - (a.dataset.sz === 'hd'));
+      for (const im of list) {
         const m = box.find(x => x.id === +im.dataset.art);
-        const src = m ? artURL(m, im.dataset.sz) : null;
-        if (m && src === null) continue;
-        im.removeAttribute('data-pending');
-        if (src) im.src = src;
-        if (performance.now() - t0 > 12) break;
+        if (!m) { im.removeAttribute('data-pending'); continue; }
+        const url = artURL(m, im.dataset.sz);
+        if (url == null) { waiting = true; continue; }
+        im.removeAttribute('data-pending'); im.src = url;
+        if (performance.now() - t0 > 10) break;
       }
-      if (r.querySelector('img[data-pending]')) artTimer = requestAnimationFrame(step);
+      if (!r.querySelector('img[data-pending]')) return;
+      if (waiting && performance.now() - t0 < 2) { clearTimeout(artTimeout); artTimeout = setTimeout(() => fillArts(), 80); }
+      else artTimer = requestAnimationFrame(step);
     };
     artTimer = requestAnimationFrame(step);
   }
 
   let sceneTimer, currentScene;
+  // ---------------------------------------------------------------- ekran arka planları (assets/bg, boyanmış + bulanık, teal örtü altında)
+  const BG = { el: null, cur: '', want: '', layers: null, flip: 0 };
+  function bgName() {
+    const v = ui.view;
+    if (v === 'prematch') return 'tunnel';
+    if (v === 'post') return 'locker-room';
+    if (v === 'trials') return 'training-ground';
+    if (v === 'signing') return 'office';
+    if (v === 'hub') return ({ train: 'training-ground', inbox: 'press-room', transfer: 'office', life: 'office', player: 'locker-room', cxtraits: 'locker-room', cxstyle: 'training-ground', cxcoop: 'training-ground', cxsponsor: 'office' })[ui.tab] || 'stadium-night';
+    return 'stadium-night';
+  }
+  function bgClub() { try { const S = C() && C().state(); if (S && S.club) return C().club(S.club); } catch (e) {} return NEUTRAL; }
+  function applyBg(late) {
+    const r = $root(); if (!r || typeof document === 'undefined') return;
+    if (!BG.el) {
+      BG.el = document.createElement('div'); BG.el.className = 'ka-bgl'; BG.el.setAttribute('aria-hidden', 'true');
+      BG.layers = [document.createElement('i'), document.createElement('i')]; BG.layers.forEach(x => BG.el.appendChild(x));
+    }
+    if (BG.el.parentNode !== r || r.firstChild !== BG.el) r.insertBefore(BG.el, r.firstChild);
+    if (NA.st === 'idle') loadManifest();
+    if (NA.st !== 'ok' || !NA.man.bg) return;
+    const name = bgName(), club = bgClub(), rel = NA.man.bg[name] || NA.man.bg['stadium-night'];
+    if (!rel) return;
+    const want = name + '|' + club.c1 + '|' + club.c2;
+    if (BG.cur === want) return;
+    BG.want = want;
+    const done = (url) => {
+      if (BG.want !== want || !url) return;
+      BG.cur = want; BG.flip ^= 1;
+      const on = BG.layers[BG.flip], off = BG.layers[BG.flip ^ 1];
+      on.style.backgroundImage = `url("${url}")`; on.classList.add('on'); off.classList.remove('on');
+    };
+    if (NA.bgUrl.has(want)) { done(NA.bgUrl.get(want)); return; }
+    let src; try { src = new URL(rel, NA.base).href; } catch (e) { return; }
+    const cvs = recolored(src, club, 1280);
+    if (cvs === null) return; // yükleniyor → naKick tekrar çağırır
+    if (cvs === false) { NA.bgUrl.set(want, ''); return; }
+    const fin = (url) => { NA.bgUrl.set(want, url); if (NA.bgUrl.size > 24) { const k0 = NA.bgUrl.keys().next().value; const u0 = NA.bgUrl.get(k0); NA.bgUrl.delete(k0); if (u0 && u0.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(u0), 3000); } done(url); };
+    if (cvs.toBlob) cvs.toBlob(b => fin(b ? URL.createObjectURL(b) : ''), 'image/jpeg', 0.85);
+    else fin(cvs.toDataURL('image/jpeg', 0.85));
+  }
+
   // ---------------------------------------------------------------- render
+  // ---------------------------------------------------------------- vurgu rengi = kulübün rengi
+  // kulüpsüz → karakterin forma rengi; milli maç ekranları → milli takım rengi. Lacivert zeminde okunmazsa açılmış bir ton (--ka-acc-nav) kullanılır.
+  const NAVY = [13, 28, 56];
+  const rgbArr = (h) => { const n = parseInt(String(h || '').replace('#', '').padEnd(6, '0').slice(0, 6), 16) || 0; return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const relLum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ctr = (a, b) => { const x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const hexOf = (c) => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  // lacivert üstünde görünür ton: yeterli kontrast yoksa beyaza doğru aç
+  function onNavy(h) { let c = rgbArr(h); for (let i = 0; i < 10 && ctr(c, NAVY) < 3; i++) c = c.map(v => v + (255 - v) * 0.22); return hexOf(c); }
+  let accKey = '';
+  function accentColor() {
+    const Cr = C(); const S = Cr && Cr.state && Cr.state(); if (!S) return null;
+    let nat = false;
+    try {
+      if (ui.view === 'prematch') { const u = Cr.upcoming(); nat = !!(u && u.fx && u.fx.nat); }
+      else if (ui.view === 'post') { const m = ui.post && ui.post.match; nat = !!(m && (m.comp === 'nat' || m.nat)); }
+    } catch (e) {}
+    if (nat) { try { const n = Cr.club('TR'); if (n && n.c1) return n.c1; } catch (e) {} return '#D93F3F'; }
+    if (S.club) { try { const k = Cr.club(S.club); if (k && k.c1) return k.c1; } catch (e) {} }
+    return (S.p && S.p.char && S.p.char.c1) || null;
+  }
+  function applyAccent(r) {
+    const col = accentColor(); if (!col) return;
+    if (TP.Theme && TP.Theme.setAccent) TP.Theme.setAccent(col);
+    if (accKey === col) return; accKey = col;
+    const nav = onNavy(col), navInk = ctr(rgbArr(nav), [255, 255, 255]) >= ctr(rgbArr(nav), [26, 20, 5]) ? '#FFFFFF' : '#1A1405';
+    r.style.setProperty('--ka-acc-nav', nav); r.style.setProperty('--ka-acc-nav-ink', navInk);
+  }
+  // banner şeritleri için iki kulüp rengi: lacivertte daha görünür olan öne
+  function stripeCols(c) {
+    if (!c) return [null, null];
+    // çok açık renkler (beyaz forma) lacivertte göz yormasın: biraz kıs
+    const tame = (h) => relLum(rgbArr(h)) > 0.7 ? hexOf(rgbArr(h).map((v, i) => v + (NAVY[i] - v) * 0.3)) : h;
+    const a = c.c1 || '#888888', b = c.c2 || a;
+    return (ctr(rgbArr(a), NAVY) >= ctr(rgbArr(b), NAVY) ? [a, b] : [b, a]).map(tame);
+  }
+  // kart başlıkları (.ka-h): BÜYÜK HARF metinleri cümle düzenine çevir (E tasarımı: "Gelen kutusu")
+  const KEEP_UP = new Set(['XP', 'GP', 'ÖP', 'TD', 'VS', 'TR', 'MVP', 'OVR', 'P1', 'P2']);
+  function sentence(t, first) {
+    return t.split(' · ').map((seg, si) => {
+      if (!/\p{Lu}{2}/u.test(seg) || seg !== seg.toLocaleUpperCase('tr')) return seg;
+      let out = seg.split(/(\s+)/).map(w => KEEP_UP.has(w.replace(/[^\p{L}\d]/gu, '')) || /\d/.test(w) ? w : w.toLocaleLowerCase('tr')).join('');
+      if (first && si === 0) out = out.replace(/\p{L}/u, ch => ch.toLocaleUpperCase('tr'));
+      return out;
+    }).join(' · ');
+  }
+  function tidyHeads(r) {
+    r.querySelectorAll('.ka-h').forEach(h => {
+      let first = true;
+      for (const n of h.childNodes) {
+        if (n.nodeType === 3) { if (n.nodeValue.trim()) { n.nodeValue = sentence(n.nodeValue, first); first = false; } }
+        else if (!n.classList || !n.classList.contains('ka-link')) first = false;
+      }
+    });
+  }
   function render() {
     const r = $root(); if (!r) return;
+    try { applyAccent(r); } catch (e) {}
     kits = [];
     let html = '';
     try {
@@ -640,11 +920,12 @@
       }, 3000);
     }
     r.innerHTML = `<div class="ka-root ka-v-${ui.view}">${html}</div>`;
+    tidyHeads(r);
     TP.Icons.paint(r);
     if (scene) {
       for (const child of r.firstElementChild.children) child.inert = !child.classList.contains('ka-scene');
     }
-    drawAll(); startLoop(); fillArts();
+    applyBg(); drawAll(); startLoop(); fillArts();
     if (ui.view === 'hub') takeSnap();
     const f = r.querySelector('.ka-scene button') || r.querySelector('[data-autofocus]') || r.querySelector('.ka-mbox .btn.primary') || r.querySelector('.ka-back');
     if (f && f.focus) try { f.focus({ preventScroll: true }); } catch (e) {}
@@ -659,7 +940,7 @@
   // ================================================================ SLOTLAR
   function vSlots() {
     const sl = C().slots();
-    return topbar('Kariyer Kayıtları', '3 kayıt yuvası') + `<main class="ka-main"><div class="ka-slots">${sl.map(s => {
+    return topbar('Kariyer Kayıtları', '3 kayıt yuvası') + `<main class="ka-main ka-dark ka-stage-main"><div class="ka-slots">${sl.map(s => {
       if (!s.exists) return `<div class="ka-slot empty"><div class="ka-slot-n">YUVA ${s.n}</div><div class="ka-slot-plus">+</div><button class="btn primary" data-a="newCareer" data-n="${s.n}">Yeni Kariyer</button></div>`;
       const m = s.sum;
       return `<div class="ka-slot">
@@ -679,7 +960,7 @@
   function vWizard() {
     const w = ui.wiz; const P = C().POS;
     const preview = (pos) => { const b = P[pos].base; return C().ATTRS.map(k => `<span><small>${C().ATTR_SHORT[k]}</small><b>${b[k]}</b></span>`).join(''); };
-    return topbar('Yeni Kariyer', 'Oyuncunu yarat') + `<main class="ka-main"><div class="ka-wiz">
+    return topbar('Yeni Kariyer', 'Oyuncunu yarat') + `<main class="ka-main ka-dark ka-stage-main"><div class="ka-wiz">
       <div class="ka-wiz-look">
         ${hero(Object.assign({}, w.char, { name: w.name }), 'ka-wiz-av')}
         <div class="ka-row center"><button class="btn small" data-a="wizEdit">🎨 Görünümü Düzenle</button><button class="btn ghost small" data-a="wizMain">Menü karakterini kullan</button></div>
@@ -722,7 +1003,7 @@
   function vSigning() {
     const S = C().state();
     const offs = C().offers();
-    return topbar('Teklifler', `Seçme puanın: ${S.trials.score}/100`) + `<main class="ka-main"><div class="ka-sign">
+    return topbar('Teklifler', `Seçme puanın: ${S.trials.score}/100`) + `<main class="ka-main ka-dark ka-stage-main"><div class="ka-sign">
       <h2>${offs.length > 1 ? 'KULÜPLER SENİ İSTİYOR' : 'BİR KAPI AÇILDI'}</h2>
       <p class="ka-muted">Birini seç ve ilk sözleşmeni imzala. Amatör ligde maaş sembolik; asıl ödül forma ve süre.</p>
       <div class="ka-offer-cards">${offs.map(o => offerCard(o, true)).join('')}</div>
@@ -741,9 +1022,104 @@
   function fact(l, v) { return `<div class="ka-fact"><small>${esc(l)}</small><b>${esc(v)}</b></div>`; }
 
   // ================================================================ MERKEZ (HUB)
+  // "E · Menajer Masası": solda lacivert yan menü, sağda lacivert banner + beyaz kartlar
+  const svgI = (d, s = 17, sw = 2) => `<svg class="ka-ic" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICP = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    inbox: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    player: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    train: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    cxtraits: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    table: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+    rival: '<circle cx="9" cy="14" r="5"/><path d="M12 10l8-4v4l-6 2"/>',
+    career: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+    legendPath: '<path d="M5 21V4h12l-2 4 2 4H5"/>',
+    transfer: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    cxsponsor: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+    life: '<path d="M4 9h13v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
+    cxtrophy: '<circle cx="12" cy="15" r="5"/><path d="M8.5 3l3.5 7 3.5-7"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    cxstyle: '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4a4 4 0 0 1-8 0z"/>',
+    cxcoop: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+    dot: '<circle cx="12" cy="12" r="3"/>',
+    back: '<path d="M15 6l-6 6 6 6"/>',
+    next: '<path d="M9 6l6 6-6 6"/>',
+    whistle: '<circle cx="9" cy="14" r="5"/><path d="M12 10l8-4v4l-6 2"/>',
+    pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    paper: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+    phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+    cross: '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/>',
+    flag: '<path d="M5 21V4h12l-2 4 2 4H5"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+    money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+  };
+  const ic = (k, s, sw) => svgI(ICP[k] || ICP.dot, s, sw);
+  const POS_SHORT = { FW: 'FOR', MF: 'OS', DF: 'DEF' };
+  // banner şeritleri: turuncu + kulüp rengi (yarı saydam)
+  function stripes(club) {
+    const [a, b] = stripeCols(club);
+    return `<svg class="ka-ban-stripes" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path class="s1" d="M540 0 H650 L500 200 H390 Z"${a ? ` style="fill:${esc(a)}"` : ''}/><path class="s2" d="M680 0 H716 L566 200 H530 Z"${b ? ` style="fill:${esc(b)}"` : ''}/></svg>`;
+  }
+  function nextLabel(u, S) {
+    if (!u) return '';
+    const plays = u.fx && (u.role === 'start' || u.role === 'sub');
+    const first = isFirstLeagueMatch(S, u);
+    return u.kind === 'end' ? 'Sezon sonu törenine geç'
+      : TP.CareerJourney?.deadline() ? 'Transfer son günü'
+      : plays ? (first ? 'İlk maça hazırlan' : 'Maça hazırlan')
+      : u.fx ? 'Maç sonucuna geç' : 'Takvimde ilerle';
+  }
+  const seasonTxt = (Cr, S) => { const y = Cr.START_YEAR + S.season - 1; return `${y}-${String(y + 1).slice(2)}`; };
+  function clubBanner(u) {
+    const Cr = C(), S = Cr.state(), p = Cr.player();
+    const club = S.club ? Cr.club(S.club) : null;
+    const tr = club ? tableRowOf(club.id) : null;
+    const [mon, wk] = u ? String(u.label).split(' · ') : ['', ''];
+    const pills = [];
+    if (tr) pills.push(`${tr.row.pos}. sıra · ${tr.row.pts} puan`);
+    pills.push(p.contract ? 'Rol: ' + Cr.ROLES[p.contract.role] : 'Serbest oyuncu');
+    if (TP.CareerJourney?.captain()) pills.push('Kaptan');
+    const label = nextLabel(u, S);
+    return `<section class="ka-ban ka-dark" aria-label="Kulüp">${stripes(club)}
+      <div class="ka-ban-in">
+        <div class="ka-ban-id">${club ? badge(club, 'ban') : '<div class="ka-noclub">?</div>'}
+          <div class="ka-ban-tx"><small class="ka-ban-sub">${club ? esc(Cr.leagueName(club.league)) : 'Kulüpsüz'} · ${seasonTxt(Cr, S)}</small>
+            <h1 class="ka-ban-name">${club ? esc(club.name) : 'Serbest oyuncu'}</h1>
+            <div class="ka-ban-pills">${pills.map(x => `<span class="ka-bp">${esc(x)}</span>`).join('')}</div></div></div>
+        <div class="ka-ban-r">
+          <div class="ka-ban-meta">${u ? `<span>${ic('cal', 16)}<b>${esc(wk || '')}</b> · ${esc(mon || '')}</span>` : ''}
+            <button class="ka-ban-m" data-a="tab" data-t="life" title="Bakiye">${ic('money', 16)}<b>${M(p.money)}</b></button>
+            <button class="ka-ban-m" data-a="tab" data-t="train" title="Kondisyon">${ic('heart', 16)}<b>${p.fitness}</b>/100</button></div>
+          ${u ? `<button class="ka-go" data-a="nextMatch"${ui.tab === 'home' ? ' data-autofocus' : ''}>Devam: ${esc(label)} ${ic('next', 18, 3)}</button>` : ''}
+        </div>
+      </div></section>`;
+  }
+  function playerBanner() {
+    const Cr = C(), S = Cr.state(), p = Cr.player(), c = p.contract;
+    const club = S.club ? Cr.club(S.club) : null;
+    const num = p.char && p.char.number;
+    const pills = [`<span class="ka-bp acc">${esc(p.posName)}</span>`, `<span class="ka-bp">${TP.CareerJourney?.captain() ? '© ' : ''}${c ? Cr.ROLES[c.role] : 'Serbest oyuncu'}</span>`, `<span class="ka-bp">${p.age} yaş · ${esc(Cr.nationName ? Cr.nationName('TR') : 'Türkiye')}</span>`];
+    return `<section class="ka-ban ka-ban-pl ka-dark" aria-label="Oyuncu">${stripes(club)}
+      <div class="ka-ban-in">
+        <div class="ka-ban-id">${avatar(meChar(), 'ka-ban-av')}
+          <div class="ka-ban-tx"><small class="ka-ban-sub">${club ? badge(club, 'sm') : ''}${club ? esc(club.name) : 'Kulüpsüz'}${num ? ' · #' + num : ''}</small>
+            <h1 class="ka-ban-name">${esc(p.name)}</h1>
+            <div class="ka-ban-pills">${pills.join('')}</div>
+            <div class="ka-ban-xp"><span>Seviye ${p.level}</span>${bar(p.xp, p.xpNeed, 'w', 'Seviye ilerlemesi')}<small>${p.xp}/${p.xpNeed} XP</small></div></div></div>
+        <div class="ka-ban-r row">
+          <dl class="ka-ban-kv"><div><dt>Piyasa değeri</dt><dd>${M(p.value)}</dd></div><div><dt>Sözleşme</dt><dd>${c ? c.years + ' yıl kaldı' : '—'}</dd></div>
+            <div><dt>Maaş</dt><dd>${c ? M(c.wage) + ' / hf' : '—'}</dd></div><div><dt>Potansiyel</dt><dd>${p.pot.join('–')}</dd></div></dl>
+          <div class="ka-ban-ovr"><b>${p.ovr}</b><small>Genel güç</small></div>
+        </div>
+      </div></section>`;
+  }
   function vHub() {
     const Cr = C(), S = Cr.state(), p = Cr.player();
-    const clubC = S.club ? Cr.club(S.club) : null;
     const un = Cr.unread(), offers = Cr.offers().length;
     const traits = TP.CareerTraits;
     const unlock = traits?.nextUnlock();
@@ -759,37 +1135,28 @@
     const sections = HUB_SECTIONS.map(section => ({ ...section, tabs: section.tabs.filter(([id]) =>
       baseTabs.includes(id) || UIX.tabs.some(t => t.id === id)) }));
     sections[3].tabs.push(...extensions.map(t => [t.id, t.name]));
-    const selected = sections.find(section => section.tabs.some(([id]) => ui.tab === id)) || sections[0];
-    const dot = (n, cls = '') => n ? `<i class="ka-dot ${cls}">${n}</i>` : '';
-    const mailDot = un ? `<i class="ka-dot" role="img" aria-label="${un} bildirim">${un}</i>` : '';
-    const playerDot = playerActions.length ? `<i class="ka-dot y" role="img" aria-label="${playerActions.length} bekleyen işlem">${playerActions.length}</i>` : '';
-    const nav = sections.map(section => {
-      const active = section === selected;
-      return `<button class="ka-tab ${active ? 'on' : ''}" ${active ? 'aria-current="true"' : ''} data-a="tab" data-t="${active ? ui.tab : section.tabs[0]?.[0] || 'home'}">
-        ${section.name}${section === sections[0] ? mailDot : section === sections[1] ? playerDot : section === sections[3] ? dot(offers, 'y') : ''}</button>`;
-    }).join('');
-    const subnav = selected.tabs.map(([id, name]) =>
-      `<button class="ka-tab ${ui.tab === id ? 'on' : ''}" ${ui.tab === id ? 'aria-current="page"' : ''} data-a="tab" data-t="${id}">${esc(name)}${id === 'inbox' ? mailDot : ''}</button>`).join('');
+    const dot = (n, cls, label) => n ? `<i class="ka-dot ${cls || ''}" role="img" aria-label="${esc(label)}">${n}</i>` : '';
+    const badgeFor = (id) => id === 'inbox' ? dot(un, '', `${un} okunmamış`)
+      : id === 'player' ? dot(playerActions.length, 'y', `${playerActions.length} bekleyen işlem`)
+      : id === 'transfer' ? dot(offers, 'y', `${offers} teklif`) : '';
+    const nav = sections.map(section => `<div class="ka-side-grp" role="group" aria-label="${esc(section.name)}"><span class="ka-side-h" aria-hidden="true">${esc(section.name)}</span>
+      ${section.tabs.map(([id, name]) => `<button class="ka-side-it ${ui.tab === id ? 'on' : ''}" ${ui.tab === id ? 'aria-current="page"' : ''} data-a="tab" data-t="${id}">${ic(id)}<span>${esc(name)}</span>${badgeFor(id)}</button>`).join('')}</div>`).join('');
     const u = Cr.upcoming();
-    const band = `<div class="ka-band">
-      ${clubC ? badge(clubC, 'xl') : '<div class="ka-noclub">?</div>'}
-      <div class="ka-band-club"><b>${clubC ? esc(clubC.name) : 'KULÜPSÜZ'}</b><small>${clubC ? esc(Cr.leagueName(clubC.league)) : 'Serbest oyuncu'} · ${u ? esc(u.label) : ''}</small></div>
-      <div class="ka-band-stats">
-        <button class="ka-metric" data-a="tab" data-t="life">${fact('Bakiye', M(p.money))}</button>
-        <button class="ka-metric" data-a="tab" data-t="train">${fact('Kondisyon', p.fitness + '/100')}</button>
-      </div>
-      ${extSlot('band', { u })}
-      ${ui.tab === 'player' ? '' : `<button class="ka-band-me ka-metric" data-a="tab" data-t="player">${avatar(meChar(), 'ka-band-av')}<div><b>${esc(p.name)}</b><small>Seviye ${p.level}</small></div></button>`}
-    </div>`;
+    const side = `<aside class="ka-side ka-dark">
+      <div class="ka-side-logo"><b>ROUNDIES</b><small>KARİYER</small></div>
+      <button class="ka-side-me" data-a="tab" data-t="player">${avatar(meChar(), 'ka-side-av')}<span><b>${esc(p.name)}</b><small>${POS_SHORT[p.pos] || p.pos} · ${p.ovr} · Sv. ${p.level}</small></span></button>
+      <nav class="ka-side-nav ka-hub-nav" aria-label="Kariyer">${nav}</nav>
+      <button class="ka-back ka-side-back" data-a="back" title="Geri (Esc)">${ic('back', 16, 2.5)}<span>${ui.tab === 'home' ? 'Kayıtlara dön' : 'Özete dön'}</span><kbd>Esc</kbd></button>
+    </aside>`;
     const extTab = UIX.tabs.find(t => t.id === ui.tab);
     let body = extTab ? (() => { try { return extTab.render(); } catch (e) { console.error(e); return empty('Bu bölüm açılamadı.'); } })()
       : ({ player: tPlayer, train: tTrain, cal: tCal, table: tTable, inbox: tInbox, transfer: tTransfer, life: tLife, career: tCareer, settings: tSettings }[ui.tab] || tHome)(playerActions);
     if (!extTab && ui.tab === 'career') body += extSlot(ui.tab, { u });
-    return topbar('', '', `<nav class="ka-tabs ka-hub-nav" aria-label="Kariyer">${nav}</nav>`) + band
-      + `<nav class="ka-tabs ka-hub-sub" aria-label="${selected.name} bölümleri">${subnav}</nav>` + `<main class="ka-main">${body}</main>`;
+    const banner = ui.tab === 'player' ? playerBanner() : clubBanner(u);
+    return `<div class="ka-shell">${side}<main class="ka-main ka-hub-main ka-t-${esc(ui.tab)}">${banner}${extSlot('band', { u })}<div class="ka-hub-body">${body}</div></main></div>`;
   }
 
-  // ---------------- Ana Sayfa
+  // ---------------- Ana Sayfa (Özet)
   function tableRowOf(id) {
     try { const c = C().club(id); if (!c || !c.league) return null; const t = C().table(c.league); const r = t.find(x => x.id === id); return r ? { row: r, n: t.length } : null; } catch (e) { return null; }
   }
@@ -808,60 +1175,127 @@
     return state.season === 1 && (!upcoming.fx || upcoming.fx.comp === 'league') &&
       !state.played.some(match => match.comp === 'league' && match.rating != null);
   }
+  // mini saha: maç formatına göre iki takımın dizilişi (kendi renkleri; sen turuncu halkalı)
+  function miniPitch(u) {
+    const n = Math.max(1, Math.min(6, u.fmt || 3));
+    const lay = { 1: [[.5]], 2: [[.35], [.65]], 3: [[.5], [.28, .72]], 4: [[.5], [.3, .7], [.5]], 5: [[.5], [.25, .75], [.3, .7]], 6: [[.5], [.25, .75], [.2, .5, .8]] }[n] || [[.5]];
+    const cols = [.1, .27, .42];
+    const dots = (side, club, mine) => {
+      let out = '', idx = 0;
+      lay.forEach((ys, ci) => ys.forEach(y => {
+        const x = side === 0 ? cols[ci] : 1 - cols[ci];
+        const me = mine && ci === lay.length - 1 && idx++ === 0;
+        out += `<circle cx="${(x * 520).toFixed(0)}" cy="${(y * 300).toFixed(0)}" r="${me ? 17 : 14}" style="fill:${esc(club.c1 || '#888')};stroke:${me ? 'var(--e-acc)' : esc(club.c2 || '#fff')}" stroke-width="${me ? 5 : 3}"/>`;
+      }));
+      return out;
+    };
+    return `<svg class="ka-mpitch" viewBox="0 0 520 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${n}v${n} diziliş">
+      <rect width="520" height="300" class="g"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => i % 2 ? `<rect x="${i * 65}" width="65" height="300" class="g2"/>` : '').join('')}
+      <g class="ln"><rect x="14" y="14" width="492" height="272" rx="2"/><path d="M260 14V286"/><circle cx="260" cy="150" r="46"/><rect x="14" y="95" width="50" height="110"/><rect x="456" y="95" width="50" height="110"/></g>
+      ${dots(0, u.home, u.meSide === 0)}${dots(1, u.away, u.meSide === 1)}<circle cx="260" cy="150" r="7" fill="#fff" stroke="#0A0E14" stroke-width="2"/></svg>`;
+  }
+  function lastMeeting(a, b) {
+    const S = C().state(); const pl = (S.played || []).filter(x => (x.h === a && x.a === b) || (x.h === b && x.a === a));
+    const x = pl[pl.length - 1]; if (!x) return '—';
+    return x.h === a ? `${x.gh} - ${x.ga}` : `${x.ga} - ${x.gh}`;
+  }
+  function preMatchCard(u, p, S, note) {
+    if (!u.fx) {
+      const Cr = C(), it = Cr.calendar().find(x => x.i > u.i && x.fx);
+      if (it) {
+        const fx = it.fx, side = [S.club, 'TR'].includes(fx.h) ? 0 : 1;
+        const pu = { fx, label: it.label, home: Cr.club(fx.h), away: Cr.club(fx.a), meSide: side, fmt: fx.fmt, compName: fx.compName, round: fx.round, allowDraw: fx.allowDraw, role: 'next', roleText: 'Sıradaki maç · ' + it.label, derby: false };
+        return preMatchCard(pu, p, S, `<div class="ka-alert">Bu hafta: ${esc(u.kindName || u.label)} · takvim sıradaki maç haftasına ilerler.</div>`);
+      }
+      return `<section class="ka-card ka-hm-pre"><div class="ka-ch"><h2>${esc(u.kindName || 'Bu hafta')}</h2><span class="ka-ch-r">${esc(u.label)}</span></div>
+        <p class="ka-muted">${u.role === 'none' ? 'Kulübün yok — Transfer & Sözleşme sekmesinden teklifleri değerlendir.' : 'Takvim, sıradaki maç haftasına otomatik ilerler.'}</p>
+        <div class="ka-row"><button class="btn primary" data-a="nextMatch">${esc(nextLabel(u, S))} ›</button></div></section>`;
+    }
+    const H = u.home, A = u.away, th = tableRowOf(H.id), ta = tableRowOf(A.id);
+    const row = (l, a, b) => `<div class="ka-cmp-r"><b>${a}</b><span>${l}</span><b>${b}</b></div>`;
+    const short = (c) => esc(c.short || c.name);
+    return `<section class="ka-card ka-hm-pre">
+      <div class="ka-ch"><h2>${u.role === 'next' ? 'Sıradaki maç' : 'Maç önü'} · ${esc(H.name)} – ${esc(A.name)}</h2><span class="ka-ch-r">${u.role === 'next' ? esc(u.label) + ' · ' : ''}${esc(u.compName)} · ${esc(u.round)} · ${u.meSide === 0 ? 'İç saha' : 'Deplasman'}</span></div>
+      <div class="ka-hm-pre-b">
+        <div class="ka-hm-pitch">${miniPitch(u)}</div>
+        <div class="ka-cmp2">
+          <div class="ka-cmp-top"><span class="ka-cmp-t">${badge(H, 'md')}<b>${short(H)}</b></span><span class="ka-cmp-vs">VS</span><span class="ka-cmp-t rt"><b>${short(A)}</b>${badge(A, 'md')}</span></div>
+          ${row('Sıra', th ? th.row.pos + '.' : '—', ta ? ta.row.pos + '.' : '—')}
+          ${row('Son 5', th && th.row.form.length ? `<span class="ka-f5">${formFm(th.row.form)}</span>` : '—', ta && ta.row.form.length ? `<span class="ka-f5">${formFm(ta.row.form)}</span>` : '—')}
+          ${row('Atılan / yenen', th ? `${th.row.gf} / ${th.row.ga}` : '—', ta ? `${ta.row.gf} / ${ta.row.ga}` : '—')}
+          ${row('Takım gücü', H.rating, A.rating)}
+          ${row('Geçen maç', lastMeeting(H.id, A.id), '')}
+          <div class="ka-cmp-pills">${u.role === 'next' ? '' : `<span class="ka-tag g role-${u.role}">Sen: ${esc(u.roleText)}</span>`}<span class="ka-tag">${u.fmt}v${u.fmt} · ${esc(u.compName)}</span>${u.derby ? '<span class="ka-tag red">Derbi</span>' : ''}${u.allowDraw === false ? '<span class="ka-tag y">Eleme</span>' : ''}</div>
+        </div>
+      </div>
+      ${u.role === 'inj' && p.injury ? `<div class="ka-alert red">Sakatsın: ${esc(p.injury.name)} · ${p.injury.weeks} hafta</div>` : ''}
+      ${u.role === 'out' ? '<div class="ka-alert">Teknik direktör seni bu maçın kadrosuna almadı. Antrenmanda ve maçlarda güven kazan.</div>' : ''}
+      ${note || ''}
+    </section>`;
+  }
+  const MSG_IC = { manager: ['whistle', 'n'], agent: ['pen', 'o'], offer: ['pen', 'o'], press: ['mic', 'p'], event: ['phone', 'g'], club: ['shield', 'n'], news: ['paper', 'b'], national: ['flag', 'r'], award: ['career', 'y'], medical: ['cross', 'r'] };
+  const FROM_PLAIN = { news: 'Haber', manager: 'Teknik direktör', agent: 'Menajerin', press: 'Basın', event: 'Kişisel', club: 'Kulüp', national: 'Milli takım', offer: 'Transfer', award: 'Ödül', medical: 'Sağlık ekibi' };
+  function msgIcon(m) { const [k, c] = MSG_IC[m.type] || ['inbox', 'n']; return `<span class="ka-mic ${c}">${ic(k, 18)}</span>`; }
+  function inboxCard() {
+    const Cr = C(), S = Cr.state(), list = Cr.inboxMessages(false).slice(0, 5);
+    const when = (m) => {
+      if (needsReply(m)) return '<em class="ka-mst o">Cevap bekliyor</em>';
+      if (m.type === 'offer') return '<em class="ka-mst o">Teklif</em>';
+      const d = (S.season - (m.season || S.season)) * 100 + (S.week - m.wk);
+      return `<small>${m.season !== S.season ? m.season + '. sezon' : d <= 0 ? 'Bu hafta' : d === 1 ? 'Geçen hafta' : d + ' hafta önce'}</small>`;
+    };
+    return `<section class="ka-card ka-hm-inbox"><div class="ka-ch"><h2>Gelen kutusu</h2><button class="ka-link" data-a="tab" data-t="inbox">Tümünü gör</button></div>
+      ${list.length ? `<div class="ka-mlist">${list.map(m => `<button class="ka-mrow ${m.read && !needsReply(m) ? '' : 'unread'}" data-a="openMsg" data-id="${m.id}">${msgIcon(m)}
+        <span class="ka-mtx"><small>${esc(FROM_PLAIN[m.type] || 'Mesaj')}</small><b>${esc(m.title)}</b></span>${when(m)}</button>`).join('')}</div>` : empty('Gelen kutun boş.')}</section>`;
+  }
+  function calStrip() {
+    const Cr = C(), S = Cr.state(), cal = Cr.calendar().filter(it => it.h && it.a);
+    if (!cal.length) return '';
+    let cur = cal.findIndex(it => !it.past || it.now); if (cur < 0) cur = cal.length - 1;
+    const from = Math.max(0, Math.min(cal.length - 6, cur - 2));
+    const mine = [S.club, 'TR'];
+    const COMP = { league: 'Lig', cup: 'Kupa', euro: 'Avrupa', nat: 'Milli', tour: 'Turnuva' };
+    const cards = cal.slice(from, from + 6).map(it => {
+      const side = mine.includes(it.h) ? 0 : 1;
+      const opp = Cr.club(side === 0 ? it.a : it.h), pl = it.played;
+      const [mon0, wk] = String(it.label).split(' · '); const mon = String(mon0 || '').slice(0, 3);
+      let res = '', cls = '';
+      if (pl) { const f = side === 0 ? pl.gh : pl.ga, g = side === 0 ? pl.ga : pl.gh; cls = f > g ? 'G' : f < g ? 'M' : 'B'; res = `${cls} ${f}–${g}`; }
+      const comp = pl ? pl.comp : it.fx ? it.fx.comp : '';
+      return `<button class="ka-cs ${it.now ? 'now' : ''} ${cls}" data-a="tab" data-t="cal">
+        <small>${esc(mon)} ${esc(wk || '')} · ${side === 0 ? 'İç saha' : 'Dep.'}</small>${badge(opp, 'lg')}<span class="ka-cs-n">${esc(opp.short || opp.name)}</span>
+        <b>${pl ? esc(res) : it.now ? 'Sıradaki' : esc(COMP[comp] || '')}</b></button>`;
+    }).join('');
+    return `<section class="ka-card ka-hm-cal"><div class="ka-ch"><h2>Takvim</h2><button class="ka-link" data-a="tab" data-t="cal">Tüm fikstür</button></div><div class="ka-cstrip">${cards}</div></section>`;
+  }
+  function leagueCard() {
+    const Cr = C(), lid = Cr.myLeague(); if (!lid) return '';
+    const t = Cr.table(lid); const mi = Math.max(0, t.findIndex(r => r.me));
+    let rows;
+    if (mi < 8) rows = t.slice(0, Math.min(t.length, 8));
+    else rows = t.slice(0, 3).concat([null], t.slice(mi - 1, Math.min(t.length, mi + 2)));
+    const tr = (r) => r ? `<tr class="${r.me ? 'me' : ''} ${r.zone || ''}"><td class="pos"><i>${r.pos}</i></td><td class="cl">${badge(r, 'sm')}<span>${esc(r.name)}</span></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="pts">${r.pts}</td></tr>` : '<tr class="gap"><td colspan="8">…</td></tr>';
+    return `<section class="ka-card ka-hm-table"><div class="ka-ch"><h2>${esc(Cr.leagueName(lid))} puan durumu</h2><button class="ka-link" data-a="tab" data-t="table">Tam tablo</button></div>
+      <table class="ka-etable"><thead><tr><th>#</th><th class="cl">Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>Av</th><th>P</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table>${zoneLegend(t, true)}</section>`;
+  }
 
   function tHome(playerActions) {
     const Cr = C(), S = Cr.state(), p = Cr.player(), u = Cr.upcoming();
-    let next = '';
-    if (!u) next = empty('Takvim yok.');
-    else {
-      const plays = u.fx && (u.role === 'start' || u.role === 'sub');
-      const first = isFirstLeagueMatch(S, u);
-      const label = u.kind === 'end' ? 'Sezon Sonu Törenine Geç'
-        : TP.CareerJourney?.deadline() ? 'Transfer Son Günü'
-        : plays ? (first ? 'İlk Maça Hazırlan' : 'Maça Hazırlan')
-        : u.fx ? 'Maç Sonucuna Geç' : 'Takvimde İlerle';
-      const head = u.fx ? `<div class="ka-nx">${nextTeam(u.home)}
-            <div class="ka-nx-mid"><small>${esc(u.compName)}</small><b class="ka-vs">VS</b><small>${esc(u.round)} · ${u.fmt}v${u.fmt}</small></div>
-            ${nextTeam(u.away, true)}</div>
-          <div class="ka-next-meta"><span class="ka-pill">${u.meSide === 0 ? 'İÇ SAHA' : 'DEPLASMAN'}</span><span class="ka-pill role-${u.role}">${esc(u.roleText)}</span>${u.derby ? '<span class="ka-pill red">DERBİ</span>' : ''}${u.allowDraw === false ? '<span class="ka-pill y">ELEME</span>' : ''}</div>`
-        : `<div class="ka-next-none"><b>${esc(u.kindName)}</b><small>${u.role === 'none' ? 'Kulübün yok — Transfer & Sözleşme sekmesinden teklifleri değerlendir.' : 'Takvim, sıradaki maç haftasına otomatik ilerler.'}</small></div>`;
-      const tint = u.fx ? ` style="--hc:${esc(u.home.c1)};--ac:${esc(u.away.c1)}"` : '';
-      next = `<section class="ka-card ka-next ${u.fx ? 'fx' : ''}"${tint}><div class="ka-h">SIRADAKİ · ${esc(u.label)}</div>${head}
-        ${u.role === 'inj' && p.injury ? `<div class="ka-alert">🩺 Sakatsın: ${esc(p.injury.name)} · ${p.injury.weeks} hafta</div>` : ''}
-        ${u.role === 'out' ? '<div class="ka-alert">🪑 Teknik direktör seni bu maçın kadrosuna almadı. Antrenmanda ve maçlarda güven kazan.</div>' : ''}
-        <div class="ka-row"><button class="btn primary big-go" data-a="nextMatch" data-autofocus>${label} →</button></div></section>`;
-    }
-    const alerts = [];
+    const todo = playerActions.map(({ target, label, amount }) => `<button class="ka-todo" ${target}>${esc(label)}<b>${esc(amount)}</b></button>`);
     const waiting = Cr.inbox().filter(m => m.choices && m.done == null).length;
-    if (waiting) alerts.push(`<button class="ka-chip" data-a="tab" data-t="inbox">✉️ ${waiting} mesaj cevap bekliyor</button>`);
-    if (Cr.offers().length) alerts.push(`<button class="ka-chip y" data-a="tab" data-t="transfer">✍️ ${Cr.offers().length} teklif masada</button>`);
-    const news = Cr.inbox().slice(0, 2);
-    const lid = Cr.myLeague();
-    let mini = '';
-    if (lid) {
-      const t = Cr.table(lid); const mi = Math.max(0, t.findIndex(r => r.me));
-      const from = Math.max(0, Math.min(t.length - 6, mi - 2));
-      mini = `<section class="ka-card"><div class="ka-h">${esc(Cr.leagueName(lid))} <button class="ka-link" data-a="tab" data-t="table">Tümü →</button></div>${tableHtml(t.slice(from, from + 6), true)}${zoneLegend(t, true)}</section>`;
-    }
-    const ss = S.ss;
-    const tiles = [['Maç', ss.apps], ['Gol', ss.goals], ['Asist', ss.assists], ['Ort. Not', ss.apps ? (ss.rsum / ss.apps).toFixed(2) : '—']];
-    const upgrades = playerActions.map(({ target, label, amount }) => `<button class="ka-chip" ${target}>${label} · <b>${amount}</b></button>`).join('');
-    return `<div class="ka-grid home">
-      <div class="ka-col">${upgrades ? `<div class="ka-chips ka-development-actions" role="group" aria-label="Oyuncu gelişimi">${upgrades}</div>` : ''}${next}${alerts.length ? `<div class="ka-chips">${alerts.join('')}</div>` : ''}
-        <section class="ka-card"><div class="ka-h">BU SEZON</div><div class="ka-facts lg">${tiles.map(([l, v]) => fact(l, v)).join('')}</div></section>
-        <section class="ka-card"><div class="ka-h">SON HABERLER <button class="ka-link" data-a="tab" data-t="inbox">Gelen Kutusu →</button></div>
-          ${news.length ? `<div class="ka-ncards">${news.map(newsCard).join('')}</div>` : empty('Haber yok')}</section>
-      </div>
-      <div class="ka-col">
-        ${extSlot('homeGoals', { u })}
-        ${extSlot('homeChallenge', { u })}
-        ${mini}
-        ${details('Kulüp ve oyuncu haberleri', extSlot('home', { u }))}
-      </div>
+    if (waiting) todo.push(`<button class="ka-todo" data-a="tab" data-t="inbox">Cevap bekleyen mesaj<b>${waiting}</b></button>`);
+    if (Cr.offers().length) todo.push(`<button class="ka-todo y" data-a="tab" data-t="transfer">Masadaki teklif<b>${Cr.offers().length}</b></button>`);
+    const todoCard = todo.length ? `<section class="ka-card ka-hm-todo"><div class="ka-ch"><h2>Bekleyen işler</h2></div><div class="ka-todos ka-development-actions" role="group" aria-label="Bekleyen işler">${todo.join('')}</div></section>` : '';
+    const more = extSlot('home', { u });
+    return `<div class="ka-hm">
+      <div class="ka-hm-row r1">${u ? preMatchCard(u, p, S) : `<section class="ka-card">${empty('Takvim yok.')}</section>`}${inboxCard()}</div>
+      ${calStrip()}
+      <div class="ka-hm-row r3">${leagueCard() || ''}<div class="ka-col">${todoCard}${extSlot('homeGoals', { u })}${extSlot('homeChallenge', { u })}</div></div>
+      ${details('Kulüp ve oyuncu haberleri', more)}
     </div>`;
   }
 
-  // ---------------- Oyuncum
+  // ---------------- Oyuncum (Profil)
   const ATTR_HINTS = {
     pac: 'Koşu hızını ve ivmelenmeni belirler.',
     sho: 'Şut gücünü ve isabetini artırır.',
@@ -870,49 +1304,84 @@
     phy: 'Omuz omuza mücadelelerde güçlü kalmanı sağlar.',
     sta: 'Maçta daha geç yorulmanı ve haftalık kondisyonun daha hızlı toparlanmasını sağlar.',
   };
+  const statTier = (v) => v >= 80 ? 't4' : v >= 70 ? 't3' : v >= 60 ? 't2' : v >= 50 ? 't1' : 't0';
+  function radarSvg(Cr, p) {
+    const order = ['pac', 'sho', 'pas', 'dri', 'phy', 'sta'].filter(k => Cr.ATTRS.includes(k));
+    const n = order.length, cx = 150, cy = 140, R = 92;
+    const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+    const poly = (r) => order.map((_, i) => pt(i, r).map(v => v.toFixed(1)).join(',')).join(' ');
+    const vals = order.map((k, i) => pt(i, R * Math.max(0, Math.min(100, p.attr[k])) / 100));
+    const labels = order.map((k, i) => {
+      const [x, y] = pt(i, R + 30), anc = Math.abs(x - cx) < 4 ? 'middle' : x > cx ? 'start' : 'end';
+      const dx = anc === 'start' ? -14 : anc === 'end' ? 14 : 0;
+      return `<text x="${(x + dx).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="${anc}" class="l">${esc(Cr.ATTR_NAMES[k])}</text><text x="${(x + dx).toFixed(1)}" y="${(y + 18).toFixed(1)}" text-anchor="${anc}" class="v">${p.attr[k]}</text>`;
+    }).join('');
+    return `<svg class="ka-radar" viewBox="-30 0 360 290" role="img" aria-label="Stat profili: ${order.map(k => Cr.ATTR_NAMES[k] + ' ' + p.attr[k]).join(', ')}">
+      ${[1, .75, .5, .25].map(f => `<polygon class="ring" points="${poly(R * f)}"/>`).join('')}
+      ${order.map((_, i) => { const [x, y] = pt(i, R); return `<line class="ax" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join('')}
+      <polygon class="area" points="${vals.map(v => v.map(x => x.toFixed(1)).join(',')).join(' ')}"/>
+      ${vals.map(([x, y]) => `<circle class="dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`).join('')}${labels}</svg>`;
+  }
+  function ratingChart(list, avg) {
+    if (list.length < 2) return `<p class="ka-muted">Grafik için en az iki maç notu gerekiyor.</p>`;
+    const W = 300, H = 90, lo = 4, hi = 10, x = (i) => 10 + i * (W - 20) / (list.length - 1), y = (v) => H - 8 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (H - 16);
+    const pts = list.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    return `<svg class="ka-rchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Maç notları: ${list.map(v => v.toFixed(1)).join(', ')}">
+      <polygon class="fill" points="${x(0).toFixed(1)},${H} ${pts} ${x(list.length - 1).toFixed(1)},${H}"/>
+      ${avg ? `<line class="avg" x1="0" x2="${W}" y1="${y(avg).toFixed(1)}" y2="${y(avg).toFixed(1)}"/>` : ''}
+      <polyline class="ln" points="${pts}"/>${list.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5"/>`).join('')}</svg>`;
+  }
   function tPlayer() {
     const Cr = C(), p = Cr.player(), S = Cr.state();
-    const attrs = Cr.ATTRS.map(k => {
+    const w = Cr.POS[p.pos].w, raw = Cr.ATTRS.reduce((a, k) => a + p.attr[k] * (w[k] || 0), 0);
+    // stat potansiyeli: tüm statlar orantılı büyüyüp genel potansiyele ulaştığındaki değer (tahmini)
+    const cap = (k) => Math.max(p.attr[k], Math.min(99, Math.round(p.attr[k] * S.p.pot / Math.max(1, raw))));
+    const rows = Cr.ATTRS.map(k => {
       const name = Cr.ATTR_NAMES[k], value = p.attr[k], cost = Cr.attrCost(k), canRaise = Cr.canRaise(k);
-      const weight = Math.round((Cr.POS[p.pos].w[k] || 0) * 100);
-      const note = `${ATTR_HINTS[k]} ${p.posName} için genel güç ağırlığı %${weight}.`;
-      return `<div class="ka-attr">
-        <div class="ka-attr-label">${esc(name)}${hint(k, name, note)}</div>
-        <b class="${value >= 80 ? 'r-hi' : value >= 70 ? 'r-good' : value >= 60 ? 'r-ok' : ''}">${value}</b>
-        ${p.dp > 0 && canRaise ? `<button class="ka-plus" data-a="upAttr" data-k="${k}" ${Cr.canUpgrade(k) ? '' : 'disabled'} aria-label="${esc(name)} +1, ${cost} gelişim puanı">+1 <span>${cost} GP</span></button>` : !canRaise ? '<span class="ka-attr-limit">Potansiyel sınırı</span>' : ''}
-      </div>`;
+      const weight = w[k] || 0, imp = weight >= 0.25 ? 3 : weight >= 0.15 ? 2 : 1;
+      const note = `${ATTR_HINTS[k]} ${p.posName} için genel güç ağırlığı %${Math.round(weight * 100)}.`;
+      const prog = Math.min(100, Math.floor((p.prog[k] || 0) / (p.need[k] || 1) * 100));
+      const c = cap(k);
+      return `<tr><th scope="row"><span class="ka-attr-label">${esc(name)}${hint(k, name, note)}</span></th>
+        <td><span class="ka-sv ${statTier(value)}">${value}</span></td>
+        <td class="ka-st-g"><div class="ka-pbar"><i class="cap" style="width:${c}%"></i><i style="width:${value}%"></i></div><small>Potansiyel ~${c}</small></td>
+        <td class="ka-st-n"><span>%${prog}</span><div class="ka-bar thin b"><i style="width:${prog}%"></i></div></td>
+        <td><span class="ka-imp" role="img" aria-label="${esc(p.posName)} için önem ${imp}/3">${[1, 2, 3].map(i => `<i class="${i <= imp ? 'on' : ''}"></i>`).join('')}</span></td>
+        <td class="ka-st-up">${canRaise ? `<button class="ka-gp" data-a="upAttr" data-k="${k}" ${Cr.canUpgrade(k) ? '' : 'disabled'} aria-label="${esc(name)} +1, ${cost} gelişim puanı">${ic('plus', 15, 2.5)}${cost} GP</button>` : '<span class="ka-attr-limit">Tavanda</span>'}</td></tr>`;
     }).join('');
-    const deck = p.deck.filter(k => TP.ABILITIES?.[k]).map(k => `<span class="ka-loadout-item">${TP.Icons.markup(k)} ${esc(TP.ABILITIES[k].name)}</span>`).join('');
-    return `<div class="ka-pl ka-col ka-player-profile">
-      <section class="ka-card ka-pl-hero">
-        ${hero(meChar(), 'ka-pl-av')}
-        <div class="ka-pl-id">
-          <div class="ka-pl-top">
-            <div class="ka-pl-rating"><b>${p.ovr}</b><span>Genel güç</span></div>
-            <div><h2>${esc(p.name)}</h2><div class="ka-pl-meta">${esc(p.posName)} · ${p.age} yaş · ${M(p.value)} ${roleBadge(p)}</div></div>
-          </div>
-          <div class="ka-xp"><span>Seviye ${p.level}</span>${bar(p.xp, p.xpNeed, 'y')}<small>${p.xp}/${p.xpNeed} XP</small></div>
-          ${p.injury ? `<div class="ka-pl-injury red">Sakatlık · ${esc(p.injury.name)} · ${p.injury.weeks} hafta</div>` : ''}
-        </div>
-      </section>
-      <section class="ka-card">
-        <div class="ka-profile-head"><h3>Temel statlar</h3><span>${p.dp} GP ${hint('gp', 'Gelişim puanı', 'Her seviyede 3 gelişim puanı kazanırsın. Puanlarını stat yükseltmek için harcayabilirsin.')}</span></div>
-        <div class="ka-attrs">${attrs}</div>
-      </section>
-      <section class="ka-card ka-profile-status"><div class="ka-profile-head"><h3>Oyuncu durumu</h3><button class="ka-link" data-a="tab" data-t="train">Antrenman →</button></div>
-        ${playerStatus(p)}</section>
-      <div class="ka-grid two ka-profile-lower">
-        <section class="ka-card"><div class="ka-profile-head"><h3>Bu sezon</h3></div>
-          <div class="ka-facts lg">${fact('Maç', S.ss.apps)}${fact('Gol', S.ss.goals)}${fact('Asist', S.ss.assists)}${fact('Ort. Not', S.ss.apps ? (S.ss.rsum / S.ss.apps).toFixed(2) : '—')}</div>
-          ${details('Sezon ayrıntıları', `<div class="ka-facts">${fact('Maçın Adamı', S.ss.motm || 0)}${fact('Milli Maç', p.nat.caps || 0)}${fact('Potansiyel', p.pot.join('–'))}${fact('Zirve Güç', p.peak)}</div>
-            <div class="ka-formrow"><span class="ka-lbl">Son 5 maç notu</span>${formChips(p.form)}</div>`)}
-        </section>
-        <section class="ka-card ka-col ka-loadout"><div>
-          <div class="ka-profile-head"><h3>Yetenek destesi <span>${p.deck.length}/${p.slots}</span></h3>
-          <button class="ka-link" data-a="cxtrGo" data-s="cards">Kartları yönet →</button></div>
-          <div class="ka-chips">${deck || '<span class="ka-muted">Deste boş</span>'}</div>
-        </div>${extSlot('playerLoadout', {})}</section>
+    const sorted = Cr.ATTRS.slice().sort((a, b) => p.attr[b] - p.attr[a]);
+    const strong = sorted.slice(0, 2).map(k => Cr.ATTR_NAMES[k]).join(', ');
+    const weak = sorted.slice(-2).reverse().map(k => Cr.ATTR_NAMES[k]).join(', ');
+    const statusRow = (key, label, v, cls, note) => `<div class="ka-dr"><div class="ka-dr-h"><span>${label}${note ? hint(key, label, note) : ''}</span><b>${Math.round(v)}</b></div>${bar(v, 100, cls)}</div>`;
+    const NOTE = Object.fromEntries(PLAYER_STATUS.map(([k, , , n]) => [k, n]));
+    const deckCards = p.deck.filter(k => TP.ABILITIES?.[k]).map(k => { const ab = TP.ABILITIES[k]; return `<div class="ka-dcard"><span class="ka-dcard-ic">${TP.Icons.markup(k)}</span><span><b>${esc(ab.name)}</b><small>Bekleme ${String(ab.cd || 0).replace('.', ',')} sn</small></span></div>`; });
+    for (let i = deckCards.length; i < p.slots; i++) deckCards.push(`<button class="ka-dcard empty" data-a="cxtrGo" data-s="cards"><span class="ka-dcard-ic">${ic('plus', 18)}</span><span><b>Boş yuva · kart seç</b></span></button>`);
+    const ss = S.ss, avg = ss.apps ? ss.rsum / ss.apps : 0;
+    const ratings = (S.played || []).filter(x => x.rating != null && (x.season == null || x.season === S.season)).slice(-12).map(x => x.rating);
+    const s = Cr.careerSummary(), y0 = Cr.START_YEAR;
+    const histRows = [];
+    if (S.phase === 'season' && S.club) histRows.push({ year: y0 + S.season - 1, club: S.club, clubName: Cr.clubName(S.club), leagueName: Cr.leagueName(Cr.club(S.club).league), apps: ss.apps, goals: ss.goals, assists: ss.assists, avg: ss.apps ? Math.round(avg * 100) / 100 : 0, cur: true });
+    histRows.push(...s.hist.slice().reverse());
+    const histTable = histRows.length ? `<div class="ka-tscroll"><table class="ka-etable hist"><thead><tr><th class="cl">Sezon</th><th class="cl">Kulüp</th><th class="cl">Lig</th><th>Maç</th><th>Gol</th><th>Asist</th><th>Ort. not</th></tr></thead>
+      <tbody>${histRows.map(h => { let k = null; try { k = Cr.club(h.club); } catch (e) {} return `<tr class="${h.cur ? 'me' : ''}"><td class="cl">${h.year}-${String(h.year + 1).slice(2)}</td><td class="cl">${k ? badge(k, 'sm') : ''}<span>${esc(h.clubName || '')}</span></td><td class="cl ka-muted">${esc(h.leagueName || '')}</td><td>${h.apps}</td><td>${h.goals}</td><td>${h.assists}</td><td>${h.avg ? Number(h.avg).toFixed(2).replace('.', ',') : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : empty('İlk sezonun devam ediyor.');
+    return `<div class="ka-pf ka-player-profile">
+      <div class="ka-hm-row pf1">
+        <section class="ka-card ka-pf-stats"><div class="ka-ch"><h2>Statlar</h2><span class="ka-gp-pill ${p.dp ? '' : 'off'}">${ic('bolt', 15)}${p.dp ? `${p.dp} gelişim puanı harcanabilir` : 'Gelişim puanı yok'}${hint('gp', 'Gelişim puanı', 'Her seviyede 3 gelişim puanı kazanırsın. Puanlarını stat yükseltmek için harcayabilirsin.')}</span></div>
+          <div class="ka-tscroll"><table class="ka-stable"><thead><tr><th>Stat</th><th>Değer</th><th>Gelişim</th><th>Sonraki +1</th><th>${esc(p.posName)} için</th><th class="r">Yükselt</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+        <section class="ka-card ka-pf-radar"><div class="ka-ch"><h2>Stat profili</h2></div>${radarSvg(Cr, p)}
+          <div class="ka-sw"><div class="g"><small>Güçlü yönler</small><b>${esc(strong)}</b></div><div class="o"><small>Geliştir</small><b>${esc(weak)}</b></div></div></section>
       </div>
+      <div class="ka-hm-row pf2">
+        <section class="ka-card ka-pf-durum"><div class="ka-ch"><h2>Durum</h2><button class="ka-link" data-a="tab" data-t="train">Antrenman</button></div>
+          ${statusRow('fit', 'Kondisyon', p.fitness, 'g')}${statusRow('morale', 'Moral', p.morale, 'o', NOTE.morale)}${statusRow('trust', 'Hoca güveni', p.trust, 'b', NOTE.trust)}${statusRow('fame', 'Popülerlik', p.fame, 'p', NOTE.fame)}
+          <div class="ka-inj ${p.injury ? 'bad' : ''}">${ic(p.injury ? 'cross' : 'heart', 16)}${p.injury ? `Sakat: ${esc(p.injury.name)} · ${p.injury.weeks} hafta` : 'Sakatlık yok, maça hazır'}</div></section>
+        <section class="ka-card ka-pf-deck ka-loadout"><div class="ka-ch"><h2>Yetenek destesi · ${p.deck.length}/${p.slots}</h2><button class="ka-link" data-a="cxtrGo" data-s="cards">Yönet</button></div>
+          <div class="ka-dcards">${deckCards.join('')}</div>${extSlot('playerLoadout', {})}</section>
+        <section class="ka-card ka-pf-season"><div class="ka-ch"><h2>Bu sezon</h2></div>
+          <div class="ka-bigs">${[['Maç', ss.apps], ['Gol', ss.goals], ['Asist', ss.assists], ['Maçın adamı', ss.motm || 0]].map(([l, v]) => `<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+          <div class="ka-rc-h"><span>Maç notları</span>${avg ? `<small>- - - ort. ${avg.toFixed(2).replace('.', ',')}</small>` : ''}</div>${ratingChart(ratings, avg)}</section>
+      </div>
+      <section class="ka-card ka-pf-hist"><div class="ka-ch"><h2>Kariyer geçmişi</h2><button class="ka-link" data-a="tab" data-t="career">Yolculuk</button></div>${histTable}</section>
       ${extSlot('player', { u: Cr.upcoming() })}
     </div>`;
   }
@@ -1227,7 +1696,7 @@
     const date = Cr.weekLabel(m.wk).replace(/\d{4}/, '').replace(/\s+·/, ' ·').trim();
     return `<article class="ka-paper">
       <div class="ka-paper-content">
-        <header class="ka-paper-mast"><b>${m.type === 'news' ? 'TOPARLAK SPOR GAZETESİ' : esc(src.toLocaleUpperCase('tr'))}</b><small>${esc(date)} · ${y}-${String(y + 1).slice(2)} sezonu · Kariyerinin ${m.season}. sezonu</small></header>
+        <header class="ka-paper-mast"><b>${m.type === 'news' ? 'ROUNDIES SPOR GAZETESİ' : esc(src.toLocaleUpperCase('tr'))}</b><small>${esc(date)} · ${y}-${String(y + 1).slice(2)} sezonu · Kariyerinin ${m.season}. sezonu</small></header>
         <figure class="ka-paper-fig">${artImg(m, 'hd')}</figure>
         <div class="ka-paper-kick">${m.icon || '📰'} ${esc(KIND_TAG[newsKind(m)] || 'HABER')}</div>
         <h2 class="ka-paper-h">${esc(m.title)}</h2>
@@ -1274,7 +1743,8 @@
         ${sel.negotiated ? '<p class="ka-muted">Bu kulüple pazarlık hakkını kullandın.</p>' : `<div class="ka-lbl">PAZARLIK (1 HAK)</div><div class="ka-row"><button class="btn small" data-a="offerNeg" data-id="${sel.id}" data-w="wage">💶 Daha yüksek maaş</button><button class="btn small" data-a="offerNeg" data-id="${sel.id}" data-w="role">⬆️ Daha büyük rol</button><button class="btn small" data-a="offerNeg" data-id="${sel.id}" data-w="years">📅 Süreyi değiştir</button></div>`}
       </section>`;
     }
-    return `${day ? '<div class="ka-row"><button class="btn primary" data-a="deadline">Transfer Son Günü →</button></div>' : ''}<div class="ka-grid two wide-l"><div class="ka-col">${contract}<section class="ka-card"><div class="ka-h">TEKLİFLER · ${offs.length} ${day ? '<span class="ka-pill g">Transfer dönemi açık</span>' : ''}</div>${list}</section></div><div class="ka-col">${detail}</div></div>`;
+    return `${day ? '<div class="ka-row"><button class="btn primary" data-a="deadline">Transfer Son Günü →</button></div>' : ''}${detail ? `<div class="ka-grid two wide-l"><div class="ka-col">${contract}<section class="ka-card"><div class="ka-h">TEKLİFLER · ${offs.length} ${day ? '<span class="ka-pill g">Transfer dönemi açık</span>' : ''}</div>${list}</section></div><div class="ka-col">${detail}</div></div>`
+      : `<div class="ka-grid two">${contract}<section class="ka-card"><div class="ka-h">TEKLİFLER · ${offs.length} ${day ? '<span class="ka-pill g">Transfer dönemi açık</span>' : ''}</div>${list}</section></div>`}`;
   }
   function roleHint(r) { return ['Altyapı: nadiren süre alırsın, gelişimine odaklanırsın.', 'Yedek: çoğu maça kulübeden başlarsın.', 'Rotasyon: düzenli forma şansı, performansına bağlı.', 'İlk 11: takımın düzenli oyuncususun.', 'Yıldız: takım senin etrafında kurulur.'][r] || ''; }
 
@@ -1576,10 +2046,10 @@
     },
     tab: (b) => {
       sfx();
-      const nav = b.closest('.ka-hub-nav') ? '.ka-hub-nav' : '.ka-hub-sub';
+      const inNav = !!b.closest('.ka-hub-nav, .ka-side');
       if (b.dataset.t === 'inbox') { ui.inboxArchive = false; ui.inboxSel = null; }
       go('hub', { tab: b.dataset.t });
-      $root().querySelector(`${nav} [aria-current]`)?.focus({ preventScroll: true });
+      if (inNav) $root().querySelector('.ka-side [aria-current]')?.focus({ preventScroll: true });
     },
     // slotlar
     newCareer: (b) => {

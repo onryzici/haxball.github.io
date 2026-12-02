@@ -195,7 +195,7 @@ server.on('error', (e) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   const ips = lanIPs();
-  console.log('\n  ⚽  TOPARLAK LİG — yerel ağ sunucusu çalışıyor\n');
+  console.log('\n  ⚽  ROUNDIES — yerel ağ sunucusu çalışıyor\n');
   console.log(`  Sen aç:            http://localhost:${PORT}`);
   for (const ip of ips) console.log(`  Arkadaşın açsın:   http://${ip.address}:${PORT}   (${ip.name})`);
   console.log('\n  Kapatmak için: Ctrl+C\n');

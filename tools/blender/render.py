@@ -2,6 +2,8 @@
 
 Builds scenes/<type>.py build(v) and renders to assets/news/<type>-<v>.jpg
 (or assets/bg/<name>.jpg for type 'bg').
+Menu art: type 'art_<scene>' with variant = output name, e.g.
+  render.py -- art_tunnel banner-career  ->  assets/art/banner-career.jpg
 """
 import sys, os, importlib, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,6 +26,11 @@ if typ == 'bg':
     cfg = mod.build(var)
     out = os.path.join(ROOT, 'assets', 'bg', '%s.jpg' % var)
     q, mx = 75, 300
+elif typ.startswith('art_'):
+    cfg = mod.build(var)
+    out = os.path.join(ROOT, 'assets', 'art', '%s.jpg' % var)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    q, mx = 88, 250
 else:
     cfg = mod.build(int(var))
     out = os.path.join(ROOT, 'assets', 'news', '%s-%s.jpg' % (typ, var))

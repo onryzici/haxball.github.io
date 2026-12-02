@@ -498,6 +498,21 @@
   // ---------- menü ----------
   function refreshMenu() {
     $('menuCharName').textContent = chars[0].name;
+    if ($('mCharNum')) { // E menüsü: karakter kartı
+      const c = chars[0], pt = (TP.PATTERNS || []).find(p => p.id === c.pattern);
+      $('mCharNum').textContent = c.number; $('mCharC1').style.background = c.c1; $('mCharC2').style.background = c.c2;
+      $('mCharPat').textContent = pt ? pt.name : '';
+    }
+    if (typeof applyMenuArt === 'function') try { applyMenuArt(); } catch (e) {}
+    if ($('mSlots')) { // kariyer yuvaları özeti (salt okunur)
+      const sl = TP.Career && TP.Career.slots ? TP.Career.slots() : [];
+      $('mSlots').innerHTML = sl.map(x => x.exists
+        ? `<div class="qslot"><span class="qn">${x.n}</span><span class="tx"><b>${esc(x.sum.name)}</b><small>${esc(x.sum.club)} · ${x.sum.year} · ${esc(x.sum.pos || '')}</small></span><span class="qo">${x.sum.ovr}</span></div>`
+        : `<div class="qslot empty"><span class="qn">${x.n}</span><span class="tx"><b>Boş yuva</b><small>Yeni kariyer başlat</small></span></div>`).join('');
+    }
+    if ($('mKeys')) { try { // tuş hatırlatması (kullanıcının kendi tuşları)
+      $('mKeys').innerHTML = '<div class="mk-h">Tuşların</div>' + [['kick', 'Şut'], ['sp', 'Koşu'], ['pass', 'Pas'], ['ab1', 'Yetenek 1'], ['ab2', 'Yetenek 2'], ['ab3', 'Yetenek 3']].map(([a, n]) => { let k = ''; try { k = I.label('solo', a, 1); } catch (e) {} return k ? `<span><kbd>${esc(k)}</kbd>${n}</span>` : ''; }).join('') + '<span><kbd>Esc</kbd>Menü</span>';
+    } catch (e) {} }
     for (const b of $('botLevel').children) b.classList.toggle('on', b.dataset.v === settings.bot);
     for (const b of $('botSize').children) b.classList.toggle('on', +b.dataset.n === (settings.botSize || 1));
     $('botSub').textContent = (settings.botSize || 1) > 1 ? `${settings.botSize}v${settings.botSize} · bot takım arkadaşlarınla` : 'Isın, şutunu çalış';
@@ -545,10 +560,35 @@
     if (it) focusItem(it, true);
     renderBack();
   }
+  // E menüsü görselleri (js/art.js varsa): banner/kart arka planları seçili moda ve forma renklerine göre. Yoksa düz lacivert + şerit yedek kalır.
+  const ART_BANNER = { career: 'banner-career', quick: 'banner-quick', friends: 'banner-friends', creator: 'banner-character', help: 'banner-help', keys: 'banner-help', taunts: 'banner-help' };
+  const ART_CARD = { career: 'card-career', friends: 'card-friends' };
+  function setArt(el, name) {
+    if (!el) return;
+    const c = chars[0], key = name + '|' + c.c1 + '|' + c.c2;
+    if (!(window.TP && TP.Art && TP.Art.url)) { el.classList.remove('has-art'); delete el.dataset.artKey; return; }
+    if (el.dataset.artKey === key) return;
+    el.dataset.artKey = key;
+    Promise.resolve(TP.Art.url(name, c.c1, c.c2)).then((u) => {
+      if (el.dataset.artKey !== key) return;
+      if (u) { el.style.setProperty('--art', `url("${u}")`); el.classList.add('has-art'); } else el.classList.remove('has-art');
+    }).catch(() => { if (el.dataset.artKey === key) el.classList.remove('has-art'); });
+  }
+  function applyMenuArt() {
+    const m = $('menu'); if (!m) return;
+    const sel = m.dataset.sel || 'career';
+    setArt(m.querySelector('.mbanner'), ART_BANNER[sel] || 'banner-quick');
+    setArt(m.querySelector('.mqs'), ART_CARD[sel] || 'card-quick');
+    setArt(m.querySelector('.mshow'), 'card-character');
+    setArt(m.querySelector('.mtips-card'), 'card-training');
+  }
   // menü listesi: üzerine gelince / oklarla seçilince ortada açıklama
   function focusItem(b, keepView) {
     document.querySelectorAll('#mlist .mi').forEach(x => x.classList.toggle('on', x === b));
     $('mTitle').textContent = b.dataset.t || b.textContent; $('mDesc').textContent = b.dataset.d || '';
+    if ($('mGoT')) $('mGoT').textContent = b.dataset.b || 'Aç';
+    $('menu').dataset.sel = b.dataset.go || b.dataset.mv || '';
+    applyMenuArt();
     if (!keepView && $('menu').dataset.view !== 'home' && !b.dataset.mv) { $('menu').dataset.view = 'home'; renderBack(); }
   }
   document.querySelectorAll('#mlist .mi').forEach(b => {
@@ -556,6 +596,8 @@
     b.addEventListener('focus', () => { if ($('menu').dataset.view === 'home') focusItem(b); });
   });
   focusItem(document.querySelector('#mlist .mi'));
+  // banner'daki birincil düğme: seçili menü öğesini açar
+  if ($('mGo')) $('mGo').onclick = () => { const b = document.querySelector('#mlist .mi.on'); if (b) b.click(); };
   // ---- GERİ: her ekranda sol üstte görünür düğme + Esc ----
   const backFab = document.createElement('button');
   backFab.className = 'back-fab hidden'; backFab.innerHTML = '← Geri<small>Esc</small>';
@@ -1598,7 +1640,10 @@
     }
     updateHUD();
     updateTauntPanels();
+    // E teması: kariyer dışında vurgu rengi = oyuncunun forma rengi (oluşturucuda canlı; aynı renkse setAccent bir şey yapmaz)
+    if (TP.Theme && mode !== 'career' && !visible('careerScreen')) TP.Theme.setAccent((visible('creator') ? chars[editIdx] : chars[0]).c1);
     if (visible('menu')) TP.drawHero($('menuPreview'), chars[0], { flip: true });
+    if (visible('menu') && $('menuShow')) TP.drawHero($('menuShow'), chars[0]);
     if (visible('creator')) TP.drawHero($('bigPreview'), chars[editIdx], { flip: true, zoom: 1.18 });
     if (visible('draft') && draft && draft.ch) drawChar($('draftChar'), draft.ch, { scale: 0.28 });
     if (visible('lobbyScreen')) for (const [cv, ch, t] of lobbyCanvases) drawChar(cv, ch, { look: t === 0 ? 0 : Math.PI, scale: 0.3 });

@@ -48,7 +48,7 @@ def setup(w=960, h=540, samples=64, exposure=0.0, seed=0):
         prefs.compute_device_type = 'METAL'
         prefs.get_devices()
         for d in prefs.devices:
-            d.use = True
+            d.use = (d.type != 'CPU')
         sc.cycles.device = 'GPU'
     except Exception as e:
         print('GPU setup failed', e)
@@ -604,7 +604,7 @@ def bean(name='P', loc=(0, 0, 0), rot=0.0, pose='stand', kitd=None, skin=None, h
     root = empty(name, loc, (extra_tilt[0], extra_tilt[1], rot), scale=scale)
     hip_h = p['hip'] if p['hip'] is not None else 0.52
     pel = empty(name + '_pelvis', (0, 0, hip_h), p['pelvis'], root)
-    sphere(kd['shorts'], (0, 0, -0.02), 1, (0.245, 0.2, 0.17), parent=pel, name=name + '_shorts')
+    sphere(kd['shorts'], (0, 0, -0.01), 1, (0.24, 0.19, 0.14), parent=pel, name=name + '_shorts')
 
     legs = {}
     for side, sx in (('l', 1), ('r', -1)):
@@ -612,7 +612,7 @@ def bean(name='P', loc=(0, 0, 0), rot=0.0, pose='stand', kitd=None, skin=None, h
         piv = empty(name + '_hip' + side, (0.11 * sx, 0, -0.05), (0, 0, 0), pel)
         piv.rotation_euler = Euler((R(-fwd), R(-out * sx), 0))
         lm = kd['legs'] or sm
-        capsule(kd['shorts'], 0.088, 0.06, (0, 0, -0.07), parent=piv, name=name + '_shortleg')
+        capsule(kd['shorts'], 0.086, 0.03, (0, 0, -0.05), parent=piv, name=name + '_shortleg')
         capsule(lm, 0.07, 0.16, (0, 0, -0.2), parent=piv, name=name + '_thigh')
         capsule(kd['socks'], 0.077, 0.1, (0, 0, -0.33), parent=piv, name=name + '_sock')
         sphere(kd['boots'], (0, -0.045, -0.445), 1, (0.085, 0.14, 0.065), parent=piv, name=name + '_boot')

@@ -852,9 +852,9 @@
 #careerScreen .cxrival-row:first-child { border-top: 0; }
 #careerScreen .cxrival-row > b { font-size: 17px; font-weight: 800; color: var(--ka-dim); }
 #careerScreen .cxrival-row > b.l { text-align: left; } #careerScreen .cxrival-row > b.r { text-align: right; }
-#careerScreen .cxrival-row > b.win { color: #fff; font-weight: 900; }
+#careerScreen .cxrival-row > b.win { color: var(--ka-ink); font-weight: 900; }
 #careerScreen .cxrival-row > span { font-size: 10px; font-weight: 900; letter-spacing: 1.8px; color: var(--ka-dim2); text-transform: uppercase; text-align: center; min-width: 108px; }
-#careerScreen .cxrival-split { grid-column: 1 / -1; display: flex; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,0.08); }
+#careerScreen .cxrival-split { grid-column: 1 / -1; display: flex; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(var(--ka-wrgb),0.08); }
 #careerScreen .cxrival-split i { display: block; height: 100%; }
 #careerScreen .cxrival-split i.m { background: var(--ka-green); } #careerScreen .cxrival-split i.o { background: var(--ka-red); margin-left: auto; }
 #careerScreen .cxrival-verdict { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ka-line); display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 14px; }
@@ -863,7 +863,7 @@
 #careerScreen .cxrival-h2h > div:first-child { border-left: 0; }
 #careerScreen .cxrival-h2h b { display: block; font-size: 34px; font-weight: 900; line-height: 1.05; }
 #careerScreen .cxrival-h2h small { font-size: 10px; font-weight: 900; letter-spacing: 1.8px; color: var(--ka-dim2); text-transform: uppercase; }
-#careerScreen .cxrival-h2h .w b { color: var(--ka-green); } #careerScreen .cxrival-h2h .l b { color: var(--ka-red); }
+#careerScreen .cxrival-h2h .w b { color: var(--ka-green-t); } #careerScreen .cxrival-h2h .l b { color: var(--ka-red); }
 #careerScreen .cxrival-list { display: flex; flex-direction: column; }
 #careerScreen .cxrival-li { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: center; padding: 7px 4px; border-top: 1px solid var(--ka-line); font-size: 13px; }
 #careerScreen .cxrival-li:first-child { border-top: 0; }
@@ -872,30 +872,30 @@
 #careerScreen .cxrival-li b { font-weight: 800; }
 #careerScreen .cxrival-res { display: inline-flex; width: 20px; height: 20px; border-radius: 5px; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; margin-right: 6px; border: 1px solid var(--ka-line2); }
 #careerScreen .cxrival-res.G { background: var(--ka-green); color: #032b20; border-color: var(--ka-green); }
-#careerScreen .cxrival-res.M { background: var(--ka-red); color: #fff; border-color: var(--ka-red); }
+#careerScreen .cxrival-res.M { background: var(--ka-red); color: var(--ka-ink); border-color: var(--ka-red); }
 #careerScreen .cxrival-tl { display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; scrollbar-width: thin; }
 #careerScreen .cxrival-tli { display: grid; grid-template-columns: 46px 26px 1fr; gap: 8px; align-items: start; padding: 7px 2px; border-top: 1px solid var(--ka-line); font-size: 13px; line-height: 1.4; }
 #careerScreen .cxrival-tli:first-child { border-top: 0; }
 #careerScreen .cxrival-tli small { color: var(--ka-dim2); font-weight: 800; padding-top: 1px; }
-#careerScreen .cxrival-tli.me span:last-child { color: #fff; } #careerScreen .cxrival-tli.r span:last-child { color: rgba(255,255,255,0.8); }
-#careerScreen .cxrival-tli.both span:last-child { color: var(--ka-acc); font-weight: 700; }
+#careerScreen .cxrival-tli.me span:last-child { color: var(--ka-ink); } #careerScreen .cxrival-tli.r span:last-child { color: rgba(var(--ka-wrgb),0.8); }
+#careerScreen .cxrival-tli.both span:last-child { color: var(--ka-acc-t); font-weight: 700; }
 #careerScreen .cxrival-hist .ka-lrow { grid-template-columns: 62px 1fr 34px 34px 34px 42px 38px; }
 #careerScreen .cxrival-mini { display: flex; align-items: center; gap: 12px; }
 #careerScreen .cxrival-mini .ka-avatar { width: 46px; height: 46px; }
 #careerScreen .cxrival-mini > div { flex: 1; min-width: 0; }
 #careerScreen .cxrival-mini b { font-weight: 900; text-transform: uppercase; letter-spacing: .5px; }
 #careerScreen .cxrival-mini small { display: block; color: var(--ka-dim); font-weight: 600; font-size: 12px; }
-#careerScreen .cxrival-band { border: 1px solid rgba(255,107,107,0.55); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: rgba(255,107,107,0.08); text-align: left; }
-#careerScreen .cxrival-band.d { border-color: rgba(255,210,63,0.6); background: rgba(255,210,63,0.08); }
+#careerScreen .cxrival-band { border: 1px solid rgba(217,63,63,0.55); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: rgba(217,63,63,0.08); text-align: left; }
+#careerScreen .cxrival-band.d { border-color: rgba(var(--e-acc-rgb, 239,127,26),0.6); background: rgba(var(--e-acc-rgb, 239,127,26),0.08); }
 #careerScreen .cxrival-band-h { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
 #careerScreen .cxrival-band-h em { font-style: normal; margin-left: auto; letter-spacing: 1px; }
-#careerScreen .cxrival-band p { margin: 6px 0 0; font-size: 13px; color: rgba(255,255,255,0.85); line-height: 1.45; }
+#careerScreen .cxrival-band p { margin: 6px 0 0; font-size: 13px; color: rgba(var(--ka-wrgb),0.85); line-height: 1.45; }
 #careerScreen .cxrival-band .cxrival-mini { margin-top: 6px; }
 #careerScreen .cxrival-cmp2 { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
 #careerScreen .cxrival-cmp2 .ka-facts { justify-content: center; }
 #careerScreen .cxrival-cmp2 .vs { font-weight: 900; color: var(--ka-dim); letter-spacing: 2px; }
 #careerScreen .cxrival-dby .ka-lrow { grid-template-columns: 1fr 34px 34px 34px 34px 44px; }
-#careerScreen .cxrival-lv { color: var(--ka-acc); letter-spacing: 1px; font-size: 11px; }
+#careerScreen .cxrival-lv { color: var(--ka-acc-t); letter-spacing: 1px; font-size: 11px; }
 @media (max-width: 900px) {
   #careerScreen .cxrival-grid { grid-template-columns: 1fr 1fr; }
   #careerScreen .cxrival-rows { grid-column: 1 / -1; order: 3; }
@@ -970,7 +970,7 @@
     const rTro = r.trophies.map(t => ({ name: t.name, year: t.year })), rAw = r.awards;
     const sum = CR.careerSummary();
     return `<div class="ka-col">
-      <section class="ka-card cxrival-vs">
+      <section class="ka-card ka-dark ka-stage cxrival-vs">
         <div class="cxrival-top"><span class="ka-pill red">EZELİ RAKİP</span><h2>${esc(S.p.name)} <span class="ka-muted">vs</span> ${esc(r.name)}</h2><small>${r.retired ? `${firstName(r.name)} ${r.retiredAt ? r.retiredAt.year : ''} yılında futbolu bıraktı` : `${esc(CR.POS[r.pos].name)} · ${rClub ? esc(CR.leagueName(rClub.league)) : ''}`}</small></div>
         <div class="cxrival-grid">
           ${sideHtml(h.meChar(), S.p.name, myClub, p.ovr, 'SEN · ' + esc(CR.POS[S.p.pos].name))}

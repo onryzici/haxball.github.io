@@ -461,20 +461,20 @@
 #careerScreen .cxmom-board .ka-team.rt { justify-content: flex-end; }
 #careerScreen .cxmom-score { text-align: center; }
 #careerScreen .cxmom-score b { display: block; font-size: clamp(40px, 6vw, 62px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#careerScreen .cxmom-score b i { font-style: normal; color: rgba(255,255,255,0.42); margin: 0 8px; }
+#careerScreen .cxmom-score b i { font-style: normal; color: rgba(var(--ka-wrgb),0.42); margin: 0 8px; }
 #careerScreen .cxmom-min { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 7px; background: #fff; color: #0b2a2a; font-weight: 900; font-size: 13px; letter-spacing: 1px; }
 #careerScreen .cxmom-dots { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
-#careerScreen .cxmom-dots span { min-width: 34px; padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 900; border: 1px solid rgba(255,255,255,0.22); color: rgba(255,255,255,0.55); }
-#careerScreen .cxmom-dots span.now { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.5); color: #fff; }
-#careerScreen .cxmom-dots span.g { border-color: rgba(62,227,180,0.7); color: #3ee3b4; }
-#careerScreen .cxmom-dots span.red { border-color: rgba(255,107,107,0.7); color: #ff6b6b; }
+#careerScreen .cxmom-dots span { min-width: 34px; padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 900; border: 1px solid rgba(var(--ka-wrgb),0.22); color: rgba(var(--ka-wrgb),0.55); }
+#careerScreen .cxmom-dots span.now { background: rgba(var(--ka-wrgb),0.14); border-color: rgba(var(--ka-wrgb),0.5); color: var(--ka-ink); }
+#careerScreen .cxmom-dots span.g { border-color: rgba(31,157,87,0.7); color: var(--ka-green-t); }
+#careerScreen .cxmom-dots span.red { border-color: rgba(217,63,63,0.7); color: var(--ka-red); }
 #careerScreen .cxmom-tl { display: flex; flex-direction: column; max-height: 46vh; overflow-y: auto; }
-#careerScreen .cxmom-ev { display: grid; grid-template-columns: 42px 26px 1fr; gap: 8px; align-items: center; padding: 8px 2px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 14px; }
+#careerScreen .cxmom-ev { display: grid; grid-template-columns: 42px 26px 1fr; gap: 8px; align-items: center; padding: 8px 2px; border-top: 1px solid rgba(var(--ka-wrgb),0.12); font-size: 14px; }
 #careerScreen .cxmom-ev:first-child { border-top: 0; }
-#careerScreen .cxmom-ev > b { font-weight: 900; color: rgba(255,255,255,0.7); font-variant-numeric: tabular-nums; }
+#careerScreen .cxmom-ev > b { font-weight: 900; color: rgba(var(--ka-wrgb),0.7); font-variant-numeric: tabular-nums; }
 #careerScreen .cxmom-ev > span:nth-child(2) { text-align: center; }
-#careerScreen .cxmom-ev small { display: block; color: rgba(255,255,255,0.55); font-size: 12px; }
-#careerScreen .cxmom-ev.mom { background: rgba(255,255,255,0.05); border-radius: 10px; border-top-color: transparent; padding-left: 6px; }
+#careerScreen .cxmom-ev small { display: block; color: rgba(var(--ka-wrgb),0.55); font-size: 12px; }
+#careerScreen .cxmom-ev.mom { background: rgba(var(--ka-wrgb),0.05); border-radius: 10px; border-top-color: transparent; padding-left: 6px; }
 #careerScreen .cxmom-ev.me > div { font-weight: 800; }
 #careerScreen .cxmom-ev .sc { font-weight: 900; margin-left: 6px; }
 #careerScreen .cxmom-next h2 { font-size: clamp(22px, 3vw, 32px); line-height: 1.1; margin: 2px 0 6px; }

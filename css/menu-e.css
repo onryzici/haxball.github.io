@@ -1,0 +1,102 @@
+/* ANA MENÜ — eski yerleşim (sol liste · orta başlık · sağ karakter, arkada canlı saha) + E tasarım dili.
+   theme-e.css'ten SONRA yüklenir. Beyaz kart yok; lacivert örtü + takım rengi (--e-acc) vurgular + Barlow başlıklar.
+   Tek/iki taraflı kenarlık yok; aktif = dolgu. */
+html body #menu {
+  background: linear-gradient(90deg, var(--e-navy2) 0%, rgba(13,28,56,0.95) 24%, rgba(19,40,77,0.84) 46%, rgba(19,40,77,0.38) 72%, rgba(19,40,77,0.18) 100%);
+  backdrop-filter: none; -webkit-backdrop-filter: none; color: #fff; font-family: var(--e-font);
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) minmax(280px, 520px);
+  padding: clamp(24px, 4vh, 48px) clamp(24px, 3.4vw, 56px); gap: clamp(20px, 3vw, 48px);
+}
+/* sağda takım rengi çapraz şeritler (karakterin arkası) */
+html body #menu::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background: linear-gradient(112deg, transparent 0 63%, rgba(var(--e-acc-rgb, 239,127,26), 0.85) 63% 69%, transparent 69% 71.5%, rgba(var(--e-acc-rgb, 239,127,26), 0.35) 71.5% 73.5%, transparent 73.5%);
+}
+html body #menu > * { position: relative; }
+
+/* ---------- sol: marka + liste ---------- */
+#menu .mnav { gap: 22px; }
+#menu .brand.small h1 { font-family: var(--e-display); font-weight: 800; font-size: clamp(40px, 4.2vw, 58px); letter-spacing: 2px; line-height: 1; color: #fff; text-transform: uppercase; }
+#menu .brand.small h1 span { color: var(--e-acc); }
+#menu .brand .logo-ball { border-color: var(--e-navy2); }
+#menu .mlist { gap: 4px; margin-top: 8px; }
+#menu .mi { border: 0; transform: none; align-self: flex-start; padding: 4px 16px 2px; margin-left: -16px; border-radius: 12px;
+  font-family: var(--e-display); font-weight: 800; font-size: clamp(26px, 2.6vw, 36px); letter-spacing: 1px; line-height: 1.12; text-transform: uppercase;
+  color: rgba(255,255,255,0.5); background: transparent; transition: color .12s, background .12s; }
+#menu .mi:hover { color: #fff; background: rgba(255,255,255,0.07); }
+#menu .mi.on, #menu .mi[data-go="career"].on { color: var(--e-acc-ink); background: var(--e-acc); transform: none; }
+#menu .mi[data-go="career"] { color: rgba(255,255,255,0.5); }
+#menu .mi[data-go="career"]:hover { color: #fff; }
+#menu .mi:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#menu .mfoot .link { color: var(--e-navy-mute); font-weight: 700; }
+#menu .mfoot .link:hover { color: #fff; }
+
+/* ---------- orta: başlık, açıklama, ayarlar ---------- */
+#menu .mcenter { padding-top: clamp(24px, 12vh, 140px); max-width: 640px; gap: 16px; }
+#menu .mtitle { font-family: var(--e-display); font-weight: 800; font-size: clamp(44px, 5.2vw, 76px); line-height: .98; letter-spacing: .5px; text-transform: uppercase; color: #fff; }
+#menu .mdesc { font-size: 17px; line-height: 1.6; color: var(--e-navy-nav); max-width: 540px; }
+#menu .mhint { margin-top: 8px; color: var(--e-navy-mute); letter-spacing: .1em; }
+#menu .mback { color: var(--e-navy-mute); font-weight: 700; align-self: flex-start; }
+#menu .mback:hover { color: #fff; }
+#menu .mv-sec { color: var(--e-navy-mute); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; margin-top: 6px; }
+
+#menu .mrows { border: 0; gap: 6px; display: flex; flex-direction: column; }
+#menu .mrow { min-height: 54px; padding: 8px 10px 8px 16px; border: 0; border-radius: 12px; background: rgba(255,255,255,0.07); }
+#menu .mrow .mk { font-size: 15px; font-weight: 700; color: #fff; }
+#menu .mrow:hover, #menu .mrow:focus-visible { background: rgba(255,255,255,0.13); border: 0; border-radius: 12px; outline: none; }
+#menu .mrow.go { padding: 10px 14px; }
+#menu .mrow.go .ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(255,255,255,0.1); font-size: 22px; }
+#menu .mrow.go b { font-size: 17px; font-weight: 800; color: #fff; }
+#menu .mrow.go small { color: var(--e-navy-mute); font-weight: 500; }
+#menu .mrow .arr { color: var(--e-navy-mute); }
+#menu .mrow.go:hover .ic { background: var(--e-acc); }
+#menu .mrow select { min-width: 170px; background: var(--e-navy2); border: 1px solid rgba(255,255,255,0.16); color: #fff; border-radius: 9px; padding: 8px 10px; font-family: var(--e-font); font-weight: 600; }
+#menu .mrow .seg { background: rgba(0,0,0,0.22); border: 0; border-radius: 10px; padding: 3px; gap: 2px; }
+#menu .mrow .seg button { color: var(--e-navy-nav); font-weight: 700; border-radius: 7px; padding: 7px 14px; }
+#menu .mrow .seg button:hover { color: #fff; background: rgba(255,255,255,0.08); }
+#menu .mrow .seg button.on { background: var(--e-acc); color: var(--e-acc-ink); }
+#menu .match-set .mrows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#menu .match-set .mrow { flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; min-height: 0; padding: 10px 12px; }
+#menu .match-set .mrow .mk { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--e-navy-mute); }
+#menu .match-set .mrow select { min-width: 0; width: 100%; }
+#menu .match-set .mrow:last-child { grid-column: span 2; }
+
+#menu .mstart { display: flex; align-items: center; gap: 16px; align-self: flex-start; min-width: 320px; margin-top: 10px; padding: 12px 18px 12px 24px; border: 0; border-radius: 14px; box-shadow: none;
+  background: var(--e-acc); color: var(--e-acc-ink); cursor: pointer; text-align: left; transition: background .12s, transform .1s; }
+#menu .mstart:hover { background: color-mix(in srgb, var(--e-acc) 86%, #fff); transform: translateY(-1px); }
+#menu .mstart .tx { flex: 1; }
+#menu .mstart b { display: block; font-family: var(--e-display); font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; }
+#menu .mstart small { display: block; font-size: 13px; font-weight: 600; opacity: .85; margin-top: 2px; }
+#menu .mstart .arr { font-size: 26px; font-weight: 900; }
+
+/* ---------- sağ: karakter vitrini ---------- */
+#menu .mright { justify-content: flex-end; gap: 10px; padding-bottom: 6px; }
+#menu .mright canvas { width: min(520px, 100%); max-height: calc(100vh - 170px); }
+#menu .mright .char-name { font-family: var(--e-display); font-weight: 800; font-size: 30px; letter-spacing: 1px; text-transform: uppercase; color: #fff;
+  padding: 6px 22px; border-radius: 12px; background: rgba(13,28,56,0.88); }
+
+@media (max-width: 900px) {
+  html body #menu { display: flex; flex-direction: column; justify-content: flex-start; background: var(--e-navy2); }
+  html body #menu::after { display: none; }
+  #menu .mi { font-size: 24px; }
+  #menu .mstart { min-width: 0; align-self: stretch; }
+}
+
+/* alt görünümler (Hızlı Maç / Arkadaşlarla): lacivert panel, tek tip ince kenar */
+html body #menu:not([data-view="home"]) .mcenter { background: rgba(13,28,56,0.92); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 22px 24px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#menu:not([data-view="home"]) .mstart { align-self: stretch; min-width: 0; }
+/* ana görünümde Başla yok: seçili öğe Enter/tıkla ile açılır (Kariyer seçiliyken ısınma maçı başlatmasın) */
+html body #menu[data-view="home"] .mstart { display: none; }
+/* şeritler daha ince ve hafif: karakterin arkasında, sahayı kapatmadan */
+html body #menu::after { background: linear-gradient(112deg, transparent 0 66%, rgba(var(--e-acc-rgb, 239,127,26), 0.7) 66% 70%, transparent 70% 72%, rgba(var(--e-acc-rgb, 239,127,26), 0.28) 72% 73.5%, transparent 73.5%); }
+/* sütunlar ekrana göre ölçeklenir; orta sütun asla ezilmez */
+html body #menu { grid-template-columns: clamp(210px, 21vw, 340px) minmax(340px, 1fr) clamp(200px, 30vw, 520px); }
+html body #menu[data-view="friends"] .mstart { display: none; }
+@media (max-width: 1100px) { #menu .mi { font-size: 26px; } #menu .mtitle { font-size: 42px; } }
+/* kullanıcı isteği: ana menüde takım rengi çapraz şerit yok */
+html body #menu::after { display: none; }
+/* ROUNDIES logosu: "O" harfi = takım renginde yuvarlak oyuncu yüzü */
+#menu .brand h1.logo { display: inline-flex; align-items: center; gap: 0; font-family: var(--e-display); font-weight: 800; font-size: clamp(40px, 4.2vw, 58px); letter-spacing: 2px; line-height: 1; color: #fff; }
+#menu .brand h1.logo .logo-o { width: .86em; height: .86em; margin: 0 .04em 0 .02em; flex: none; transform: translateY(-.02em); animation: logoBob 1.6s ease-in-out infinite alternate; }
+@keyframes logoBob { from { transform: translateY(-.02em) rotate(-6deg); } to { transform: translateY(-.08em) rotate(6deg); } }
+#menu .brand h1.logo .logo-o { width: 1em; height: 1em; margin: 0 .03em; }

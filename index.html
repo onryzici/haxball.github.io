@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toparlak Lig — Online Futbol</title>
+<title>Roundies — Online Futbol</title>
 <meta name="description" content="Yuvarlak karakterler, sert şutlar ve özel yeteneklerle futbol. 1v1, 2v2, 3v3 — aynı klavyede, botlara karşı ya da online.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens-e.css?v=1">
 <link rel="stylesheet" href="css/style.css?v=57">
-<link rel="stylesheet" href="css/career.css?v=64">
+<link rel="stylesheet" href="css/career.css?v=66">
 <link rel="stylesheet" href="css/icons.css?v=1">
+<link rel="stylesheet" href="css/theme-e.css?v=13">
+<link rel="stylesheet" href="css/menu-e.css?v=6">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23e63946' stroke='%23111' stroke-width='8'/><circle cx='38' cy='44' r='9' fill='white'/><circle cx='62' cy='44' r='9' fill='white'/><circle cx='40' cy='45' r='4'/><circle cx='64' cy='45' r='4'/></svg>">
 </head>
 <body>
@@ -41,7 +44,7 @@
 <!-- MENÜ -->
 <div id="menu" class="screen" data-view="home">
   <nav class="mnav">
-    <div class="brand small"><h1>TOPAR<span>LAK</span><i class="logo-ball"></i></h1></div>
+    <div class="brand small"><h1 class="logo" aria-label="Roundies">R<svg class="logo-o" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="var(--e-acc, #EF7F1A)" stroke="#0A0E14" stroke-width="8"/><path d="M14 40 Q50 58 86 40 L86 30 Q50 12 14 30 Z" fill="rgba(255,255,255,0.14)"/><ellipse cx="37" cy="46" rx="10" ry="12" fill="#fff" stroke="#0A0E14" stroke-width="4"/><ellipse cx="63" cy="46" rx="10" ry="12" fill="#fff" stroke="#0A0E14" stroke-width="4"/><circle cx="41" cy="48" r="5" fill="#0A0E14"/><circle cx="67" cy="48" r="5" fill="#0A0E14"/></svg>UNDIES</h1></div>
     <div class="mlist" id="mlist">
       <button class="mi on" data-go="career" data-t="Amatörden yıldızlığa" data-d="16 yaşında seçmelere çık, amatör kulüpte başla. Profesyonel sözleşme, alt ligler, Süper Lig, Avrupa devleri ve milli takım. Transfer teklifleri, kupalar, ödüller — uzun soluklu bir futbolcu hayatı.">KARİYER</button>
       <button class="mi" data-mv="quick" data-t="Hemen sahaya çık" data-d="Botlara karşı tek maç. 1v1, 2v2 ya da 3v3; bot seviyesini ve maç ayarlarını seç, başla.">HIZLI MAÇ</button>
@@ -102,7 +105,7 @@
 <!-- KARAKTER OLUŞTURUCU -->
 <div id="creator" class="screen hidden">
   <div class="cr-top">
-    <div class="cr-logo">T</div>
+    <div class="eb-t"><small>Oyuncun</small><h1>Karakter</h1></div>
     <div class="cr-nav" id="crNav">
       <button data-cat="forma" class="on">Forma</button><button data-cat="yuz">Yüz</button><button data-cat="sac">Saç</button><button data-cat="aks">Aksesuar</button>
     </div>
@@ -142,6 +145,7 @@
 
 <!-- ONLINE: KUR / KATIL -->
 <div id="online" class="screen hidden">
+  <div class="e-band"><div class="eb-t"><small>Arkadaşlarla</small><h1>Online Oyna</h1></div></div>
   <div class="online-wrap">
     <div class="glass panel">
       <h2 id="onlineTitle">Oda Kur</h2>
@@ -166,6 +170,7 @@
 
 <!-- LOBİ -->
 <div id="lobbyScreen" class="screen hidden">
+  <div class="e-band"><div class="eb-t"><small>Online</small><h1>Oda Lobisi</h1></div></div>
   <div class="lobby glass">
     <div class="lobby-head">
       <div class="lb-code"><div class="lbl">ODA KODU</div><div class="code" id="lbCode">-----</div></div>
@@ -250,6 +255,7 @@
 
 <!-- LAFLAR -->
 <div id="taunts" class="screen hidden">
+  <div class="e-band"><div class="eb-t"><small>Ayarlar</small><h1>Laf Sokma</h1></div></div>
   <div class="keys-wrap card">
     <h2>Laf Sokma</h2>
     <div class="muted">Golden sonraki 5 saniyede bu lafları rakibine atabilirsin. İstediğin gibi değiştir (en fazla 48 karakter).</div>
@@ -263,6 +269,7 @@
 
 <!-- TUŞLAR -->
 <div id="keys" class="screen hidden">
+  <div class="e-band"><div class="eb-t"><small>Ayarlar</small><h1>Tuş Ayarları</h1></div></div>
   <div class="keys-wrap card">
     <h2>Tuş Ayarları</h2>
     <div class="tabs" id="keyTabs"><button data-s="solo" class="on">Tek / Online</button><button data-s="p1">Aynı klavye P1</button><button data-s="p2">Aynı klavye P2</button></div>
@@ -309,29 +316,31 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="js/config.js?v=55"></script>
+<script src="js/theme.js?v=1"></script>
+<script src="js/art.js?v=1"></script>
 <script src="js/icons.js?v=1"></script>
 <script src="js/sim.js?v=58"></script>
 <script src="js/bot.js?v=55"></script>
 <script src="js/rules.js?v=56"></script>
 <script src="js/audio.js?v=55"></script>
 <script src="js/input.js?v=56"></script>
-<script src="js/render.js?v=59"></script>
+<script src="js/render.js?v=60"></script>
 <script src="js/hero.js?v=55"></script>
 <script src="js/net.js?v=55"></script>
 <script src="js/career_data.js?v=57"></script>
 <script src="js/career_real.js?v=55"></script>
 <script src="js/career.js?v=61"></script>
 <script src="js/ability-demo.js?v=3"></script>
-<script src="js/main.js?v=62"></script>
-<script src="js/careerui.js?v=68"></script>
+<script src="js/main.js?v=68"></script>
+<script src="js/careerui.js?v=70"></script>
 <script src="js/drills.js?v=58"></script>
-<script src="js/cx_moments.js?v=59"></script>
-<script src="js/cx_objectives.js?v=58"></script>
-<script src="js/cx_rival.js?v=57"></script>
-<script src="js/cx_traits.js?v=60"></script>
-<script src="js/cx_style.js?v=58"></script>
-<script src="js/cx_manager.js?v=56"></script>
-<script src="js/cx_coop.js?v=58"></script>
-<script src="js/cx_journey.js?v=57"></script>
+<script src="js/cx_moments.js?v=60"></script>
+<script src="js/cx_objectives.js?v=59"></script>
+<script src="js/cx_rival.js?v=58"></script>
+<script src="js/cx_traits.js?v=61"></script>
+<script src="js/cx_style.js?v=60"></script>
+<script src="js/cx_manager.js?v=57"></script>
+<script src="js/cx_coop.js?v=59"></script>
+<script src="js/cx_journey.js?v=58"></script>
 </body>
 </html>

@@ -201,10 +201,13 @@
   const UI = TP.CareerUI, X = UI.ext, h = UI.h;
   const { esc } = h;
   const progress = g => Math.min(g.value, g.target);
-  function goalCard(g, binary = false) {
-    return `<div class="ka-goal"><span aria-hidden="true">${g.icon}</span><b>${esc(g.name)}</b>
-      ${binary ? '' : `<progress value="${progress(g)}" max="${g.target}" aria-label="${esc(g.name)}"></progress>`}
-      <small>${g.value >= g.target ? 'Tamamlandı' : binary ? 'Kazanılmadı' : progress(g) + ' / ' + g.target}</small></div>`;
+  const GOAL_BAR = ['g', 'o', 'b'];
+  let goalIdx = 0;
+  function goalCard(g, binary = false, kind = 'Sezon hedefi') {
+    const done = g.value >= g.target, cls = GOAL_BAR[goalIdx++ % 3];
+    return `<div class="ka-goal ${done ? 'done' : ''}"><small class="k">${esc(kind)}</small><b><span aria-hidden="true">${g.icon}</span> ${esc(g.name)}</b>
+      <span class="v">${done ? 'Tamamlandı' : binary ? 'Kazanılmadı' : progress(g) + ' / ' + g.target}</span>
+      ${binary ? '' : h.bar(progress(g), g.target, cls, g.name)}</div>`;
   }
 
   X.slot('homeChallenge', () => {
@@ -212,7 +215,7 @@
     return g ? `<section class="ka-card"><div class="ka-h">HAFTANIN MEYDAN OKUMASI</div>
       <b>${g.icon} ${esc(g.name)}</b><div class="ka-chips">${g.targets.map((t, i) => `<span class="ka-chip" aria-label="${i + 1} yıldız">${'★'.repeat(i + 1)} · ${t.toLocaleString('tr-TR')}</span>`).join('')}</div></section>` : '';
   });
-  X.slot('homeGoals', () => `<section class="ka-card"><div class="ka-h">SEZON HEDEFLERİ <button class="ka-link" data-a="tab" data-t="legendPath">Efsane Yolu →</button></div><div class="ka-goals">${seasonGoals().map(g => goalCard(g)).join('')}</div></section>`);
+  X.slot('homeGoals', () => { goalIdx = 0; return `<section class="ka-card ka-hm-goals"><div class="ka-h">Hedefler <button class="ka-link" data-a="tab" data-t="legendPath">Efsane Yolu</button></div><div class="ka-goals">${seasonGoals().map(g => goalCard(g)).join('')}</div></section>`; });
   X.slot('postReward', ({ m }) => m.challenge ? `<p class="ka-challenge-result">${esc(m.challenge.name)} · <b aria-label="${m.challenge.stars} yıldız">${'★'.repeat(m.challenge.stars)}${'☆'.repeat(3 - m.challenge.stars)}</b>${m.challenge.xp ? ' · +' + m.challenge.xp + ' XP' : ''}</p>` : '');
   X.slot('player', () => {
     if (C.player().age < 24) return '';
@@ -232,7 +235,7 @@
   X.action('evolve', b => { if (evolve(b.dataset.id)) UI.closeModal(); });
 
   X.tab('legendPath', 'Efsane Yolu', () => `<section class="ka-card"><div class="ka-h">EFSANE YOLU</div>
-    <ol class="ka-legend-path">${legend().map(g => `<li class="${g.value >= g.target ? 'done' : ''}">${goalCard(g, g.target === 1)}</li>`).join('')}</ol></section>`);
+    <ol class="ka-legend-path">${legend().map(g => `<li class="${g.value >= g.target ? 'done' : ''}">${goalCard(g, g.target === 1, 'Efsane yolu')}</li>`).join('')}</ol></section>`);
   X.view('transferDeadline', () => {
     const day = deadline();
     const hour = day?.hour ?? 24;
@@ -242,7 +245,7 @@
       ${o.note ? `<small>${esc(o.note)}</small>` : ''}</div>
       <div class="ka-row"><button class="btn primary small" data-a="offerAccept" data-id="${o.id}">İmzala</button>
       <button class="btn ghost small" data-a="offerReject" data-id="${o.id}">Reddet</button></div></div>`).join('');
-    return h.topbar('Transfer Son Günü') + `<main class="ka-main"><section class="ka-card ka-deadline">
+    return h.topbar('Transfer Son Günü') + `<main class="ka-main"><section class="ka-card ka-dark ka-stage ka-deadline">
       <div class="ka-h">TRANSFER SON GÜNÜ <span class="ka-pill y">${hour === 24 ? 'Pencere kapandı' : (24 - hour) + ' saat kaldı'}</span></div>
       <div class="ka-deadline-clock">${hour}:00</div>
       ${rows || h.empty('Bekleyen teklif yok.')}

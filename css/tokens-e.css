@@ -1,0 +1,39 @@
+/* TOPARLAK — "E · Menajer Masası" tasarım şablonu: ortak değişkenler.
+   Tüm ekranlar (ana menü, karakter, kart seçimi, lobi, kariyer…) bu değerleri kullanır.
+   Kaynak: ~/Downloads/Kariyer Modu – Ana Menü & Oyuncum Tasarımları.html (E · Menajer Masası). Parlama/glow YOK. */
+:root {
+  /* zemin ve yüzeyler */
+  --e-bg: #EDF0F4;          /* sayfa zemini (açık gri-mavi) */
+  --e-card: #FFFFFF;        /* kart */
+  --e-soft: #F4F6F9;        /* kart içi ikincil yüzey / tablo satırı */
+  --e-line: #DDE2E9;        /* kart kenarlığı, ayırıcı */
+  --e-line2: #C7D0DE;       /* daha belirgin kenar (input, ghost buton) */
+  /* yazı */
+  --e-ink: #141B26;         /* ana metin */
+  --e-mute: #566170;        /* ikincil metin */
+  --e-mute2: #8E9BB0;       /* üçüncül / grup başlığı */
+  --e-link: #1F4E9A;
+  /* koyu yüzeyler (yan menü, üst banner) */
+  --e-navy: #13284D;        /* banner / koyu buton */
+  --e-navy2: #0D1C38;       /* yan menü */
+  --e-navy-line: rgba(255,255,255,0.10);
+  --e-navy-ink: #FFFFFF;
+  --e-navy-mute: #A9B4C6;
+  --e-navy-nav: #C7D0DE;    /* yan menü pasif öğe */
+  /* vurgu */
+  --e-acc: #EF7F1A;         /* turuncu: birincil buton, aktif menü, çubuklar */
+  --e-acc-ink: #1A1405;     /* turuncu üstündeki yazı */
+  --e-acc-soft: #FFF1E2;    /* seçili satır / hafif vurgu zemini */
+  --e-acc-line: #F8D9B8;
+  --e-acc-dark: #B4530B;    /* açık zeminde turuncu metin */
+  --e-yellow: #FFD23F;      /* sarı rozet */
+  --e-green: #1F9D57; --e-green-soft: #E5F5EC; --e-green-ink: #156C3C;
+  --e-red: #D93F3F;
+  --e-blue: #2F6FD6;
+  /* biçim */
+  --e-r: 16px;              /* kart köşesi */
+  --e-r-sm: 10px;           /* buton / menü öğesi */
+  --e-shadow: 0 1px 2px rgba(13,28,56,0.06);
+  --e-font: Rubik, system-ui, -apple-system, sans-serif;
+  --e-display: 'Barlow Condensed', Rubik, sans-serif;  /* büyük başlıklar: 800, büyük harf */
+}

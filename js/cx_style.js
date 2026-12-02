@@ -951,10 +951,10 @@
 #careerScreen .cxstyle-pv-name h2 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; line-height: 1; }
 #careerScreen .cxstyle-pv-name p { margin: 6px 0 0; color: var(--ka-dim); font-size: 14px; }
 #careerScreen .cxstyle-list { display: flex; flex-direction: column; max-height: 520px; overflow-y: auto; scrollbar-width: thin; }
-#careerScreen .cxstyle-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; background: none; color: #fff; border: 1px solid transparent; border-top-color: var(--ka-line); border-radius: 0; text-align: left; cursor: pointer; font: inherit; }
+#careerScreen .cxstyle-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; background: none; color: var(--ka-ink); border: 1px solid transparent; border-top-color: var(--ka-line); border-radius: 0; text-align: left; cursor: pointer; font: inherit; }
 #careerScreen .cxstyle-row:first-child { border-top-color: transparent; }
-#careerScreen .cxstyle-row:hover { background: rgba(255,255,255,0.06); }
-#careerScreen .cxstyle-row.sel { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.5); border-radius: 10px; }
+#careerScreen .cxstyle-row:hover { background: rgba(var(--ka-wrgb),0.06); }
+#careerScreen .cxstyle-row.sel { background: rgba(var(--ka-wrgb),0.14); border: 1px solid rgba(var(--ka-wrgb),0.5); border-radius: 10px; }
 #careerScreen .cxstyle-row .ic { font-size: 22px; text-align: center; }
 #careerScreen .cxstyle-row.lock .ic { filter: grayscale(1); opacity: .45; }
 #careerScreen .cxstyle-row .tx { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -966,17 +966,17 @@
 #careerScreen .cxstyle-cosrow:first-child { border-top: 0; }
 #careerScreen .cxstyle-cosrow > span { font-size: 11px; font-weight: 900; letter-spacing: 1.6px; text-transform: uppercase; color: var(--ka-dim); }
 #careerScreen .cxstyle-sws { display: flex; gap: 8px; flex-wrap: wrap; }
-#careerScreen .cxstyle-sw { position: relative; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--ka-line2); background: rgba(255,255,255,0.05); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
+#careerScreen .cxstyle-sw { position: relative; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--ka-line2); background: rgba(var(--ka-wrgb),0.05); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
 #careerScreen .cxstyle-sw i { display: block; width: 24px; height: 14px; border-radius: 7px 9px 4px 4px; border: 2px solid rgba(10,14,20,0.9); }
 #careerScreen .cxstyle-sw.band i { width: 22px; height: 12px; border-radius: 4px; }
 #careerScreen .cxstyle-sw.arm i { width: 24px; height: 12px; border-radius: 3px; font-style: normal; font-size: 9px; font-weight: 900; line-height: 8px; text-align: center; }
 #careerScreen .cxstyle-sw.none i { border-style: dashed; border-color: var(--ka-line2); }
-#careerScreen .cxstyle-sw.on { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.75); }
+#careerScreen .cxstyle-sw.on { background: rgba(var(--ka-wrgb),0.14); border: 1px solid rgba(var(--ka-wrgb),0.75); }
 #careerScreen .cxstyle-sw.lock { opacity: .4; }
 #careerScreen .cxstyle-sw.lock::after { content: '🔒'; position: absolute; right: -4px; bottom: -4px; font-size: 11px; }
 #careerScreen .cxstyle-note { color: var(--ka-dim2); font-size: 12px; margin-top: 8px; }
 /* sponsorlar */
-#careerScreen .cxstyle-logo { flex: none; width: 58px; height: 58px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; letter-spacing: -0.5px; border: 1px solid rgba(255,255,255,0.25); position: relative; overflow: hidden; font-style: italic; }
+#careerScreen .cxstyle-logo { flex: none; width: 58px; height: 58px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; letter-spacing: -0.5px; border: 1px solid rgba(var(--ka-wrgb),0.25); position: relative; overflow: hidden; font-style: italic; }
 #careerScreen .cxstyle-logo::after { content: ''; position: absolute; left: -10%; right: -10%; bottom: 10px; height: 3px; background: currentColor; opacity: .55; transform: skewX(-20deg); }
 #careerScreen .cxstyle-logo.sm { width: 34px; height: 34px; font-size: 12px; border-radius: 8px; }
 #careerScreen .cxstyle-logo.sm::after { bottom: 5px; height: 2px; }
@@ -990,10 +990,10 @@
 #careerScreen .cxstyle-strikes { margin-left: auto; display: flex; gap: 4px; }
 #careerScreen .cxstyle-strikes i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--ka-line2); }
 #careerScreen .cxstyle-strikes i.on { background: var(--ka-red); border-color: var(--ka-red); }
-#careerScreen .cxstyle-cond { display: grid; grid-template-columns: 18px minmax(0,1fr) 110px; gap: 8px; align-items: center; font-size: 13px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,0.06); }
+#careerScreen .cxstyle-cond { display: grid; grid-template-columns: 18px minmax(0,1fr) 110px; gap: 8px; align-items: center; font-size: 13px; padding: 5px 0; border-top: 1px solid rgba(var(--ka-wrgb),0.06); }
 #careerScreen .cxstyle-cond .ka-bar { height: 5px; }
 #careerScreen .cxstyle-cond em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-align: right; color: var(--ka-dim); }
-#careerScreen .cxstyle-cond em.g { color: var(--ka-green); } #careerScreen .cxstyle-cond em.r { color: var(--ka-red); }
+#careerScreen .cxstyle-cond em.g { color: var(--ka-green-t); } #careerScreen .cxstyle-cond em.r { color: var(--ka-red); }
 #careerScreen .cxstyle-offer { display: grid; grid-template-columns: 34px minmax(0,1.4fr) 90px 90px 60px; gap: 10px; align-items: center; }
 /* kupa odası */
 #careerScreen .cxstyle-cab { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 0; }
@@ -1010,20 +1010,20 @@
 #careerScreen .cxstyle-med b { font-size: 12px; font-weight: 800; line-height: 1.2; }
 #careerScreen .cxstyle-med small { font-size: 11px; color: var(--ka-dim); }
 #careerScreen .cxstyle-rec .ka-lrow { grid-template-columns: minmax(0,1.5fr) 74px minmax(0,1.1fr) 56px; }
-#careerScreen .cxstyle-rec .ka-lrow.me b { color: var(--ka-acc); }
+#careerScreen .cxstyle-rec .ka-lrow.me b { color: var(--ka-acc-t); }
 #careerScreen .cxstyle-rec .ka-lrow .v { font-weight: 900; font-size: 15px; }
 #careerScreen .cxstyle-seg { display: flex; gap: 0; border: 1px solid var(--ka-line2); border-radius: 10px; overflow: hidden; }
 #careerScreen .cxstyle-seg button { background: none; border: 0; color: var(--ka-dim); font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 1px; padding: 7px 12px; cursor: pointer; text-transform: uppercase; }
 #careerScreen .cxstyle-seg button + button { border-left: 1px solid var(--ka-line2); }
-#careerScreen .cxstyle-seg button.on { background: rgba(255,255,255,0.14); color: #fff; }
+#careerScreen .cxstyle-seg button.on { background: rgba(var(--ka-wrgb),0.14); color: var(--ka-ink); }
 #careerScreen .cxstyle-log { display: flex; flex-direction: column; }
 #careerScreen .cxstyle-log div { display: grid; grid-template-columns: 58px 84px minmax(0,1fr) auto; gap: 8px; padding: 7px 0; border-top: 1px solid var(--ka-line); font-size: 13px; align-items: center; }
 #careerScreen .cxstyle-log div:first-child { border-top: 0; }
 #careerScreen .cxstyle-log small { color: var(--ka-dim); }
 /* rekor bandı (maç sonu) */
-#careerScreen .cxstyle-recban { border: 1px solid rgba(255,210,63,0.7); border-radius: 14px; padding: 14px 18px; margin-bottom: 14px; background: linear-gradient(100deg, rgba(255,210,63,0.16), rgba(6,28,30,0.55) 60%); }
-#careerScreen .cxstyle-recban h2 { margin: 0 0 8px; font-size: clamp(24px, 3.4vw, 38px); font-weight: 900; font-style: italic; letter-spacing: 1px; color: var(--ka-acc); line-height: 1; }
-#careerScreen .cxstyle-recban.p h2 { color: #fff; }
+#careerScreen .cxstyle-recban { border: 1px solid rgba(var(--e-acc-rgb, 239,127,26),0.7); border-radius: 14px; padding: 14px 18px; margin-bottom: 14px; background: linear-gradient(100deg, rgba(var(--e-acc-rgb, 239,127,26),0.16), rgba(6,28,30,0.55) 60%); }
+#careerScreen .cxstyle-recban h2 { margin: 0 0 8px; font-size: clamp(24px, 3.4vw, 38px); font-weight: 900; font-style: italic; letter-spacing: 1px; color: var(--ka-acc-t); line-height: 1; }
+#careerScreen .cxstyle-recban.p h2 { color: var(--ka-ink); }
 #careerScreen .cxstyle-recban .rr { display: grid; grid-template-columns: 110px minmax(0,1fr) auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--ka-line); align-items: center; font-size: 14px; }
 #careerScreen .cxstyle-recban .rr b { font-weight: 900; font-size: 17px; }
 #careerScreen .cxstyle-recban .rr small { color: var(--ka-dim); }
@@ -1490,7 +1490,7 @@
     const by = top + rows * rowH + gy * 0.06, bh = gy * 0.16;
     g.fillStyle = '#0b1416'; g.fillRect(0, by, w, bh);
     const sp = st && st.sp ? st.sp.active.map(c => BRAND[c.brand]) : [];
-    const ads = sp.length ? sp : [{ name: 'TOPARLAK LİG', c1: '#0d5c4f', c2: '#ffd23f' }, { name: crowdOverride ? 'GOOOL!' : 'KARİYER MODU', c1: '#08302f', c2: '#ffffff' }];
+    const ads = sp.length ? sp : [{ name: 'ROUNDIES', c1: '#0d5c4f', c2: '#ffd23f' }, { name: crowdOverride ? 'GOOOL!' : 'KARİYER MODU', c1: '#08302f', c2: '#ffffff' }];
     const aw = Math.max(120, w / Math.max(2, ads.length));
     const off = (t * 22) % (aw * ads.length);
     for (let i = -1; i < Math.ceil(w / aw) + 1; i++) {
@@ -1807,7 +1807,7 @@
     const duty = st.sp.active.filter(x => x.conds.some(k => k.k === 'wear'));
     return `<div class="ka-grid two wide-l">
       <div class="ka-col">
-        <section class="ka-card"><div class="ka-h">GOL SEVİNCİ ÖNİZLEME <span class="ka-link" style="cursor:default">${nOpen}/${CELS.length} açık</span></div>
+        <section class="ka-card ka-dark ka-stage"><div class="ka-h">GOL SEVİNCİ ÖNİZLEME <span class="ka-link" style="cursor:default;text-decoration:none">${nOpen}/${CELS.length} açık</span></div>
           <div class="cxstyle-pv"><canvas data-cxs="pv" data-cel="${sel}"></canvas></div>
           <div class="cxstyle-pv-name"><div><h2>${esc(c.name)}</h2><p>${esc(c.desc)}</p></div><div>${action}</div></div>
           <div class="ka-row"><button class="btn ghost small" data-a="cxstyleRnd" aria-pressed="${st.random}">Rastgele gol sevinci · ${st.random ? 'Açık' : 'Kapalı'}</button></div>
@@ -1930,7 +1930,7 @@
     const mine = Object.values(st.rec.c).reduce((a, r) => a + Object.values(r).filter(x => x && x.me).length, 0) + Object.values(st.rec.l).reduce((a, r) => a + Object.values(r).filter(x => x && x.me).length, 0);
     const log = st.log.slice(0, 10);
     return `<div class="ka-col">
-      <section class="ka-card"><div class="ka-profile-head"><h3>Kupa ve ödüller</h3></div>
+      <section class="ka-card ka-dark ka-stage"><div class="ka-profile-head"><h3>Kupa ve ödüller</h3></div>
         ${!cab && !wall ? H.empty('Henüz kupa veya bireysel ödül kazanmadın.') : ''}
         ${cab ? `<div class="cxstyle-cab">${cab}</div>` : ''}
         ${wall ? `<div class="cxstyle-wall">${wall}</div>` : ''}

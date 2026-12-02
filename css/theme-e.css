@@ -1,0 +1,340 @@
+/* TOPARLAK — "E · Menajer Masası" teması: ana menü + kariyer dışı tüm ekranlar + maç içi DOM HUD.
+   style.css'ten SONRA yüklenir ve eski koyu/teal görünümü ezer. Renkler css/tokens-e.css'ten (--e-*).
+   Parlama/glow YOK: vurgu = kenarlık, renk, ölçek. Kariyer ekranı (#careerScreen) burada stillenmez. */
+
+/* ---------- ortak: sayfa zemini, kartlar, yazı ---------- */
+#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts {
+  --sp: clamp(14px, 2.5vw, 32px);
+  background: var(--e-bg); color: var(--e-ink); font-family: var(--e-font);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen)::before { display: none !important; }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen) h2 { color: var(--e-ink); }
+:is(#creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen) .muted { color: var(--e-mute); }
+:is(#creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts) .lbl { color: var(--e-mute2); letter-spacing: 1.5px; font-size: 11px; }
+
+/* kart */
+#keys .card, #taunts .card, #online .glass, #lobbyScreen .lobby, .ecard {
+  position: relative; background: var(--e-card); color: var(--e-ink); border: 1px solid var(--e-line); border-radius: var(--e-r);
+  box-shadow: var(--e-shadow); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.ec-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.ec-h h3, .ec-h .mtitle-s { margin: 0; font-family: var(--e-font); font-size: 17px; font-weight: 700; color: var(--e-ink); text-transform: none; letter-spacing: 0; }
+.elink { color: var(--e-link) !important; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; font-size: 14px; padding: 0; }
+.elink:hover { color: var(--e-acc-dark) !important; }
+.e-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+
+/* butonlar: birincil turuncu · ikincil beyaz kenarlıklı · koyu lacivert */
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen) .btn {
+  background: var(--e-navy); color: #fff; border: 1px solid var(--e-navy); border-radius: var(--e-r-sm); box-shadow: none;
+  font-family: var(--e-font); font-weight: 700; transition: background .12s, border-color .12s, transform .08s;
+}
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen) .btn:hover { background: #1C3866; transform: none; }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen) .btn:active { transform: translateY(1px); box-shadow: none; }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen) .btn.primary { background: var(--e-acc); border-color: var(--e-acc); color: var(--e-acc-ink); }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen) .btn.primary:hover { background: color-mix(in srgb, var(--e-acc) 86%, #fff); }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen) .btn.ghost { background: var(--e-card); border-color: var(--e-line2); color: var(--e-ink); }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen) .btn.ghost:hover { background: var(--e-soft); border-color: var(--e-mute2); }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts, #pause, #endScreen) .btn:disabled { opacity: .45; }
+:is(#creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts) .link { color: var(--e-mute); }
+:is(#creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts) .link:hover { color: var(--e-ink); }
+
+/* input / select */
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts) :is(input, select),
+#menu .mrow select {
+  background: var(--e-card); color: var(--e-ink); border: 1px solid var(--e-line2); border-radius: 8px; font-family: var(--e-font); font-weight: 600;
+}
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts) :is(input, select):focus { border-color: var(--e-acc); outline: none; }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts) .field { color: var(--e-mute); font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+
+/* segment: aktif = turuncu hap */
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts) .seg,
+#menu .mrow .seg { background: var(--e-soft); border: 1px solid var(--e-line); border-radius: 10px; padding: 3px; gap: 2px; }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts) .seg button,
+#menu .mrow .seg button { color: var(--e-mute); font-weight: 700; border-radius: 7px; font-family: var(--e-font); }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts) .seg button:hover,
+#menu .mrow .seg button:hover { color: var(--e-ink); background: rgba(13,28,56,0.05); }
+:is(#menu, #creator, #online, #lobbyScreen, #help, #draft, #keys, #taunts) .seg button.on,
+#menu .mrow .seg button.on { background: var(--e-acc); color: var(--e-acc-ink); }
+
+/* durum / hata / spinner */
+:is(#online, #lobbyScreen, #draft) .spinner { border-color: var(--e-line); border-top-color: var(--e-acc); }
+:is(#online, #lobbyScreen) .status { background: var(--e-soft); border: 1px solid var(--e-line); color: var(--e-ink); }
+:is(#online, #lobbyScreen) .error { color: #A82525; background: #FCECEC; border-color: #F2C2C2; }
+
+/* klavye tuşu */
+:is(#help, #draft, #keys) kbd { background: var(--e-card); color: var(--e-ink); border: 1px solid var(--e-line2); border-radius: 7px; }
+
+/* ---------- üst lacivert başlık bandı ---------- */
+.e-band, #creator .cr-top, #help .dr-top, #draft .dr-top {
+  position: relative; display: flex; align-items: center; gap: 16px; flex: none; flex-wrap: wrap; overflow: hidden;
+  min-height: 76px; padding: 12px 24px 12px 132px; background: var(--e-navy); color: #fff;
+}
+.e-band::after, #creator .cr-top::after, #help .dr-top::after, #draft .dr-top::after {
+  content: ''; position: absolute; top: 0; bottom: 0; right: 110px; width: 230px; pointer-events: none; z-index: 0;
+  background: linear-gradient(118deg, transparent 0 34%, var(--e-acc) 34% 56%, transparent 56% 66%, rgba(var(--e-acc-rgb, 239,127,26),0.55) 66% 73%, transparent 73%);
+}
+:is(.e-band, #creator .cr-top, #help .dr-top, #draft .dr-top) > * { position: relative; z-index: 1; }
+.eb-t small, :is(#help, #draft) .draft-who { display: block; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--e-navy-mute); }
+.eb-t h1, :is(#help, #draft) .dr-title h2 { margin: 0; font-family: var(--e-display); font-weight: 800; font-size: 32px; line-height: 1; letter-spacing: .5px; text-transform: uppercase; color: #fff; }
+/* geri düğmesi: bandın içinde */
+.back-fab { top: 18px; left: 18px; height: 40px; display: inline-flex; align-items: center; gap: 4px; padding: 0 14px; font-family: var(--e-font); font-weight: 700; font-size: 14px;
+  color: #fff; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.22); border-radius: var(--e-r-sm); }
+.back-fab:hover { color: #fff; border-color: var(--e-acc); background: rgba(255,255,255,0.16); }
+.back-fab small { color: var(--e-navy-mute); opacity: 1; }
+/* bant içi sekmeler: aktif turuncu hap */
+#creator .cr-nav, #creator .tabs, #help .dr-tabs, #draft .dr-tabs {
+  display: flex; gap: 2px; margin: 0; padding: 4px; border: 1px solid var(--e-navy-line); border-radius: 12px; background: rgba(255,255,255,0.06);
+}
+#creator .cr-nav button, #creator .tabs button, #help .dr-tabs button, #draft .dr-tabs button {
+  appearance: none; border: 0; background: none; cursor: pointer; font-family: var(--e-font); font-size: 14px; font-weight: 600; color: var(--e-navy-nav);
+  padding: 8px 14px; border-radius: 8px; box-shadow: none;
+}
+#creator .cr-nav button:hover, #creator .tabs button:hover, #help .dr-tabs button:hover, #draft .dr-tabs button:hover { color: #fff; background: rgba(255,255,255,0.08); }
+#creator .cr-nav button.on, #creator .tabs button.on, #help .dr-tabs button.on, #draft .dr-tabs button.on { background: var(--e-acc); color: var(--e-acc-ink); font-weight: 700; font-size: 14px; }
+.cr-logo { border-color: rgba(255,255,255,0.7); color: #fff; font-family: var(--e-display); font-style: normal; width: 46px; height: 46px; font-size: 24px; }
+
+/* bant + içerik düzeni olan ekranlar */
+#online, #lobbyScreen, #keys, #taunts { flex-direction: column; align-items: center; justify-content: flex-start; padding: 0 16px 32px; gap: 24px; }
+:is(#online, #lobbyScreen, #keys, #taunts) > .e-band { position: sticky; top: 0; z-index: 3; align-self: stretch; margin: 0 -16px; }
+#creator, #help, #draft { padding: 0 var(--sp) 18px; gap: 16px; }
+#creator .cr-top, #help .dr-top, #draft .dr-top { align-self: stretch; width: auto !important; max-width: none !important; margin: 0 calc(-1 * var(--sp)); }
+#menu #muteBtn { color: var(--e-navy-mute); font-size: 14px; }
+#menu #muteBtn:hover { color: #fff; }
+#setSummary { display: none; }
+
+/* ---------- KARAKTER OLUŞTURUCU: vitrin ---------- */
+#creator { background: var(--e-navy2); color: #fff; }
+#creator .cr-top { background: transparent; }
+#creator .cr-top .eb-t { margin-right: 6px; }
+#creator .cr-nav { margin-right: 4px; }
+#creator #creatorTabs button.on { background: #fff; color: var(--e-navy); }
+#creator .cr-body { grid-template-columns: minmax(330px, 500px) minmax(0, 1fr); gap: 20px; }
+/* seçenek paneli: koyu yüzey */
+#creator .cr-list { background: var(--e-navy); border: 1px solid var(--e-navy-line); border-radius: var(--e-r); box-shadow: none; padding: 20px 20px 22px; color: #fff; }
+#creator .cr-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); }
+#creator .cr-sec { gap: 20px; }
+#creator .field { color: var(--e-navy-mute); font-size: 11px; letter-spacing: 1.5px; gap: 10px; }
+#creator input { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); color: #fff; font-size: 16px; font-weight: 700; padding: 10px 12px; }
+#creator input:focus { border-color: var(--e-acc); }
+#creator .swatches { gap: 10px; }
+#creator .swatch { width: 40px; height: 40px; border: 3px solid var(--e-navy); box-shadow: 0 0 0 1px rgba(255,255,255,0.22); }
+#creator .swatch:hover { transform: scale(1.1); }
+#creator .swatch.on { box-shadow: 0 0 0 3px #fff; transform: scale(1.08); }
+/* desen / yüz / saç / aksesuar: önizlemeli kutucuk ızgarası */
+#creator .chips.rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; margin-top: 2px; border: 0; }
+#creator .chips.rows .chip { flex-direction: column; justify-content: center; align-items: center; gap: 6px; width: auto; min-height: 104px; padding: 10px 6px 8px;
+  border: 0; border-radius: 12px; background: rgba(255,255,255,0.06); color: var(--e-navy-nav); font-size: 12.5px; font-weight: 600; text-align: center; box-shadow: none; }
+#creator .chips.rows .chip canvas { width: 58px; height: 58px; margin: 0; }
+#creator .chips.rows .chip:hover { background: rgba(255,255,255,0.12); color: #fff; }
+#creator .chips.rows .chip.on { background: var(--e-acc); color: var(--e-acc-ink); font-weight: 800; border: 0; box-shadow: none; }
+/* sahne: koyu zemin + takım rengi şeritleri + kaide */
+#creator .cr-hero { position: relative; overflow: hidden; border: 0; border-radius: 20px; padding: 14px 26px 22px; box-shadow: none;
+  background: radial-gradient(120% 90% at 50% 100%, #1C3866 0%, var(--e-navy) 55%, #0A1730 100%); }
+#creator .cr-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(118deg, transparent 0 46%, var(--e-acc) 46% 58%, transparent 58% 63%, rgba(var(--e-acc-rgb, 239,127,26), 0.45) 63% 67%, transparent 67%); }
+#creator .cr-hero::after { content: ''; position: absolute; left: 50%; bottom: 150px; width: min(440px, 70%); height: 46px; transform: translateX(-50%); pointer-events: none;
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.45), rgba(0,0,0,0.25) 70%, rgba(0,0,0,0) 100%); }
+#creator .cr-hero canvas { position: relative; z-index: 1; height: calc(100vh - 370px); min-height: 200px; }
+#creator .cr-card { position: relative; z-index: 1; padding: 14px 18px; border-radius: 14px; background: rgba(10,23,48,0.72); }
+#creator .cr-num { font-family: var(--e-display); font-weight: 800; color: #fff; font-size: clamp(64px, 6.5vw, 96px); }
+#creator .cr-num::before { inset: 10% 16%; border: 0; background: var(--e-acc); opacity: .9; z-index: -1; }
+#creator .cr-id { isolation: isolate; }
+#creator .cr-pos { color: var(--e-navy-mute); font-size: 12px; letter-spacing: 1.5px; }
+#creator .cr-name { font-family: var(--e-display); font-weight: 800; color: #fff; font-size: clamp(34px, 3.8vw, 54px); }
+#creator .cr-facts { border: 0; gap: 8px; padding-top: 0; margin-top: 12px; }
+#creator .cr-facts div, #creator .cr-facts div:first-child { border: 0; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.07); }
+#creator .cr-facts small { color: var(--e-navy-mute); font-size: 11px; letter-spacing: 1.2px; }
+#creator .cr-facts b { color: #fff; font-size: 16px; font-weight: 700; }
+#creator .cr-foot { border: 0; padding-top: 0; }
+#creator .btn.ghost { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); color: #fff; }
+#creator .btn.ghost:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.3); }
+@media (max-width: 860px) {
+  #creator .cr-top { padding-top: 64px; padding-left: 20px; }
+  #creator .cr-hero canvas { height: 230px; }
+  #creator .cr-hero::after { bottom: 160px; }
+}
+/* ---------- NASIL OYNANIR + KART SEÇİMİ ---------- */
+:is(#help, #draft) .dr-top canvas { width: 56px; height: 56px; }
+:is(#help, #draft) .dr-tabs { margin-left: auto; }
+#draft .draft-timer { color: #fff; border-color: var(--e-acc); font-family: var(--e-display); width: 54px; height: 54px; font-size: 30px; }
+:is(#help, #draft) .dr-list, :is(#help, #draft) .dr-detail, #draft .dr-foot {
+  background: var(--e-card); border: 1px solid var(--e-line); border-radius: var(--e-r); box-shadow: var(--e-shadow); color: var(--e-ink);
+}
+:is(#help, #draft) .dr-list { padding: 8px; gap: 2px; }
+:is(#help, #draft) .dr-list::-webkit-scrollbar-thumb { background: var(--e-line2); }
+#help .dr-detail { padding: clamp(16px, 1.6vw, 26px); }
+#help .acard.arow, #draft .acard.arow { min-height: 50px; padding: 6px 12px; color: var(--e-ink); border: 0; border-radius: var(--e-r-sm); background: transparent; }
+:is(#help, #draft) .arow .an { font-size: 15px; font-weight: 600; color: var(--e-ink); }
+:is(#help, #draft) .arow .acd { color: var(--e-mute); font-weight: 600; }
+:is(#help, #draft) .arow .ai { width: 34px; height: 34px; border-radius: 9px; }
+#help .arow .ai.plain { background: var(--e-soft); border: 1px solid var(--e-line); }
+#help .arow:hover, #draft .arow:hover { background: var(--e-soft); border: 0; border-radius: var(--e-r-sm); }
+#help .arow.cur, #draft .arow.cur, #help .arow.cur:hover, #draft .arow.cur:hover { background: var(--e-acc); border: 0; border-radius: var(--e-r-sm); box-shadow: none; }
+:is(#help, #draft) .arow.cur :is(.an, .acd) { color: var(--e-acc-ink); }
+#draft .arow.cur .badge { background: #fff; color: var(--e-ink); }
+#draft .arow.on { background: transparent; }
+#draft .arow.on .an { font-weight: 800; }
+#draft .arow .badge { background: var(--e-acc); color: var(--e-acc-ink); border: 0; }
+#draft .arow:focus-visible { outline: 2px solid var(--e-acc); }
+:is(#help, #draft) .dd-cat { color: var(--e-acc-dark); font-size: 11px; letter-spacing: 1.5px; }
+:is(#help, #draft) .dd-name { font-family: var(--e-display); font-weight: 800; color: var(--e-ink); letter-spacing: .5px; text-transform: uppercase; }
+:is(#help, #draft) .dd-art { border: 1px solid var(--e-line); }
+:is(#help, #draft) .dd-meta { color: var(--e-mute); }
+:is(#help, #draft) #draftDescription, :is(#help, #draft) .dd-desc, #helpDetail p { color: var(--e-mute); }
+#helpDetail { color: var(--e-ink); }
+:is(#help, #draft) .dd-facts { border: 0; gap: 10px; flex-wrap: wrap; }
+:is(#help, #draft) .dd-facts div, :is(#help, #draft) .dd-facts div:first-child { border: 0; padding: 8px 14px; border-radius: 10px; background: var(--e-soft); }
+:is(#help, #draft) .dd-facts small, #help .hp-keys small { color: var(--e-mute2); }
+:is(#help, #draft) .dd-facts b { font-family: var(--e-display); font-weight: 800; color: var(--e-ink); }
+#help .hp-keys, #help #helpDetail .dd-facts { border: 0; padding: 12px 14px; border-radius: 12px; background: var(--e-soft); }
+:is(#help, #draft) .dd-video { border: 1px solid var(--e-line); border-radius: 12px; background: #0a2a24; }
+#draft .dd-preview { border: 0; }
+#draft .dr-foot { padding: 10px 14px; }
+#draft .dr-hint { color: var(--e-mute); }
+#draft .dr-hint b { color: var(--e-ink); }
+#draft .draft-picked span { border: 1px dashed var(--e-line2); background: var(--e-soft); color: var(--e-mute2); }
+#draft .draft-picked span.f { border: 1px solid var(--e-acc-line); background: var(--e-acc-soft); color: var(--e-ink); }
+#draft .draft-picked i { color: var(--e-acc-dark); }
+#draft .draft-wait { color: var(--e-mute); }
+@media (max-width: 860px) {
+  :is(#help, #draft) .dr-top { padding-top: 64px; padding-left: 20px; }
+  #draft .dr-tabs { margin-left: 0; }
+  #draft .dr-detail { border: 1px solid var(--e-line); }
+}
+
+/* ---------- TUŞLAR + LAFLAR ---------- */
+:is(#keys, #taunts) .keys-wrap { padding: 20px 22px; gap: 12px; }
+:is(#keys, #taunts) .keys-wrap > h2 { display: none; }
+#keys .tabs { gap: 2px; padding: 3px; border: 1px solid var(--e-line); border-radius: 10px; background: var(--e-soft); align-self: flex-start; }
+#keys .tabs button { border: 0; background: none; color: var(--e-mute); font-family: var(--e-font); font-weight: 700; border-radius: 7px; padding: 7px 14px; }
+#keys .tabs button:hover { color: var(--e-ink); }
+#keys .tabs button.on { background: var(--e-acc); color: var(--e-acc-ink); }
+:is(#keys, #taunts) .keylist { gap: 4px; border: 0; }
+:is(#keys, #taunts) .krow { background: var(--e-soft); border: 0; border-radius: 10px; padding: 6px 8px 6px 14px; min-height: 46px; }
+:is(#keys, #taunts) .krow span { color: var(--e-ink); font-weight: 600; }
+#taunts .krow span { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: var(--e-card); color: var(--e-mute); font-size: 13px; }
+#keys .kbtn { background: var(--e-soft); color: var(--e-ink); border: 1px solid var(--e-line2); font-family: var(--e-font); }
+#keys .kbtn:hover { border-color: var(--e-acc); }
+#keys .kbtn.wait { background: var(--e-acc); color: var(--e-acc-ink); border-color: var(--e-acc); }
+:is(#keys, #taunts) .keys-foot { padding-top: 4px; align-items: center; }
+
+/* ---------- ONLINE + LOBİ ---------- */
+#online .online-wrap { width: min(900px, 100%); gap: 20px; }
+#online .online-wrap .panel { padding: 22px 24px; }
+#online h2, #lobbyScreen h2 { font-family: var(--e-display); font-weight: 800; font-size: 26px; text-transform: uppercase; letter-spacing: .5px; color: var(--e-ink); }
+#online .joinrow input { font-family: var(--e-display); letter-spacing: 6px; }
+#online #lanRooms .rooms-h { color: var(--e-mute2); }
+#online #lanRooms .room b { color: #fff; }
+#online .back { align-self: center; }
+#lobbyScreen .lobby { width: min(1000px, 100%); padding: 22px 24px; }
+#lobbyScreen .lobby-head { border: 0; }
+#lobbyScreen .lb-code .code { font-family: var(--e-display); font-weight: 800; color: var(--e-acc-dark); letter-spacing: 8px; }
+#lobbyScreen .invite .lbl { color: var(--e-mute); }
+#lobbyScreen .lobby-settings label { color: var(--e-mute); }
+#lobbyScreen .kupa-next { color: var(--e-acc-dark); }
+#lobbyScreen .team { background: var(--e-soft); border: 0; }
+
+#lobbyScreen .team-h span { padding: 3px 12px; border-radius: 8px; background: var(--e-acc); color: var(--e-acc-ink); font-family: var(--e-display); font-weight: 800; font-size: 20px; text-transform: uppercase; letter-spacing: .5px; }
+#lobbyScreen .team.t1 .team-h span { background: var(--e-blue); color: #fff; }
+#lobbyScreen .teams .vs { color: var(--e-line2); font-family: var(--e-display); font-style: normal; }
+#lobbyScreen .lslot { background: var(--e-card); border: 1px solid var(--e-line); color: var(--e-ink); }
+#lobbyScreen .lslot .nm small { color: var(--e-mute); }
+#lobbyScreen .lslot.empty { background: transparent; border: 1px dashed var(--e-line2); color: var(--e-mute2); }
+#lobbyScreen .lbadge.host { background: var(--e-green-soft); color: var(--e-green-ink); }
+#lobbyScreen .lbadge.you { background: var(--e-acc); color: var(--e-acc-ink); }
+#lobbyScreen .lobby-foot { border: 0; padding-top: 0; }
+
+/* ---------- DURAKLAT + MAÇ SONU: oyunun üstünde beyaz kart ---------- */
+#pause, #endScreen { background: rgba(13,28,56,0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+#pause .card, #endScreen .card { position: relative; background: var(--e-card); color: var(--e-ink); border: 1px solid var(--e-line); border-radius: var(--e-r); box-shadow: 0 18px 50px rgba(13,28,56,0.35); overflow: hidden; }
+#pause .pause-card { padding: 0 22px 22px; min-width: 300px; gap: 10px; }
+#pause .pause-card h2 { margin: 0 -22px 8px; padding: 16px 22px; background: var(--e-navy); color: #fff; font-family: var(--e-display); font-weight: 800; font-size: 26px; text-transform: uppercase; letter-spacing: .5px; text-align: left; }
+#pause .pause-card .btn { width: 100%; min-height: 46px; }
+#endScreen .end-card { padding: 0 26px 22px; min-width: 380px; }
+#endScreen .end-title { margin: 0 -26px 12px; padding: 16px 26px; background: var(--e-navy); color: #fff; font-family: var(--e-display); font-weight: 800; font-size: 30px; letter-spacing: 1px; }
+#endScreen .end-score { display: inline-block; margin: 4px 0 12px; padding: 4px 22px; border-radius: 12px; background: var(--e-navy2); color: #fff; font-family: var(--e-display); font-weight: 800; font-size: 48px; line-height: 1.15; }
+#endScreen .stats { border-collapse: separate; border-spacing: 0; }
+#endScreen .stats td { border: 0; color: var(--e-ink); }
+#endScreen .stats tr:nth-child(odd):not(:first-child) td { background: var(--e-soft); }
+#endScreen .stats tr:first-child td { background: var(--e-navy2); }
+#endScreen .stats tr:first-child td:first-child { border-radius: 8px 0 0 8px; }
+#endScreen .stats tr:first-child td:last-child { border-radius: 0 8px 8px 0; }
+#endScreen .stats td:nth-child(2) { color: var(--e-mute); }
+#endScreen .series { display: inline-block; color: #fff; background: var(--e-navy2); padding: 4px 14px; border-radius: 10px; font-family: var(--e-display); font-weight: 800; }
+#endScreen .kstep { border-color: var(--e-line2); color: var(--e-mute); }
+#endScreen .kstep.done { background: var(--e-acc); border-color: var(--e-acc); color: var(--e-acc-ink); }
+#endScreen .kstep.cur { border-color: var(--e-navy); color: var(--e-navy); }
+
+/* ---------- maç içi HUD (yalnız DOM) ---------- */
+#scoreboard { background: var(--e-navy2); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+#scoreboard .sb-team { color: #fff; font-family: var(--e-font); font-weight: 800; font-size: 15px; }
+#scoreboard .sb-mid { background: var(--e-acc); color: var(--e-acc-ink); min-width: 110px; }
+#scoreboard .sb-score { font-family: var(--e-display); font-weight: 800; font-size: 32px; }
+#scoreboard .sb-sep { opacity: .55; }
+#scoreboard .sb-time { color: var(--e-navy2); font-weight: 800; }
+#scoreboard .sb-time.ot { color: #fff; background: var(--e-red); border-radius: 4px; padding: 0 5px; }
+.abcard { background: rgba(13,28,56,0.9); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; }
+.abcard .slot { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.14); border-radius: 10px; }
+.abcard .slot.ready { border-color: var(--e-acc); }
+.ab-stam { background: rgba(255,255,255,0.14); }
+#controlsHint { background: rgba(13,28,56,0.86); border-radius: 10px; font-family: var(--e-font); }
+#spiker { background: rgba(13,28,56,0.92); border-color: rgba(255,255,255,0.14); }
+.tp-b { background: rgba(13,28,56,0.92); border-color: rgba(255,255,255,0.16); }
+.tp-b b { background: var(--e-acc); color: var(--e-acc-ink); }
+.tp-b:hover { border-color: var(--e-acc); }
+.tp-h { color: var(--e-acc); }
+#ping { background: rgba(13,28,56,0.7); color: var(--e-navy-nav); }
+
+/* ---------- toast, bağlantı bandı, sürüm etiketi ---------- */
+#toast { background: var(--e-navy); color: #fff; font-family: var(--e-font); font-weight: 600; border-radius: var(--e-r-sm); border: 0; box-shadow: 0 10px 28px rgba(13,28,56,0.3); }
+#netBanner { background: var(--e-card); color: var(--e-ink); border: 1px solid var(--e-line); box-shadow: 0 10px 28px rgba(13,28,56,0.25); }
+#netBanner .spinner { border-color: var(--e-line); border-top-color: var(--e-acc); }
+#version { color: var(--e-mute); background: rgba(255,255,255,0.82); }
+
+
+
+/* ekran kimliği: üstte lacivert alan + takım rengi şeritleri; beyaz kartlar bu alanın üstüne biner */
+#online, #lobbyScreen, #keys, #taunts, #help, #draft {
+  background:
+    linear-gradient(118deg, transparent 0 68%, var(--e-acc) 68% 74%, transparent 74% 76.5%, rgba(var(--e-acc-rgb, 239,127,26), 0.5) 76.5% 78.5%, transparent 78.5%) top / 100% 190px no-repeat,
+    linear-gradient(var(--e-navy), var(--e-navy)) top / 100% 190px no-repeat,
+    var(--e-bg);
+}
+:is(#online, #lobbyScreen, #keys, #taunts) > .e-band { position: relative; background: transparent; }
+:is(#online, #lobbyScreen, #keys, #taunts) > .e-band::after, #help .dr-top::after, #draft .dr-top::after { display: none; }
+#help .dr-top, #draft .dr-top { background: transparent; }
+:is(#keys, #taunts) .keys-wrap, #online .online-wrap .panel, #lobbyScreen .lobby { box-shadow: 0 10px 30px rgba(13,28,56,0.12); }
+
+/* diğer ekranlar: içerik tam genişlik, uzun tek satır yerine ızgara */
+#online, #lobbyScreen, #keys, #taunts { padding: 0 28px 28px; }
+:is(#online, #lobbyScreen, #keys, #taunts) > .e-band { margin: 0 -28px; }
+:is(#keys, #taunts) .keys-wrap { width: 100%; max-width: none; }
+#keys .keylist { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+#taunts .keylist { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 8px; }
+#online .online-wrap { width: 100%; max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#lobbyScreen .lobby { width: 100%; max-width: none; }
+#creator, #help, #draft { --sp: 28px; }
+#creator .cr-body { grid-template-columns: minmax(360px, 34%) minmax(0, 1fr); }
+@media (max-width: 860px) {
+  #online, #lobbyScreen, #keys, #taunts { padding: 0 16px 24px; }
+  :is(#online, #lobbyScreen, #keys, #taunts) > .e-band { margin: 0 -16px; }
+  #online .online-wrap { grid-template-columns: 1fr; }
+  #taunts .keylist { grid-template-columns: 1fr; }
+  #creator, #help, #draft { --sp: 16px; }
+}
+
+/* === düzeltme: başlık her ekran boyunda lacivert bandın İÇİNDE; içerik tam genişlik, ekranı doldurur === */
+/* bant artık ekran zemini değil, başlığın kendi zemini (dikey ortalama başlığı bant sınırına itiyordu) */
+#online, #lobbyScreen, #keys, #taunts, #help, #draft { background: var(--e-bg); }
+html body #draft, html body #help { align-items: stretch; justify-content: flex-start; padding-top: 0; }
+html body #draft .dr-top, html body #help .dr-top {
+  position: relative; overflow: hidden; width: auto; max-width: none; align-self: stretch;
+  margin: 0 calc(-1 * var(--sp)); padding: 52px var(--sp) 20px; min-height: 0;
+  background: linear-gradient(118deg, transparent 0 70%, var(--e-acc) 70% 75%, transparent 75% 77%, rgba(var(--e-acc-rgb, 239,127,26), 0.45) 77% 79%, transparent 79%), var(--e-navy);
+}
+html body #draft .dr-tabs, html body #help .dr-tabs { position: relative; z-index: 1; }
+html body #draft > :is(.dr-body, .dr-foot), html body #help > .dr-body { width: auto; max-width: none; }
+html body #draft .dr-body, html body #help .dr-body { flex: 1 1 auto; min-height: 0; max-height: none; grid-template-columns: minmax(300px, 26%) minmax(0, 1fr); }
+:is(#online, #lobbyScreen, #keys, #taunts) > .e-band { background: linear-gradient(118deg, transparent 0 70%, var(--e-acc) 70% 75%, transparent 75% 77%, rgba(var(--e-acc-rgb, 239,127,26), 0.45) 77% 79%, transparent 79%), var(--e-navy); }
+:is(#online, #lobbyScreen, #keys, #taunts) { justify-content: flex-start; }

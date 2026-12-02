@@ -1378,7 +1378,7 @@
         { x: -OW - o - bw, y: -OH - o, w: bw, h: 2 * (OH + o), horiz: false },
         { x: OW + o, y: -OH - o, w: bw, h: 2 * (OH + o), horiz: false },
       ];
-      const msg = '  TOPARLAK LİG   ●   SERT ŞUT   ●   1v1 • 2v2 • 3v3   ●  ';
+      const msg = '  ROUNDIES   ●   SERT ŞUT   ●   1v1 • 2v2 • 3v3   ●  ';
       ctx.font = '900 9px Rubik, system-ui, sans-serif'; ctx.textBaseline = 'middle';
       const mw = ctx.measureText(msg).width;
       const cols = ['#ffd23f', '#ffffff', this.teamColors[0], this.teamColors[1]];
@@ -1395,7 +1395,7 @@
         } else {
           ctx.translate(B.x + B.w / 2, B.y + B.h / 2); ctx.rotate(B.x < 0 ? -Math.PI / 2 : Math.PI / 2);
           ctx.textAlign = 'center';
-          for (let i = -2; i <= 2; i++) { ctx.fillStyle = cols[(i + 4) % 4]; ctx.fillText('TOPARLAK', i * 110, 0.5); }
+          for (let i = -2; i <= 2; i++) { ctx.fillStyle = cols[(i + 4) % 4]; ctx.fillText('ROUNDIES', i * 110, 0.5); }
           ctx.textAlign = 'left';
         }
         // LED tarama çizgileri
