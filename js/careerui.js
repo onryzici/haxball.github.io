@@ -1137,7 +1137,8 @@
     sections[3].tabs.push(...extensions.map(t => [t.id, t.name]));
     const dot = (n, cls, label) => n ? `<i class="ka-dot ${cls || ''}" role="img" aria-label="${esc(label)}">${n}</i>` : '';
     const badgeFor = (id) => id === 'inbox' ? dot(un, '', `${un} okunmamış`)
-      : id === 'player' ? dot(playerActions.length, 'y', `${playerActions.length} bekleyen işlem`)
+      : id === 'player' ? dot(gp, 'y', `${gp} harcanabilir gelişim puanı`)
+      : id === 'cxtraits' ? dot(op + ready.length, 'y', `${op} özellik puanı, ${ready.length} kart yükseltmeye hazır`)
       : id === 'transfer' ? dot(offers, 'y', `${offers} teklif`) : '';
     const nav = sections.map(section => `<div class="ka-side-grp" role="group" aria-label="${esc(section.name)}"><span class="ka-side-h" aria-hidden="true">${esc(section.name)}</span>
       ${section.tabs.map(([id, name]) => `<button class="ka-side-it ${ui.tab === id ? 'on' : ''}" ${ui.tab === id ? 'aria-current="page"' : ''} data-a="tab" data-t="${id}">${ic(id)}<span>${esc(name)}</span>${badgeFor(id)}</button>`).join('')}</div>`).join('');
@@ -1153,7 +1154,12 @@
       : ({ player: tPlayer, train: tTrain, cal: tCal, table: tTable, inbox: tInbox, transfer: tTransfer, life: tLife, career: tCareer, settings: tSettings }[ui.tab] || tHome)(playerActions);
     if (!extTab && ui.tab === 'career') body += extSlot(ui.tab, { u });
     const banner = ui.tab === 'player' ? playerBanner() : clubBanner(u);
-    return `<div class="ka-shell">${side}<main class="ka-main ka-hub-main ka-t-${esc(ui.tab)}">${banner}${extSlot('band', { u })}<div class="ka-hub-body">${body}</div></main></div>`;
+    // rozetin sebebi: rozetli sekmede en üstte ne yapılacağını söyleyen şerit
+    const todo = [];
+    if (ui.tab === 'player' && gp) todo.push(`<div class="ka-todo-strip"><span class="tds-n">${gp}</span><span class="tds-tx"><b>${gp} gelişim puanın (GP) var</b><small>Aşağıdaki Statlar tablosunda bir statın yanındaki <em>+ GP</em> düğmesine basarak harca.</small></span><button class="btn primary small" data-a="openStatUpgrades">Statlara git</button></div>`);
+    if (ui.tab === 'cxtraits' && op) todo.push(`<div class="ka-todo-strip"><span class="tds-n">${op}</span><span class="tds-tx"><b>${op} özellik puanın (ÖP) var</b><small>Özellik ağacında yeni bir özellik açabilirsin.</small></span><button class="btn primary small" data-a="cxtrGo" data-s="tree" data-id="${esc(unlock)}">Özellik aç</button></div>`);
+    if (ui.tab === 'cxtraits' && ready.length) todo.push(`<div class="ka-todo-strip"><span class="tds-n">${ready.length}</span><span class="tds-tx"><b>${ready.length} yetenek kartın yükseltmeye hazır</b><small>Kartlar bölümünde yükselt.</small></span><button class="btn primary small" data-a="cxtrGo" data-s="cards" data-k="${esc(ready[0])}">Kartlara git</button></div>`);
+    return `<div class="ka-shell">${side}<main class="ka-main ka-hub-main ka-t-${esc(ui.tab)}">${banner}${extSlot('band', { u })}${todo.join('')}<div class="ka-hub-body">${body}</div></main></div>`;
   }
 
   // ---------------- Ana Sayfa (Özet)
@@ -2129,7 +2135,8 @@
     openStatUpgrades: () => {
       sfx();
       go('hub', { tab: 'player' });
-      $root().querySelector('[data-a="upAttr"]:enabled')?.focus();
+      const b = $root().querySelector('[data-a="upAttr"]:enabled');
+      if (b) { b.scrollIntoView({ block: 'center', behavior: 'smooth' }); b.focus({ preventScroll: true }); b.classList.remove('ka-pulse'); void b.offsetWidth; b.classList.add('ka-pulse'); }
     },
     upAttr: (b) => {
       const { k } = b.dataset;

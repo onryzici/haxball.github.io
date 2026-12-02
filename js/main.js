@@ -153,10 +153,14 @@
     if (m === 'coop') hudIdx = [0, 1];
     for (let t = 0; t < 2; t++) {
       const ci = teams.indexOf(t);
-      $('sbName' + t).textContent = teamName(t);
+      const tn = teamName(t);
+      $('sbName' + t).textContent = sbAbbr(tn); $('sbTeam' + t).title = tn;
       $('sbBadge' + t).style.background = teamMarkerColors
         ? teamMarkerColors[t]
         : `linear-gradient(90deg, ${cs[ci].c1} 50%, ${cs[ci].c2} 50%)`;
+      sbColors($('sbTeam' + t), teamMarkerColors ? teamMarkerColors[t] : cs[ci].c1, teamMarkerColors ? '#ffffff' : cs[ci].c2);
+      $('sbTeam' + t).classList.remove('goal');
+      if ($('sbFlash')) $('sbFlash').classList.remove('on');
       const card = $('ab' + t);
       const cardChar = cs[hudIdx[t]] || cs[ci];
       if (cardChar) card.style.setProperty('--tc', cardChar.c1);
@@ -319,6 +323,17 @@
     if (ms) centerText.tm = setTimeout(() => el.classList.remove('show'), ms);
   }
 
+  // skorbord: 3 harfli kısaltma + takım renkleri (yazı rengi okunurluğa göre)
+  function sbAbbr(n) {
+    const w = String(n || '').replace(/ takımı$/i, '').trim().split(/\s+/).filter(Boolean);
+    const letters = (w.length > 1 && /^\d+$/.test(w[w.length - 1])) ? w[0].slice(0, 2) + w[w.length - 1] : (w[0] || '—');
+    return letters.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3).toLocaleUpperCase('tr') || '—';
+  }
+  function sbColors(el, c1, c2) {
+    const lum = (h) => { const n = parseInt(String(h || '#888').replace('#', '').padEnd(6, '0').slice(0, 6), 16) || 0; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
+    const ink = lum(c1) > 0.42 ? '#0A0E14' : '#FFFFFF';
+    el.style.setProperty('--tc1', c1); el.style.setProperty('--tc2', c2 && c2.toLowerCase() !== String(c1).toLowerCase() ? c2 : ink); el.style.setProperty('--tink', ink);
+  }
   function goalBanner(e) {
     const cs = matchChars;
     const gb = $('goalBanner');
@@ -331,8 +346,15 @@
     sub += `  •  ${kmh} km/sa`;
     icons.setText(gb.querySelector('.gb-sub'), sub);
     gb.classList.remove('show'); void gb.offsetWidth; gb.classList.add('show');
-    const sc = $('sbScore' + e.team);
-    sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
+    // skorbord: takım renginde GOL bandı skoru kaplar, çekilince yeni skor zıplar
+    const sc = $('sbScore' + e.team), st = $('sbTeam' + e.team), fl = $('sbFlash');
+    if (fl && st) {
+      for (const v of ['--tc1', '--tc2', '--tink']) fl.style.setProperty(v, st.style.getPropertyValue(v));
+      $('sfAb').textContent = $('sbName' + e.team).textContent;
+      fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+      clearTimeout(fl._t); fl._t = setTimeout(() => fl.classList.remove('on'), 3000);
+    }
+    clearTimeout(sc._bt); sc._bt = setTimeout(() => { sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }, fl ? 2650 : 0);
   }
 
   // ---------- HUD ----------
@@ -555,6 +577,7 @@
 
   function menuView(v) {
     $('menu').dataset.view = v;
+    if (v === 'online') startMenuOnline(); else stopMenuOnline();
     const items = [...document.querySelectorAll('#mlist .mi')];
     const it = items.find(b => b.dataset.mv === v);
     if (it) focusItem(it, true);
@@ -1078,6 +1101,7 @@
     const st = lobbyState();
     for (const m of lobby.members) if (m.kind === 'guest') net.send(m.id, { t: 'lobby', st, you: m.id });
     if (!playing && mode !== 'host') renderLobby(st, 'host', true);
+    updateListing();
   }
   function lobbyErr(msg) { const el = $('lbError'); el.textContent = msg; el.classList.toggle('hidden', !msg); }
 
@@ -1088,9 +1112,60 @@
     for (const b of $('hostSize').children) b.classList.toggle('on', +b.dataset.n === (settings.size || 1));
     $('hostBot').value = settings.bot;
     $('hostCoop').value = settings.kupa ? 'kupa' : settings.coop ? 'coop' : 'versus';
+    $('hostPublic').checked = settings.pub !== false;
+    $('pubRooms').classList.toggle('hidden', !!TP.Net.LAN);
     if (code) { $('joinCode').value = code; doJoin(); }
     else if (TP.Net.LAN) startRoomPoll();
+    else startPubRooms();
   }
+  // internetteki herkese açık odalar (MQTT kalıcı mesajları; sunucu yok)
+  let pubWatch = null, lastRooms = [];
+  // Hızlı Eşleş: dolu olmayan, maçta olmayan en yakın odaya gir; yoksa açık oda kur
+  $('quickBtn').onclick = () => {
+    A.ui();
+    const r = (lastRooms || []).find(x => x.n < x.max && !x.playing && x.mode === 'versus') || (lastRooms || []).find(x => x.n < x.max && !x.playing);
+    if (r) { $('joinCode').value = r.code; doJoin(); return; }
+    settings.pub = true; $('hostPublic').checked = true; save('tp_settings', settings);
+    toast('Açık oda yok — senin odan kuruldu, listede görünüyor.', 3000);
+    doHost();
+  };
+  const tzCity = (tz) => String(tz || '').split('/').pop().replace(/_/g, ' ');
+  function startPubRooms() {
+    stopPubRooms();
+    const el = $('pubRooms');
+    el.innerHTML = '<div class="rooms-h">Açık odalar aranıyor…</div>';
+    pubWatch = TP.Net.watchRooms((list) => {
+      lastRooms = list || [];
+      if (!visible('online')) return;
+      if (!list) { el.innerHTML = '<div class="rooms-h">Oda listesine ulaşılamadı — kodla katılabilirsin.</div>'; return; }
+      if (!list.length) { el.innerHTML = ROOMS_EMPTY('Şu an açık oda yok', 'İlk odayı sen kur ya da Hızlı Eşleş\'e bas — odan burada herkese görünür.'); return; }
+      el.innerHTML = `<div class="rooms-h">Açık odalar <span>${list.length}</span></div>` + list.slice(0, 30).map(r => {
+        const full = r.n >= r.max;
+        const mode = r.mode === 'kupa' ? 'Co-op Kupa' : r.mode === 'coop' ? 'Co-op' : `${r.size}v${r.size}`;
+        const tags = [r.near ? '<em class="near">Yakın</em>' : '', r.playing ? '<em>Maçta</em>' : '', full ? '<em class="full">Dolu</em>' : ''].join('');
+        return `<button class="room-row" data-code="${esc(r.code)}" ${full ? 'disabled' : ''}>
+          <span class="rr-mode">${esc(mode)}</span>
+          <span class="rr-tx"><b>${esc(r.name)}</b><small>${esc(tzCity(r.tz) || 'Bilinmiyor')}${tags}</small></span>
+          <span class="rr-n">${r.n}/${r.max}</span></button>`;
+      }).join('');
+    });
+  }
+  const ROOMS_EMPTY = (title, sub) => `<div class="rooms-empty">
+      <svg class="re-face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="var(--e-acc)" stroke="#0A0E14" stroke-width="7"/><ellipse cx="37" cy="46" rx="10" ry="12" fill="#fff" stroke="#0A0E14" stroke-width="4"/><ellipse cx="63" cy="46" rx="10" ry="12" fill="#fff" stroke="#0A0E14" stroke-width="4"/><circle cx="41" cy="49" r="5" fill="#0A0E14"/><circle cx="67" cy="49" r="5" fill="#0A0E14"/></svg>
+      <b>${title}</b><span>${sub}</span>
+      <ol class="re-steps"><li><i>1</i><strong>Oda kur</strong><small>ya da listeden bir odaya gir</small></li><li><i>2</i><strong>Linki at</strong><small>arkadaşın direkt lobine düşer</small></li><li><i>3</i><strong>Başlat</strong><small>boş yerlerde bot oynar</small></li></ol></div>`;
+  function stopPubRooms() { if (pubWatch) { pubWatch.close(); pubWatch = null; } }
+  $('pubRooms').onclick = (e) => { const b = e.target.closest('.room-row'); if (!b || b.disabled) return; $('joinCode').value = b.dataset.code; doJoin(); };
+  $('hostPublic').onchange = (e) => { settings.pub = e.target.checked; save('tp_settings', settings); };
+  // oda sahibi: listedeki kaydı güncel tut
+  function updateListing() {
+    if (!net || mode === 'guest' || !lobby || typeof net.setListing !== 'function') return;
+    if (settings.pub === false) { net.setListing(null); return; }
+    const humans = lobby.members.filter(m => m.kind !== 'bot').length;
+    const max = lobby.coop ? lobby.size : lobby.size * 2;
+    net.setListing({ name: (chars[0].name || 'Oyuncu') + "'in odası", size: lobby.size, n: humans, max, mode: kupa ? 'kupa' : lobby.coop ? 'coop' : 'versus', playing: !!playing });
+  }
+  setInterval(() => { try { updateListing(); } catch (e) {} }, 3000);
   // yerel ağdaki açık odalar
   let roomPoll = null;
   function startRoomPoll() {
@@ -1100,15 +1175,65 @@
       if (!list) { el.classList.add('hidden'); return; }
       el.classList.remove('hidden');
       el.innerHTML = list.length
-        ? '<div class="rooms-h">Açık odalar</div>' + list.map(r => `<button class="btn small room" data-code="${r.code}">${icons.markup('ball')} ${esc(r.name)} <span class="muted">${r.n || 1} kişi</span> <b>${r.code}</b></button>`).join('')
-        : '<div class="rooms-h">Henüz açık oda yok…</div>';
+        ? list.map(r => `<button class="room-row room" data-code="${r.code}"><span class="rr-mode">${esc(r.code)}</span><span class="rr-tx"><b>${esc(r.name)}</b><small>Yerel ağ</small></span><span class="rr-n">${r.n || 1} kişi</span></button>`).join('')
+        : ROOMS_EMPTY('Henüz açık oda yok', 'Aynı ağdaki biri oda kurunca burada görünür. İlk odayı sen kurabilirsin.');
     });
     tick(); roomPoll = setInterval(() => { if (visible('online')) tick(); }, 2000);
   }
   function stopRoomPoll() { clearInterval(roomPoll); roomPoll = null; }
   $('lanRooms').onclick = (e) => { const b = e.target.closest('.room'); if (!b) return; $('joinCode').value = b.dataset.code; doJoin(); };
-  function onlineErr(msg) { const el = $('onlineError'); el.textContent = msg; el.classList.remove('hidden'); $('onlineStatusBox').classList.add('hidden'); }
-  function onlineStatus(msg) { $('onlineStatusBox').classList.remove('hidden'); $('onlineStatus').textContent = msg; }
+  // ---------- ONLINE: ana menüde yandan açılan panel ----------
+  let mvWatch = null, mvPoll = null;
+  function mvSync() {
+    for (const b of $('mvSize').children) b.classList.toggle('on', +b.dataset.n === (settings.size || 1));
+    $('mvBot').value = settings.bot; $('mvCoop').value = settings.kupa ? 'kupa' : settings.coop ? 'coop' : 'versus';
+    $('mvPublic').checked = settings.pub !== false;
+  }
+  function mvRoomsRender(list, lan) {
+    const el = $('mvRooms'); if (!el) return;
+    lastRooms = lan ? lastRooms : (list || []);
+    $('mvRoomsN').textContent = list && list.length ? list.length : '';
+    if (!list) { el.innerHTML = '<div class="mv-empty">Oda listesine ulaşılamadı · kodla katılabilirsin.</div>'; return; }
+    if (!list.length) { el.innerHTML = `<div class="mv-empty">Şu an açık oda yok · ilk odayı sen kur${lan ? '' : ' ya da Hızlı Eşleş\'e bas'}.</div>`; return; }
+    el.innerHTML = list.slice(0, 40).map(r => {
+      const full = r.n >= (r.max || 99);
+      const mode = lan ? r.code : r.mode === 'kupa' ? 'Kupa' : r.mode === 'coop' ? 'Co-op' : `${r.size}v${r.size}`;
+      const tags = lan ? '' : [r.near ? '<em class="near">Yakın</em>' : '', r.playing ? '<em>Maçta</em>' : '', full ? '<em class="full">Dolu</em>' : ''].join('');
+      return `<button class="mrow go mv-room" data-code="${esc(r.code)}" ${full ? 'disabled' : ''}><span class="ic rr">${esc(mode)}</span><span class="tx"><b>${esc(r.name)}</b><small>${lan ? 'Yerel ağ' : esc(tzCity(r.tz) || '')}${tags}</small></span><span class="rn">${r.n || 1}${r.max ? '/' + r.max : ''}</span></button>`;
+    }).join('');
+  }
+  function startMenuOnline() {
+    stopMenuOnline(); mvSync(); mvStatus('');
+    const lan = !!TP.Net.LAN;
+    $('mvQuick').classList.toggle('hidden', lan); $('mvPubRow').classList.toggle('hidden', lan);
+    $('mvOnTitle').textContent = lan ? 'Yerel Ağ' : 'Online';
+    if (!TP.Net.available()) { mvRoomsRender(null); return; }
+    if (lan) { const tick = () => TP.Net.lanRooms((l) => mvRoomsRender(l, true)); tick(); mvPoll = setInterval(tick, 2000); }
+    else mvWatch = TP.Net.watchRooms((l) => mvRoomsRender(l));
+  }
+  function stopMenuOnline() { clearInterval(mvPoll); mvPoll = null; if (mvWatch) { mvWatch.close(); mvWatch = null; } }
+  function mvStatus(msg, err) { const el = $('mvStatus'); if (!el) return; el.textContent = msg || ''; el.classList.toggle('hidden', !msg); el.classList.toggle('err', !!err); }
+  $('mvSize').onclick = (e) => { const n = +e.target.dataset.n; if (!n) return; settings.size = n; save('tp_settings', settings); A.ui(); mvSync(); };
+  $('mvBot').onchange = (e) => { settings.bot = e.target.value; save('tp_settings', settings); };
+  $('mvCoop').onchange = (e) => {
+    settings.coop = e.target.value !== 'versus'; settings.kupa = e.target.value === 'kupa';
+    if (settings.coop) { settings.size = 2; settings.bot = 'efsane'; }
+    save('tp_settings', settings); mvSync();
+  };
+  $('mvPublic').onchange = (e) => { settings.pub = e.target.checked; save('tp_settings', settings); };
+  $('mvHost').onclick = () => { if (!TP.Net.available()) { toast('Online kütüphanesi yüklenemedi — internet bağlantını kontrol et.', 3500); return; } stopMenuOnline(); A.ui(); doHost(); };
+  const mvJoinCode = (code) => { code = String(code || '').trim().toUpperCase(); if (code.length < 5) { mvStatus('Kod 5 karakter olmalı.', true); return; } $('joinCode').value = code; doJoin(); };
+  $('mvJoin').onclick = () => mvJoinCode($('mvCode').value);
+  $('mvCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); mvJoinCode($('mvCode').value); } e.stopPropagation(); });
+  $('mvRooms').onclick = (e) => { const b = e.target.closest('.mv-room'); if (!b || b.disabled) return; mvJoinCode(b.dataset.code); };
+  $('mvQuick').onclick = () => {
+    const r = (lastRooms || []).find(x => x.n < x.max && !x.playing && x.mode === 'versus') || (lastRooms || []).find(x => x.n < x.max && !x.playing);
+    if (r) { mvJoinCode(r.code); return; }
+    settings.pub = true; save('tp_settings', settings); stopMenuOnline();
+    toast('Açık oda yok — senin odan kuruldu, listede görünüyor.', 3000); doHost();
+  };
+  function onlineErr(msg) { mvStatus(msg, true); const el = $('onlineError'); el.textContent = msg; el.classList.remove('hidden'); $('onlineStatusBox').classList.add('hidden'); }
+  function onlineStatus(msg) { mvStatus(msg); $('onlineStatusBox').classList.remove('hidden'); $('onlineStatus').textContent = msg; }
   $('hostSize').onclick = (e) => { const n = +e.target.dataset.n; if (!n) return; settings.size = n; save('tp_settings', settings); A.ui(); for (const b of $('hostSize').children) b.classList.toggle('on', +b.dataset.n === n); };
 
   $('hostBot').onchange = e => { settings.bot = e.target.value; save('tp_settings', settings); };
@@ -1121,7 +1246,7 @@
 
   // ---------- ODA SAHİBİ ----------
   function doHost() {
-    A.init(); stopRoomPoll();
+    A.init(); stopRoomPoll(); stopPubRooms();
     if (net) net.close();
     kupa = settings.coop && settings.kupa ? { r: 0 } : null;
     lobby = { code: '…', size: settings.size || 1, coop: !!settings.coop, gen: 0, members: [{ id: 'host', kind: 'host', ch: chars[0], team: 0 }] };
@@ -1130,7 +1255,7 @@
     show('lobbyScreen'); lobbyErr('');
     $('lbInfo').textContent = 'Oda kuruluyor…';
     const n = net = TP.Net.host(chars[0].name);
-    n.on('code', (code) => { if (net !== n) return; lobby.code = code; $('lbInfo').textContent = 'Linki gönder, arkadaşların gelsin.'; pushLobby(); });
+    n.on('code', (code) => { if (net !== n) return; lobby.code = code; $('lbInfo').textContent = settings.pub === false ? 'Linki gönder, arkadaşların gelsin.' : 'Oda herkese açık listede · linki de gönderebilirsin.'; pushLobby(); updateListing(); });
     n.on('error', (msg) => { if (net === n) { lobbyErr(msg); toast(msg, 4000); } });
     n.on('join', () => {});
     n.on('leave', (gid) => hostGuestLeft(gid));
@@ -1263,7 +1388,7 @@
 
   // ---------- MİSAFİR ----------
   function doJoin() {
-    A.init();
+    A.init(); stopPubRooms();
     const code = $('joinCode').value.trim().toUpperCase();
     if (code.length < 5) { onlineErr('Kod 5 karakter olmalı.'); return; }
     if (net) net.close();
@@ -1444,7 +1569,7 @@
   $('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoin(); });
   $('joinCode').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
   function copy(s) { (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => toast('Kopyalandı: ' + s)).catch(() => toast(s, 5000)); }
-  $('onlineBack').onclick = () => { A.ui(); stopRoomPoll(); if (net) { net.close(); net = null; } show('menu'); };
+  $('onlineBack').onclick = () => { A.ui(); stopRoomPoll(); stopPubRooms(); if (net) { net.close(); net = null; } show('menu'); };
 
   // ---------- misafir: tahmin + düzeltme ----------
   // Misafir simülasyonu kendi tarafında da 60 Hz çalıştırır; kendi oyuncusu tuşa anında tepki verir.
@@ -1655,9 +1780,11 @@
   // ---------- başlat ----------
   $('version').textContent = TP.VERSION + (TP.Net.LAN ? ' • yerel ağ' : '');
   if (TP.Net.LAN) {
-    $('onlineBtnTitle').textContent = 'Yerel Ağda Oyna';
-    $('onlineBtnSub').textContent = 'Aynı ağdaki arkadaşlarınla — 1v1, 2v2, 3v3';
-    $('onlineTitle').textContent = 'Yerel Ağ';
+    $('miOnline').textContent = 'YEREL AĞ'; $('miOnline').dataset.t = 'Yerel ağda oyna'; $('miOnline').dataset.d = 'Aynı ağdaki arkadaşlarınla: biri oda kurar, diğerleri listeden girer. 1v1, 2v2, 3v3.';
+    $('onlineTitle').textContent = 'Yerel Ağ'; $('onlineKicker').textContent = 'Aynı ağda';
+    $('quickBtn').classList.add('hidden');
+    $('hostPublicRow').classList.add('hidden'); $('lanBox').classList.remove('hidden');
+    $('pubRoomsNote').textContent = 'Aynı ağda kurulan odalar burada görünür.';
   }
   startAttract();
   show('menu');

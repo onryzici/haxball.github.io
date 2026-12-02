@@ -10,6 +10,9 @@
   const ICE = { iceServers: [
     { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
   ] };
+  const DIR = 'roundies/rooms/v1/'; // herkese açık oda listesi (kalıcı MQTT mesajı; oda sahibi kopunca vasiyet mesajı siler)
+  const LIST_BEAT = 30000, LIST_TTL = 120000;
+  const myTZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
   const FORCE_RELAY = /[?&]relay=1/.test(location.search); // test için
   const P2P_WAIT = 5000, RELAY_WAIT = 15000, SILENCE = 7000;
   const MAX_GUESTS = 7;
@@ -30,10 +33,10 @@
   }
 
   // tek aracıya bağlan (oda sahibi için; yeniden bağlanmayı mqtt.js yapar)
-  function mqttOne(url, onReady, onFail) {
+  function mqttOne(url, onReady, onFail, extra) {
     if (typeof window.mqtt === 'undefined') { onFail(); return; }
     let done = false;
-    const c = window.mqtt.connect(url, { clientId: 'tpl_' + rid(), clean: true, connectTimeout: 6000, reconnectPeriod: 3000, keepalive: 20 });
+    const c = window.mqtt.connect(url, Object.assign({ clientId: 'tpl_' + rid(), clean: true, connectTimeout: 6000, reconnectPeriod: 3000, keepalive: 20 }, extra || {}));
     const t = setTimeout(() => { if (!done) { done = true; try { c.end(true); } catch (e) {} onFail(); } }, 9000);
     c.on('connect', () => { if (done) return; done = true; clearTimeout(t); onReady(c); });
   }
@@ -54,6 +57,19 @@
       this.guests = new Map(); // gid → { via, ctl, fast, rsid, mq, last, rtt }
       this.pending = new Map(); // gid → { ctl, fast } (henüz açılmamış doğrudan kanallar)
       this.mqs = []; this.peer = null;
+      this.listing = null; this.listSent = 0; this.listStr = '';
+    }
+    // herkese açık listede görün (info = {name, size, n, max, mode, playing}) ya da null → listeden çık
+    setListing(info) {
+      this.listing = info ? Object.assign({ v: 1, code: this.code, tz: myTZ }, info) : null;
+      const str = this.listing ? JSON.stringify(Object.assign({}, this.listing, { ts: 0 })) : '';
+      if (str === this.listStr && performance.now() - this.listSent < LIST_BEAT) return;
+      this.listStr = str; this._pubListing();
+    }
+    _pubListing() {
+      this.listSent = performance.now();
+      const payload = this.listing ? JSON.stringify(Object.assign({}, this.listing, { ts: Date.now() })) : '';
+      for (const c of this.mqs) try { c.publish(DIR + this.code, payload, { qos: 1, retain: true }); } catch (e) {}
     }
     start() {
       let announced = false;
@@ -70,6 +86,7 @@
       BROKERS.forEach((url) => mqttOne(url, (c) => {
         if (this.closed) { c.end(true); return; }
         this.mqs.push(c);
+        if (this.listing) try { c.publish(DIR + this.code, JSON.stringify(Object.assign({}, this.listing, { ts: Date.now() })), { qos: 1, retain: true }); } catch (e) {}
         c.subscribe(TOPIC + this.code + '/h', { qos: 1 });
         c.on('message', (_t, buf) => {
           let m; try { m = JSON.parse(buf.toString()); } catch (e) { return; }
@@ -90,7 +107,8 @@
           this._recv(gid, g, m.d);
         });
         announce();
-      }, () => { if (++failed === BROKERS.length && !announced && !this.peer) this.fire('error', 'Bağlantı sunucularına ulaşılamadı.'); }));
+      }, () => { if (++failed === BROKERS.length && !announced && !this.peer) this.fire('error', 'Bağlantı sunucularına ulaşılamadı.'); },
+      { will: { topic: DIR + this.code, payload: '', qos: 1, retain: true } })); // sekme kapanır/koparsa listeden düş
       setTimeout(() => { if (!announced && !this.closed) this.fire('error', 'Oda kurulamadı. İnternet bağlantını kontrol et.'); }, 12000);
       this.pingT = setInterval(() => this._tick(), 1000);
       return this;
@@ -145,6 +163,7 @@
     }
     _tick() {
       const now = performance.now();
+      if (this.listing && now - this.listSent > LIST_BEAT) this._pubListing();
       for (const [gid, g] of this.guests) {
         if (now - g.last > SILENCE) { this._leave(gid); continue; }
         this.send(gid, { t: 'ping', ts: now });
@@ -174,6 +193,7 @@
     close() {
       if (this.closed) return;
       this.broadcast({ t: 'bye' });
+      if (this.listing) { this.listing = null; this._pubListing(); }
       this.closed = true; clearInterval(this.pingT);
       setTimeout(() => {
         for (const [, g] of this.guests) { try { g.ctl && g.ctl.close(); } catch (e) {} try { g.fast && g.fast.close(); } catch (e) {} }
@@ -383,7 +403,36 @@
     ws.onerror = () => { clearTimeout(t); cb(null); };
   }
 
+  // herkese açık odaları izle: cb(liste) değişince çağrılır; { close() } döner
+  function watchRooms(cb) {
+    const rooms = new Map(); let c = null, closed = false;
+    const emit = () => {
+      const now = Date.now();
+      for (const [k, r] of rooms) if (!(now - r.ts < LIST_TTL)) rooms.delete(k);
+      const list = [...rooms.values()].map(r => Object.assign({}, r, { near: !!(r.tz && r.tz === myTZ) }));
+      list.sort((a, b) => (b.near - a.near) || ((a.n >= a.max) - (b.n >= b.max)) || (!!a.playing - !!b.playing) || (b.n - a.n) || (b.ts - a.ts));
+      cb(list);
+    };
+    c = mqttConnect((cl) => {
+      if (closed) { cl.end(true); return; }
+      c = cl;
+      cl.subscribe(DIR + '+', { qos: 0 });
+      cl.on('message', (topic, buf) => {
+        const code = topic.slice(DIR.length); const txt = buf.toString();
+        if (!txt) { rooms.delete(code); emit(); return; }
+        let r; try { r = JSON.parse(txt); } catch (e) { return; }
+        if (!r || r.v !== 1 || r.code !== code || !/^[A-Z0-9]{5}$/.test(code)) return;
+        r.name = String(r.name || 'Oda').slice(0, 24); r.n = +r.n || 1; r.max = +r.max || 2; r.size = +r.size || 1; r.ts = +r.ts || 0;
+        rooms.set(code, r); emit();
+      });
+      emit();
+    }, () => { if (!closed) cb(null); });
+    const t = setInterval(emit, 5000);
+    return { close() { closed = true; clearInterval(t); try { c && c.end(true); } catch (e) {} } };
+  }
+
   TP.Net = {
+    watchRooms, myTZ,
     LAN,
     available: () => LAN || typeof window.Peer === 'function' || typeof window.mqtt !== 'undefined',
     host: (name) => LAN ? new LanHost(name).start() : new HostNet().start(),

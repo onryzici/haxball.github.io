@@ -10,10 +10,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tokens-e.css?v=1">
 <link rel="stylesheet" href="css/style.css?v=57">
-<link rel="stylesheet" href="css/career.css?v=66">
+<link rel="stylesheet" href="css/career.css?v=67">
 <link rel="stylesheet" href="css/icons.css?v=1">
-<link rel="stylesheet" href="css/theme-e.css?v=13">
-<link rel="stylesheet" href="css/menu-e.css?v=6">
+<link rel="stylesheet" href="css/theme-e.css?v=16">
+<link rel="stylesheet" href="css/scoreboard.css?v=6">
+<link rel="stylesheet" href="css/online-e.css?v=6">
+<link rel="stylesheet" href="css/lobby-e.css?v=3">
+<link rel="stylesheet" href="css/menu-e.css?v=7">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23e63946' stroke='%23111' stroke-width='8'/><circle cx='38' cy='44' r='9' fill='white'/><circle cx='62' cy='44' r='9' fill='white'/><circle cx='40' cy='45' r='4'/><circle cx='64' cy='45' r='4'/></svg>">
 </head>
 <body>
@@ -23,12 +26,13 @@
 <!-- HUD -->
 <div id="hud" class="hidden">
   <div id="scoreboard">
-    <div class="sb-team sb-left"><span class="sb-badge" id="sbBadge0"></span><span class="sb-name" id="sbName0">—</span></div>
-    <div class="sb-mid">
-      <div class="sb-score"><span id="sbScore0">0</span><span class="sb-sep">:</span><span id="sbScore1">0</span></div>
-      <div class="sb-time" id="sbTime">03:00</div>
+    <div class="sb-row">
+      <div class="sb-team sb-left" id="sbTeam0"><span class="sb-goal">GOL</span><span class="sb-name" id="sbName0">—</span><span class="sb-badge" id="sbBadge0"></span></div>
+      <div class="sb-mid"><div class="sb-score"><span id="sbScore0">0</span><svg class="sb-logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="var(--e-acc, #EF7F1A)" stroke="#0A0E14" stroke-width="8"/><ellipse cx="37" cy="46" rx="10" ry="12" fill="#fff" stroke="#0A0E14" stroke-width="4"/><ellipse cx="63" cy="46" rx="10" ry="12" fill="#fff" stroke="#0A0E14" stroke-width="4"/><circle cx="41" cy="48" r="5" fill="#0A0E14"/><circle cx="67" cy="48" r="5" fill="#0A0E14"/></svg><span id="sbScore1">0</span></div></div>
+      <div class="sb-team sb-right" id="sbTeam1"><span class="sb-badge" id="sbBadge1"></span><span class="sb-name" id="sbName1">—</span><span class="sb-goal">GOL</span></div>
+      <div class="sb-flash" id="sbFlash" aria-hidden="true"><span class="sf-ab" id="sfAb">—</span><svg class="sf-logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="var(--tc2, #fff)" stroke="#0A0E14" stroke-width="8"/><ellipse cx="37" cy="46" rx="10" ry="12" fill="#fff" stroke="#0A0E14" stroke-width="4"/><ellipse cx="63" cy="46" rx="10" ry="12" fill="#fff" stroke="#0A0E14" stroke-width="4"/><circle cx="41" cy="48" r="5" fill="#0A0E14"/><circle cx="67" cy="48" r="5" fill="#0A0E14"/></svg><span class="sf-goal">GOL</span></div>
     </div>
-    <div class="sb-team sb-right"><span class="sb-name" id="sbName1">—</span><span class="sb-badge" id="sbBadge1"></span></div>
+    <div class="sb-time" id="sbTime">03:00</div>
   </div>
   <div id="ping" class="hidden"></div>
   <div class="abcard" id="ab0"><div class="slots"><div class="slot"><div class="s-icon"></div><div class="s-key"></div><div class="s-cd"></div></div><div class="slot"><div class="s-icon"></div><div class="s-key"></div><div class="s-cd"></div></div><div class="slot"><div class="s-icon"></div><div class="s-key"></div><div class="s-cd"></div></div></div><div class="ab-stam"><i></i></div></div>
@@ -48,7 +52,8 @@
     <div class="mlist" id="mlist">
       <button class="mi on" data-go="career" data-t="Amatörden yıldızlığa" data-d="16 yaşında seçmelere çık, amatör kulüpte başla. Profesyonel sözleşme, alt ligler, Süper Lig, Avrupa devleri ve milli takım. Transfer teklifleri, kupalar, ödüller — uzun soluklu bir futbolcu hayatı.">KARİYER</button>
       <button class="mi" data-mv="quick" data-t="Hemen sahaya çık" data-d="Botlara karşı tek maç. 1v1, 2v2 ya da 3v3; bot seviyesini ve maç ayarlarını seç, başla.">HIZLI MAÇ</button>
-      <button class="mi" data-mv="friends" data-t="Arkadaşınla oyna" data-d="Online oda kur ya da aynı klavyede kapış. Aynı takımda botlara karşı co-op ve finalinde dev BOSS olan Co-op Kupa da burada.">ARKADAŞLARLA</button>
+      <button class="mi" data-mv="online" id="miOnline" data-t="Online oyna" data-d="İnternetten başkalarıyla oyna. Açık odalardan birine gir, Hızlı Eşleş ile hemen bir maça düş ya da kendi odanı kurup linki arkadaşlarına at. 1v1, 2v2, 3v3 ve co-op.">ONLINE</button>
+      <button class="mi" data-mv="friends" data-t="Aynı klavyede" data-d="Tek bilgisayarda yan yana: birbirinize karşı kapışın ya da aynı takımda botlara karşı oynayın. Co-op Kupa'nın finalinde dev BOSS sizi bekliyor.">AYNI KLAVYE</button>
       <button class="mi" data-go="creator" data-t="Karakterini yarat" data-d="Forma rengi, deseni, gözler, saç ve aksesuar. Maçlarda ve kariyerde bu karakterle oynarsın.">KARAKTER</button>
       <button class="mi" data-go="help" data-t="Nasıl oynanır?" data-d="Şut, koşu, yetenek kartları ve kombolar. Tüm yeteneklerin ne yaptığını burada gör.">NASIL OYNANIR</button>
       <button class="mi" data-go="keys" data-t="Tuşlar" data-d="Klavye tuşlarını kendine göre değiştir.">TUŞLAR</button>
@@ -71,17 +76,30 @@
       </div>
     </div>
     <div class="mv mv-friends">
-      <button class="link mback" data-mv="home">← Geri <small>Esc</small></button><h2 class="mtitle">Arkadaşlarla</h2>
-      <div class="mv-sec">Ayrı bilgisayarlardan</div>
-      <div class="mrows">
-        <button class="mrow go" data-go="online"><span class="ic">🌐</span><span class="tx"><b id="onlineBtnTitle">Online Oyna</b><small id="onlineBtnSub">Oda kur, linki arkadaşlarına at — 1v1, 2v2, 3v3, co-op kupa</small></span><span class="arr">›</span></button>
-      </div>
-      <div class="mv-sec">Aynı klavyede</div>
+      <button class="link mback" data-mv="home">← Geri <small>Esc</small></button><h2 class="mtitle">Aynı Klavye</h2>
+      <div class="mv-sec">Tek bilgisayarda yan yana</div>
       <div class="mrows">
         <button class="mrow go" data-go="local"><span class="ic">⚔️</span><span class="tx"><b>Kapışma</b><small>1v1 · birbirinize karşı</small></span><span class="arr">›</span></button>
         <button class="mrow go" data-go="coop"><span class="ic">🤝</span><span class="tx"><b>Co-op 2v2</b><small>Aynı takımda · Çok Zor botlara karşı</small></span><span class="arr">›</span></button>
         <button class="mrow go" data-go="kupa"><span class="ic">🏆</span><span class="tx"><b>Co-op Kupa</b><small>4 tur · bot takımlar zorlaşır · finalde dev BOSS</small></span><span class="arr">›</span></button>
       </div>
+    </div>
+    <div class="mv mv-online">
+      <button class="link mback" data-mv="home">← Geri <small>Esc</small></button><h2 class="mtitle" id="mvOnTitle">Online</h2>
+      <button class="mrow go mv-quickm" id="mvQuick" type="button"><span class="ic">⚡</span><span class="tx"><b>Hızlı Eşleş</b><small>Uygun bir odaya gir · yoksa senin için açık oda kurulur</small></span><span class="arr">›</span></button>
+      <div class="mv-sec">Oda kur</div>
+      <div class="mrows">
+        <div class="mrow"><span class="mk">Format</span><div class="seg" id="mvSize"><button data-n="1">1v1</button><button data-n="2">2v2</button><button data-n="3">3v3</button></div></div>
+        <div class="mrow"><span class="mk">Takım düzeni</span><select id="mvCoop"><option value="versus">Karşılıklı</option><option value="coop">Hepimiz aynı takım</option><option value="kupa">Co-op Kupa</option></select></div>
+        <div class="mrow"><span class="mk">Boş yerlere bot</span><select id="mvBot"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option><option value="efsane">Çok Zor</option></select></div>
+        <label class="mrow mv-pub" id="mvPubRow"><span class="mk">Açık odalar listesinde göster</span><input type="checkbox" id="mvPublic" checked></label>
+      </div>
+      <button class="mstart mv-host" id="mvHost" type="button"><span class="tx"><b>Oda Kur</b><small>Lobiye geç, linki arkadaşlarına at</small></span><span class="arr">→</span></button>
+      <div class="mv-sec">Kodla katıl</div>
+      <div class="mrow mv-joinrow"><input id="mvCode" maxlength="5" placeholder="KOD" autocomplete="off"><button class="btn" id="mvJoin" type="button">Katıl</button></div>
+      <div class="mv-status hidden" id="mvStatus"></div>
+      <div class="mv-sec">Açık odalar <span class="mv-n" id="mvRoomsN"></span></div>
+      <div class="mv-rooms" id="mvRooms"><div class="mv-empty">Odalar aranıyor…</div></div>
     </div>
     <div class="match-set">
       <div class="mv-sec">Maç ayarları <span id="setSummary"></span></div>
@@ -145,62 +163,73 @@
 
 <!-- ONLINE: KUR / KATIL -->
 <div id="online" class="screen hidden">
-  <div class="e-band"><div class="eb-t"><small>Arkadaşlarla</small><h1>Online Oyna</h1></div></div>
-  <div class="online-wrap">
-    <div class="glass panel">
-      <h2 id="onlineTitle">Oda Kur</h2>
-      <p class="muted">Oda senin tarayıcında çalışır, arkadaşların sana bağlanır. Boş kalan yerlerde bot oynar.</p>
-      <div class="lbl">Mod</div>
+  <div class="e-band"><div class="eb-t"><small id="onlineKicker">Online</small><h1 id="onlineTitle">Online Oyna</h1></div>
+</div>
+  <div class="on-top">
+    <button class="on-quick on-tile" id="quickBtn" type="button"><span class="oq-ic">⚡</span><span class="oq-tx"><b>Hızlı Eşleş</b><small id="quickSub">Uygun bir odaya gir · yoksa senin için açık oda kurulur</small></span><span class="arr">›</span></button>
+    <section class="on-tile on-lanbox hidden" id="lanBox"><b>Yerel ağ modu</b><span>Herkes aynı Wi-Fi/ağda olmalı. Farklı şehirdeki arkadaşınla oynamak için oyunu GitHub sitesinden aç.</span></section>
+    <section class="panel on-tile on-host">
+      <h3>Oda Kur</h3>
       <div class="seg big" id="hostSize"><button data-n="1">1v1</button><button data-n="2">2v2</button><button data-n="3">3v3</button></div>
-      <label class="field">Takım düzeni<select id="hostCoop"><option value="versus">Karşılıklı takımlar</option><option value="coop">Arkadaşlarla aynı takım · botlara karşı</option><option value="kupa">Co-op Kupa · 4 tur, finalde Boss</option></select></label>
-      <label class="field">Bot seviyesi<select id="hostBot"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option><option value="efsane">Çok Zor</option></select></label>
-      <button class="btn primary wide" id="hostBtn">🏟️ Oda Kur</button>
-    </div>
-    <div class="glass panel">
-      <h2>Odaya Katıl</h2>
-      <p class="muted">Arkadaşının gönderdiği linke tıkla ya da 5 haneli oda kodunu yaz.</p>
+      <div class="oh-grid">
+        <label class="field oh-f">Takım düzeni<select id="hostCoop"><option value="versus">Karşılıklı takımlar</option><option value="coop">Hepimiz aynı takım · botlara karşı</option><option value="kupa">Co-op Kupa · 4 tur, finalde Boss</option></select></label>
+        <label class="field oh-f">Boş yerlere bot<select id="hostBot"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option><option value="efsane">Çok Zor</option></select></label>
+      </div>
+      <div class="oh-foot"><label class="field chk" id="hostPublicRow"><input type="checkbox" id="hostPublic" checked> <span>Listede göster</span></label><button class="btn primary" id="hostBtn">Oda Kur</button></div>
+    </section>
+    <section class="panel on-tile on-join">
+      <h3>Kodla Katıl</h3>
       <div class="joinrow"><input id="joinCode" maxlength="5" placeholder="KOD" autocomplete="off"><button class="btn accent" id="joinBtn">Katıl</button></div>
-      <div id="lanRooms" class="hidden"></div>
-      <div class="status hidden" id="onlineStatusBox"><div class="spinner"></div><span id="onlineStatus"></span></div>
-      <div class="error hidden" id="onlineError"></div>
-    </div>
+      <p class="muted">5 haneli oda kodunu yaz. Arkadaşının attığı link de direkt odaya getirir.</p>
+    </section>
   </div>
-  <button class="btn ghost small back" id="onlineBack">← Menü</button>
+  <section class="on-rooms panel">
+    <div class="on-rooms-h"><h2>Açık Odalar</h2><span class="muted" id="pubRoomsNote">Bir odaya tıkla, lobiye gir. Senin bölgendekiler üstte.</span></div>
+    <div id="lanRooms" class="hidden"></div>
+    <div id="pubRooms" class="rooms"><div class="rooms-h">Açık odalar aranıyor…</div></div>
+    <div class="status hidden" id="onlineStatusBox"><div class="spinner"></div><span id="onlineStatus"></span></div>
+    <div class="error hidden" id="onlineError"></div>
+  </section>
+  <button class="btn ghost small back hidden" id="onlineBack">← Menü</button>
 </div>
 
 <!-- LOBİ -->
 <div id="lobbyScreen" class="screen hidden">
-  <div class="e-band"><div class="eb-t"><small>Online</small><h1>Oda Lobisi</h1></div></div>
-  <div class="lobby glass">
-    <div class="lobby-head">
-      <div class="lb-code"><div class="lbl">ODA KODU</div><div class="code" id="lbCode">-----</div></div>
-      <div class="invite">
-        <div class="lbl">Davet linki — arkadaşına gönder, açınca direkt odaya düşer</div>
-        <div class="row tight"><input id="inviteUrl" readonly><button class="btn primary" id="lbCopy">📋 Kopyala</button></div>
+  <div class="e-band lb-band">
+    <div class="eb-t"><small>Online</small><h1>Oda Lobisi</h1></div>
+    <div class="lb-code"><div class="lbl">Oda kodu</div><div class="code" id="lbCode">-----</div></div>
+    <div class="invite">
+      <div class="lbl">Davet linki — arkadaşın açınca direkt odaya düşer</div>
+      <div class="row tight"><input id="inviteUrl" readonly><button class="btn primary" id="lbCopy">Kopyala</button></div>
+    </div>
+  </div>
+  <div class="lobby lb-wrap">
+    <section class="lb-pitch">
+      <div class="teams">
+        <div class="team t0"><div class="team-h"><span>Sol Takım</span><button class="btn small xs" data-join="0">Buraya geç</button></div><div class="slots" id="slots0"></div></div>
+        <div class="vs">VS</div>
+        <div class="team t1"><div class="team-h"><span>Sağ Takım</span><button class="btn small xs" data-join="1">Buraya geç</button></div><div class="slots" id="slots1"></div></div>
       </div>
-    </div>
-    <div class="lobby-settings">
-      <div class="seg" id="lbSize"><button data-n="1">1v1</button><button data-n="2">2v2</button><button data-n="3">3v3</button></div>
-      <label>Takım düzeni<select id="lbCoop"><option value="versus">Karşılıklı</option><option value="coop">Hepimiz aynı takım · botlara karşı</option><option value="kupa">Co-op Kupa (4 tur, final Boss)</option></select></label>
-      <span id="lbKupa" class="kupa-next hidden"></span>
-      <label>Bot seviyesi<select id="lbBot"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option><option value="efsane">Çok Zor</option></select></label>
-      <label>Süre<select id="lbTime"><option value="120">2 dk</option><option value="180">3 dk</option><option value="300">5 dk</option><option value="0">Sınırsız</option></select></label>
-      <label>Gol<select id="lbGoals"><option value="3">3</option><option value="5">5</option><option value="7">7</option><option value="0">Yok</option></select></label>
-      <label>Mod<select id="lbExtra"><option value="yok">Normal</option><option value="langirt">Langırt</option><option value="kaos">Kaos</option><option value="ikisi">Langırt + Kaos</option></select></label>
-    </div>
-    <div class="teams">
-      <div class="team t0"><div class="team-h"><span>Sol Takım</span><button class="btn small xs" data-join="0">Buraya geç</button></div><div class="slots" id="slots0"></div></div>
-      <div class="vs">VS</div>
-      <div class="team t1"><div class="team-h"><span>Sağ Takım</span><button class="btn small xs" data-join="1">Buraya geç</button></div><div class="slots" id="slots1"></div></div>
-    </div>
-    <div class="spec hidden" id="lbSpecBox"><span class="lbl">İzleyiciler</span><span id="lbSpec"></span></div>
-    <div class="error hidden" id="lbError"></div>
-    <div class="lobby-foot">
-      <button class="btn ghost" id="lbLeave">← Ayrıl</button>
-      <button class="btn ghost small" id="lbEdit">✏️ Karakter</button>
-      <span id="lbInfo" class="muted"></span>
-      <button class="btn primary big-start" id="lbStart">⚽ Başlat</button>
-    </div>
+      <div class="spec hidden" id="lbSpecBox"><span class="lbl">İzleyiciler</span><span id="lbSpec"></span></div>
+      <div class="error hidden" id="lbError"></div>
+    </section>
+    <aside class="lb-side">
+      <h3>Maç ayarları</h3>
+      <div class="lobby-settings">
+        <div class="ls-f wide"><div class="lbl">Format</div><div class="seg" id="lbSize"><button data-n="1">1v1</button><button data-n="2">2v2</button><button data-n="3">3v3</button></div></div>
+        <label class="ls-f wide">Takım düzeni<select id="lbCoop"><option value="versus">Karşılıklı</option><option value="coop">Hepimiz aynı takım · botlara karşı</option><option value="kupa">Co-op Kupa (4 tur, final Boss)</option></select></label>
+        <span id="lbKupa" class="kupa-next hidden ls-f wide"></span>
+        <label class="ls-f">Bot seviyesi<select id="lbBot"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option><option value="efsane">Çok Zor</option></select></label>
+        <label class="ls-f">Mod<select id="lbExtra"><option value="yok">Normal</option><option value="langirt">Langırt</option><option value="kaos">Kaos</option><option value="ikisi">Langırt + Kaos</option></select></label>
+        <label class="ls-f">Süre<select id="lbTime"><option value="120">2 dk</option><option value="180">3 dk</option><option value="300">5 dk</option><option value="0">Sınırsız</option></select></label>
+        <label class="ls-f">Gol sınırı<select id="lbGoals"><option value="3">3</option><option value="5">5</option><option value="7">7</option><option value="0">Yok</option></select></label>
+      </div>
+      <div class="lobby-foot">
+        <span id="lbInfo" class="muted"></span>
+        <button class="btn primary big-start" id="lbStart">Başlat</button>
+        <div class="lf-row"><button class="btn ghost" id="lbLeave">← Ayrıl</button><button class="btn ghost" id="lbEdit">Karakter</button></div>
+      </div>
+    </aside>
   </div>
 </div>
 
@@ -326,13 +355,13 @@
 <script src="js/input.js?v=56"></script>
 <script src="js/render.js?v=60"></script>
 <script src="js/hero.js?v=55"></script>
-<script src="js/net.js?v=55"></script>
+<script src="js/net.js?v=56"></script>
 <script src="js/career_data.js?v=57"></script>
 <script src="js/career_real.js?v=55"></script>
 <script src="js/career.js?v=61"></script>
 <script src="js/ability-demo.js?v=3"></script>
-<script src="js/main.js?v=68"></script>
-<script src="js/careerui.js?v=70"></script>
+<script src="js/main.js?v=75"></script>
+<script src="js/careerui.js?v=71"></script>
 <script src="js/drills.js?v=58"></script>
 <script src="js/cx_moments.js?v=60"></script>
 <script src="js/cx_objectives.js?v=59"></script>

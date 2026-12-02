@@ -100,3 +100,37 @@ html body #menu::after { display: none; }
 #menu .brand h1.logo .logo-o { width: .86em; height: .86em; margin: 0 .04em 0 .02em; flex: none; transform: translateY(-.02em); animation: logoBob 1.6s ease-in-out infinite alternate; }
 @keyframes logoBob { from { transform: translateY(-.02em) rotate(-6deg); } to { transform: translateY(-.08em) rotate(6deg); } }
 #menu .brand h1.logo .logo-o { width: 1em; height: 1em; margin: 0 .03em; }
+
+/* ONLINE: Hızlı Maç gibi menüde yandan açılan panel */
+#menu[data-view="online"] .mv-online { display: flex; animation: mvIn .18s ease-out; }
+#menu[data-view="online"] .mcenter > .mstart[data-go="bot"] { display: none; }
+#menu[data-view="online"] .match-set { display: none; }
+html body #menu:not([data-view="online"]) .mv-online { display: none; }
+#menu .mv-online { flex-direction: column; gap: 10px; }
+#menu .mv-online .mv-quickm { background: var(--e-acc); color: var(--e-acc-ink); }
+#menu .mv-online .mv-quickm .ic { background: rgba(0,0,0,0.15); }
+#menu .mv-online .mv-quickm b, #menu .mv-online .mv-quickm small, #menu .mv-online .mv-quickm .arr { color: var(--e-acc-ink); }
+#menu .mv-online .mv-quickm b { font-family: var(--e-display); font-size: 24px; text-transform: uppercase; letter-spacing: .5px; }
+#menu .mv-online .mv-quickm:hover { background: color-mix(in srgb, var(--e-acc) 86%, #fff); }
+#menu .mv-online .mv-host { align-self: stretch; min-width: 0; margin-top: 2px; }
+#menu .mv-online .mv-pub { cursor: pointer; }
+#menu .mv-online .mv-pub input { width: 20px; height: 20px; accent-color: var(--e-acc); }
+#menu .mv-joinrow { gap: 8px; padding: 8px; }
+#menu .mv-joinrow input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: var(--e-navy2); color: #fff;
+  font-family: var(--e-display); font-weight: 800; font-size: 22px; letter-spacing: 6px; text-align: center; text-transform: uppercase; }
+#menu .mv-joinrow input::placeholder { color: rgba(255,255,255,0.35); }
+#menu .mv-joinrow .btn { height: 44px; padding: 0 20px; background: #fff; color: var(--e-ink); border: 0; box-shadow: none; font-weight: 800; }
+#menu .mv-status { padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,0.1); color: #fff; font-size: 14px; font-weight: 600; }
+#menu .mv-status.err { background: rgba(217,63,63,0.25); color: #FFD6D6; }
+#menu .mv-status.hidden { display: none; }
+#menu .mv-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--e-acc); color: var(--e-acc-ink); font-size: 11px; letter-spacing: 0; }
+#menu .mv-n:empty { display: none; }
+#menu .mv-rooms { display: flex; flex-direction: column; gap: 6px; }
+#menu .mv-room .ic.rr { width: auto; min-width: 52px; padding: 0 8px; background: var(--e-navy2); font-family: var(--e-display); font-weight: 800; font-size: 16px; color: #fff; }
+#menu .mv-room small { display: flex; align-items: center; gap: 6px; }
+#menu .mv-room em { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 8px; background: rgba(255,255,255,0.12); color: #fff; }
+#menu .mv-room em.near { background: rgba(31,157,87,0.35); }
+#menu .mv-room em.full { background: rgba(217,63,63,0.4); }
+#menu .mv-room .rn { font-family: var(--e-display); font-weight: 800; font-size: 20px; color: #fff; }
+#menu .mv-room:disabled { opacity: .5; cursor: default; }
+#menu .mv-empty { padding: 16px; border-radius: 12px; background: rgba(255,255,255,0.06); color: var(--e-navy-nav); font-size: 14px; text-align: center; }

@@ -1520,3 +1520,13 @@ body:has(#careerScreen:not(.hidden)) #version { display: none; }
 #careerScreen .ka-posattr { gap: 4px 6px; }
 @media (max-width: 1180px) { #careerScreen .ka-wiz { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 18px; } #careerScreen .ka-posattr { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 1180px) { #careerScreen .cxcoop-wiz { grid-template-columns: minmax(0, 230px) minmax(0, 1fr) !important; } #careerScreen .cxcoop-wiz-av { width: 180px; height: 240px; } }
+
+/* rozet açıklama şeridi (Profil: GP, Özellikler: ÖP/kart) */
+#careerScreen .ka-todo-strip { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 12px 16px; border-radius: 14px; background: var(--e-acc-soft, #FFF1E2); border: 1px solid var(--e-acc-line, #F8D9B8); color: var(--e-ink, #141B26); }
+#careerScreen .ka-todo-strip .tds-n { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--e-acc, #EF7F1A); color: var(--e-acc-ink, #1A1405); font-family: var(--e-display); font-weight: 800; font-size: 24px; }
+#careerScreen .ka-todo-strip .tds-tx { flex: 1; min-width: 0; }
+#careerScreen .ka-todo-strip b { display: block; font-size: 15px; font-weight: 700; }
+#careerScreen .ka-todo-strip small { display: block; font-size: 13px; color: var(--e-mute, #566170); }
+#careerScreen .ka-todo-strip em { font-style: normal; font-weight: 700; color: var(--e-acc-dark, #B4530B); }
+#careerScreen .ka-pulse { animation: kaPulse .5s ease-out 3; }
+@keyframes kaPulse { 50% { transform: scale(1.12); } }

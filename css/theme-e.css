@@ -338,3 +338,31 @@ html body #draft > :is(.dr-body, .dr-foot), html body #help > .dr-body { width: 
 html body #draft .dr-body, html body #help .dr-body { flex: 1 1 auto; min-height: 0; max-height: none; grid-template-columns: minmax(300px, 26%) minmax(0, 1fr); }
 :is(#online, #lobbyScreen, #keys, #taunts) > .e-band { background: linear-gradient(118deg, transparent 0 70%, var(--e-acc) 70% 75%, transparent 75% 77%, rgba(var(--e-acc-rgb, 239,127,26), 0.45) 77% 79%, transparent 79%), var(--e-navy); }
 :is(#online, #lobbyScreen, #keys, #taunts) { justify-content: flex-start; }
+
+/* herkese açık oda listesi (#pubRooms) */
+#online #pubRooms { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+#online #pubRooms.hidden { display: none; }
+#online #pubRooms .rooms-h { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--e-mute); display: flex; align-items: center; gap: 8px; }
+#online #pubRooms .rooms-h span { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--e-acc); color: var(--e-acc-ink); display: inline-grid; place-items: center; font-size: 11px; letter-spacing: 0; }
+#online .room-row { appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; border: 1px solid var(--e-line); border-radius: 12px; background: var(--e-card); color: var(--e-ink); font-family: var(--e-font); text-align: left; cursor: pointer; transition: background .12s; }
+#online .room-row:hover:not(:disabled) { background: var(--e-acc-soft); }
+#online .room-row:disabled { opacity: .55; cursor: default; }
+#online .room-row .rr-mode { flex: none; min-width: 52px; padding: 6px 8px; border-radius: 9px; background: var(--e-navy); color: #fff; font-family: var(--e-display); font-weight: 800; font-size: 17px; text-align: center; }
+#online .room-row .rr-tx { flex: 1; min-width: 0; }
+#online .room-row b { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#online .room-row small { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--e-mute); }
+#online .room-row em { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 8px; background: var(--e-soft); color: var(--e-mute); }
+#online .room-row em.near { background: var(--e-green-soft); color: var(--e-green-ink); }
+#online .room-row em.full { background: #FBE3E3; color: var(--e-red); }
+#online .room-row .rr-n { flex: none; font-family: var(--e-display); font-weight: 800; font-size: 20px; color: var(--e-ink); }
+#online .field.chk { display: flex; align-items: flex-start; gap: 10px; flex-direction: row; cursor: pointer; font-weight: 600; }
+#online .field.chk input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--e-acc); flex: none; }
+#online .field.chk span { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; color: var(--e-ink); line-height: 1.35; }
+#online .field.chk small { font-size: 12.5px; font-weight: 500; }
+/* online ekranı ekranı doldursun: paneller tam yükseklik, oda listesi kalan alanı kullanır */
+html body #online { display: flex; flex-direction: column; }
+html body #online .online-wrap { flex: 1 1 auto; min-height: 0; align-items: stretch; margin-bottom: 8px; }
+html body #online .online-wrap > .panel { display: flex; flex-direction: column; min-height: 0; }
+html body #online #pubRooms { flex: 1 1 auto; max-height: none; min-height: 120px; }
+html body #online .online-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+html body #online .online-wrap > .panel:first-child { align-self: start; }

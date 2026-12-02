@@ -1,0 +1,121 @@
+/* SKORBORD — yayın tarzı (TV skor bandı): takım renkli çapraz kesimli bloklar · beyaz skor kutusu + ROUNDIES yüzü · altta süre sekmesi.
+   Gol olunca golü atan takımın bloğu "GOL" şeridiyle uzar. Takım renkleri JS'ten: --tc1, --tc2, --tink (main.js sbColors). Glow yok. */
+html body #scoreboard {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center;
+  background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible;
+  font-family: var(--e-display, 'Barlow Condensed', sans-serif); filter: drop-shadow(0 4px 10px rgba(0,0,0,0.35));
+}
+#scoreboard .sb-row { display: flex; align-items: stretch; height: 44px; }
+
+/* takım blokları */
+#scoreboard .sb-team {
+  position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 16px; overflow: hidden;
+  background: var(--tc1, #13284D); color: var(--tink, #fff);
+  font-family: inherit; font-weight: 800; font-size: 30px; letter-spacing: 1px; line-height: 1;
+}
+#scoreboard .sb-left { justify-content: flex-end; padding-left: 18px; padding-right: 26px; clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%); }
+#scoreboard .sb-right { justify-content: flex-start; padding-right: 18px; padding-left: 26px; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+/* skora yakın kenarda ikinci renkte çapraz şimşek şeridi */
+#scoreboard .sb-team::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 22px; pointer-events: none;
+  background: linear-gradient(var(--tc2, #fff), var(--tc2, #fff)) 0 0 / 7px 100% no-repeat, linear-gradient(var(--tc2, #fff), var(--tc2, #fff)) 12px 0 / 4px 100% no-repeat;
+  opacity: .9;
+}
+#scoreboard .sb-left::after { right: 2px; transform: skewX(-18deg); }
+#scoreboard .sb-right::after { left: 2px; transform: skewX(-18deg) scaleX(-1); }
+#scoreboard .sb-name { position: relative; z-index: 1; max-width: none; overflow: visible; white-space: nowrap; text-shadow: none; }
+#scoreboard .sb-badge { position: relative; z-index: 1; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(10,14,20,0.85); box-shadow: none; flex: none; }
+
+/* orta: beyaz skor kutusu */
+#scoreboard .sb-mid { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 0 12px; background: #fff; color: #0A0E14; }
+#scoreboard .sb-score { display: flex; align-items: center; gap: 8px; font-family: inherit; font-weight: 800; font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; color: #0A0E14; }
+#scoreboard .sb-score > span { min-width: 22px; text-align: center; }
+#scoreboard .sb-logo { width: 34px; height: 34px; flex: none; }
+#scoreboard .sb-sep { display: none; }
+
+/* süre sekmesi */
+html body #scoreboard .sb-time {
+  margin-top: 0; padding: 2px 16px 3px; min-width: 96px; text-align: center;
+  background: var(--e-navy, #13284D); color: #fff; border-radius: 0 0 10px 10px;
+  font-family: inherit; font-weight: 700; font-size: 20px; letter-spacing: 1px; line-height: 1.1; font-variant-numeric: tabular-nums;
+}
+html body #scoreboard .sb-time.ot { background: var(--e-red, #D93F3F); color: #fff; padding: 2px 16px 3px; border-radius: 0 0 10px 10px; }
+
+/* GOL şeridi: golü atan takımın bloğu dış kenara doğru uzar */
+#scoreboard .sb-goal {
+  position: relative; z-index: 1; max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap;
+  font-weight: 800; font-size: 30px; letter-spacing: 3px; color: inherit;
+  transition: max-width .35s cubic-bezier(.2,.9,.3,1), opacity .2s, margin .35s;
+}
+#scoreboard .sb-team.goal .sb-goal { max-width: 120px; opacity: 1; }
+#scoreboard .sb-left.goal .sb-goal { margin-right: 4px; }
+#scoreboard .sb-right.goal .sb-goal { margin-left: 4px; }
+#scoreboard .sb-team.goal .sb-goal { animation: sbGoalIn .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes sbGoalIn { from { transform: scale(1.6); } to { transform: scale(1); } }
+
+@media (max-width: 760px) {
+  #scoreboard .sb-row { height: 34px; }
+  #scoreboard .sb-team, #scoreboard .sb-goal { font-size: 22px; }
+  #scoreboard .sb-score { font-size: 28px; }
+  #scoreboard .sb-logo { width: 24px; height: 24px; }
+  html body #scoreboard .sb-time { font-size: 15px; min-width: 70px; }
+}
+/* skor değişince rakam zıplar */
+#scoreboard .sb-score span.bump { display: inline-block; animation: sbScorePop .6s cubic-bezier(.2,1.8,.4,1); }
+@keyframes sbScorePop { 0% { transform: scale(1.9); color: var(--e-acc, #EF7F1A); } 100% { transform: scale(1); } }
+
+/* === v2: daha büyük rakamlar + skoru kaplayan GOL bandı (eski uzayan şerit kapalı) === */
+#scoreboard .sb-row { position: relative; height: 50px; }
+#scoreboard .sb-score { font-size: 44px; gap: 10px; }
+#scoreboard .sb-score > span { min-width: 26px; }
+#scoreboard .sb-logo { width: 38px; height: 38px; }
+#scoreboard .sb-team { font-size: 33px; }
+html body #scoreboard .sb-time { font-size: 24px; padding: 2px 20px 4px; min-width: 112px; }
+#scoreboard .sb-goal { display: none; }
+
+#scoreboard .sb-flash {
+  position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 22px 0 20px;
+  background: var(--tc1, #13284D); color: var(--tink, #fff); overflow: hidden; pointer-events: none;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%) ; visibility: hidden;
+}
+/* kayan çapraz şeritler (ikinci renk) */
+#scoreboard .sb-flash::before {
+  content: ''; position: absolute; inset: 0 -60px; z-index: 0; opacity: .55;
+  background: repeating-linear-gradient(-62deg, transparent 0 26px, var(--tc2, #fff) 26px 34px, transparent 34px 44px, var(--tc2, #fff) 44px 47px, transparent 47px 90px);
+}
+/* parlama süpürmesi (renk bandı, glow değil) */
+#scoreboard .sb-flash::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; z-index: 2;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent);
+}
+#scoreboard .sb-flash > * { position: relative; z-index: 1; }
+#scoreboard .sf-ab { font-family: var(--e-display); font-weight: 800; font-size: 33px; letter-spacing: 1px; line-height: 1; }
+#scoreboard .sf-logo { width: 42px; height: 42px; flex: none; }
+#scoreboard .sf-goal { font-family: var(--e-display); font-weight: 800; font-style: italic; font-size: 40px; letter-spacing: 4px; line-height: 1; }
+
+#scoreboard .sb-flash.on { visibility: visible; animation: sfWipe 3s cubic-bezier(.7,0,.3,1) both; }
+#scoreboard .sb-flash.on::before { animation: sfStripes 3s linear both; }
+#scoreboard .sb-flash.on::after { animation: sfSweep 3s ease-in-out both; }
+#scoreboard .sb-flash.on .sf-goal { animation: sfGoal 3s cubic-bezier(.2,1.6,.4,1) both; }
+#scoreboard .sb-flash.on .sf-logo { animation: sfLogo 3s cubic-bezier(.2,1.6,.4,1) both; }
+#scoreboard .sb-flash.on .sf-ab { animation: sfAb 3s ease-out both; }
+@keyframes sfWipe {
+  0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+  12% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  86% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  100% { clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); }
+}
+@keyframes sfStripes { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+@keyframes sfSweep { 0%, 20% { left: -40%; } 45% { left: 120%; } 100% { left: 120%; } }
+@keyframes sfGoal { 0%, 10% { transform: scale(2.2) translateX(30px); opacity: 0; } 24% { transform: scale(1); opacity: 1; } 90% { transform: scale(1); } 100% { transform: scale(1.1); } }
+@keyframes sfLogo { 0%, 8% { transform: scale(0) rotate(-180deg); } 22% { transform: scale(1) rotate(0); } 50% { transform: rotate(-8deg); } 60% { transform: rotate(8deg); } 70%, 100% { transform: rotate(0); } }
+@keyframes sfAb { 0%, 6% { transform: translateX(-30px); opacity: 0; } 18%, 100% { transform: none; opacity: 1; } }
+@media (max-width: 760px) {
+  #scoreboard .sb-row { height: 38px; }
+  #scoreboard .sb-score { font-size: 32px; }
+  #scoreboard .sf-ab, #scoreboard .sb-team { font-size: 24px; }
+  #scoreboard .sf-goal { font-size: 28px; }
+  #scoreboard .sf-logo { width: 30px; height: 30px; }
+}
+
