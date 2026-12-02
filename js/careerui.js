@@ -75,7 +75,7 @@
     const k = kits[+el.dataset.k]; if (!k || !k.ch) return;
     if (k.opt.crest && TP.Crest) {
       try {
-        const css = Math.round(el.clientWidth || el.clientHeight || 30), dpr = Math.min(3, Math.max(1, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+        const css = Math.round(el.clientWidth || el.clientHeight || 30), dpr = Math.min(3, Math.max(1, ((typeof window !== 'undefined' && window.devicePixelRatio) || 1) * (el.currentCSSZoom || 1)));
         const px = Math.round(css * dpr);
         if (el.width !== px || el.height !== px) { el.width = px; el.height = px; }
         const g = el.getContext('2d'), src = TP.Crest.canvas(k.ch, px, css);
@@ -87,8 +87,10 @@
     const A = APP();
     if (A && A.drawChar) { try { A.drawChar(el, k.ch, k.opt); return; } catch (e) {} }
     // yedek çizim: renkli daire
-    const w = el.clientWidth || 40, h = el.clientHeight || 40; el.width = w; el.height = h;
+    const dpr = Math.min(3, (window.devicePixelRatio || 1) * (el.currentCSSZoom || 1));
+    const w = el.clientWidth || 40, h = el.clientHeight || 40; el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);
     const g = el.getContext && el.getContext('2d'); if (!g) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h); g.fillStyle = k.ch.c1; g.beginPath(); g.arc(w / 2, h / 2, Math.min(w, h) * 0.38, 0, 7); g.fill();
     g.lineWidth = Math.max(2, w * 0.06); g.strokeStyle = k.ch.c2; g.stroke();
   }
@@ -1258,10 +1260,10 @@
     const Cr = C(), S = Cr.state(), cal = Cr.calendar().filter(it => it.h && it.a);
     if (!cal.length) return '';
     let cur = cal.findIndex(it => !it.past || it.now); if (cur < 0) cur = cal.length - 1;
-    const from = Math.max(0, Math.min(cal.length - 6, cur - 2));
+    const from = Math.max(0, Math.min(cal.length - 6, cur - 2));   // geniş ekranda 10'a kadar kart görünür (css: .ka-cstrip)
     const mine = [S.club, 'TR'];
     const COMP = { league: 'Lig', cup: 'Kupa', euro: 'Avrupa', nat: 'Milli', tour: 'Turnuva' };
-    const cards = cal.slice(from, from + 6).map(it => {
+    const cards = cal.slice(from, from + 10).map(it => {
       const side = mine.includes(it.h) ? 0 : 1;
       const opp = Cr.club(side === 0 ? it.a : it.h), pl = it.played;
       const [mon0, wk] = String(it.label).split(' · '); const mon = String(mon0 || '').slice(0, 3);
@@ -1379,7 +1381,7 @@
       </div>
       <div class="ka-hm-row pf2">
         <section class="ka-card ka-pf-durum"><div class="ka-ch"><h2>Durum</h2><button class="ka-link" data-a="tab" data-t="train">Antrenman</button></div>
-          ${statusRow('fit', 'Kondisyon', p.fitness, 'g')}${statusRow('morale', 'Moral', p.morale, 'o', NOTE.morale)}${statusRow('trust', 'Hoca güveni', p.trust, 'b', NOTE.trust)}${statusRow('fame', 'Popülerlik', p.fame, 'p', NOTE.fame)}
+          ${statusRow('fit', 'Kondisyon', p.fitness, 'g')}${statusRow('morale', 'Moral', p.morale, 'm', NOTE.morale)}${statusRow('trust', 'Hoca güveni', p.trust, 'b', NOTE.trust)}${statusRow('fame', 'Popülerlik', p.fame, 'p', NOTE.fame)}
           <div class="ka-inj ${p.injury ? 'bad' : ''}">${ic(p.injury ? 'cross' : 'heart', 16)}${p.injury ? `Sakat: ${esc(p.injury.name)} · ${p.injury.weeks} hafta` : 'Sakatlık yok, maça hazır'}</div></section>
         <section class="ka-card ka-pf-deck ka-loadout"><div class="ka-ch"><h2>Yetenek destesi · ${p.deck.length}/${p.slots}</h2><button class="ka-link" data-a="cxtrGo" data-s="cards">Yönet</button></div>
           <div class="ka-dcards">${deckCards.join('')}</div>${extSlot('playerLoadout', {})}</section>
@@ -1608,7 +1610,7 @@
     return `<section class="ka-card"><div class="ka-profile-head"><h3>${Cr.START_YEAR + S.season - 1}-${String(Cr.START_YEAR + S.season).slice(2)} Fikstürü</h3>
       <div class="ka-select-row">${monthSelect}</div></div>
       <div class="ka-facts">${fact('Oynanan', S.played.length)}${fact('Galibiyet', w)}${fact('Sahaya Çıktın', pl.length)}${fact('Ort. Not', pl.length ? (pl.reduce((a, x) => a + x.rating, 0) / pl.length).toFixed(2) : '-')}</div>
-      <div class="ka-zlegend compact"><span><i class="zk lg"></i><b>Lig</b></span><span><i class="zk cup"></i><b>Kupa</b></span><span><i class="zk euro"></i><b>Avrupa</b></span><span><i class="zk down"></i><b>Milli</b></span><span class="ka-muted">* uzatma/penaltı</span></div>
+      <div class="ka-zlegend compact"><span><i class="zk lg"></i><b>Lig</b></span><span><i class="zk cup"></i><b>Kupa</b></span><span><i class="zk euro"></i><b>Avrupa</b></span><span><i class="zk nat"></i><b>Milli</b></span><span class="ka-muted">* uzatma/penaltı</span></div>
       <div class="ka-callist">${html}</div></section>`;
   }
 

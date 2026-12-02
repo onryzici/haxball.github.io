@@ -4,7 +4,7 @@
   --ka-ink: var(--e-ink); --ka-wrgb: 13,28,56; --ka-sunk: var(--e-soft); --ka-surface: var(--e-card);
   --ka-panel: var(--e-card); --ka-panel2: var(--e-soft);
   --ka-line: var(--e-line); --ka-line2: var(--e-line2);
-  --ka-dim: var(--e-mute); --ka-dim2: var(--e-mute2);
+  --ka-dim: var(--e-mute); --ka-dim2: #6A7587;   /* üçüncül metin: beyaz üstünde 4.6:1 (--e-mute2 küçük etiketlerde okunmuyordu) */
   --ka-acc: var(--e-acc); --ka-acc-t: var(--e-acc-dark); --ka-sel: var(--e-acc);
   --ka-green: var(--e-green); --ka-green-t: var(--e-green-ink); --ka-red: var(--e-red); --ka-blue: var(--e-blue); --ka-purple: #7A4FD0;
   --ka-acc-nav: var(--e-acc); --ka-acc-nav-ink: var(--e-acc-ink);
@@ -1530,3 +1530,44 @@ body:has(#careerScreen:not(.hidden)) #version { display: none; }
 #careerScreen .ka-todo-strip em { font-style: normal; font-weight: 700; color: var(--e-acc-dark, #B4530B); }
 #careerScreen .ka-pulse { animation: kaPulse .5s ease-out 3; }
 @keyframes kaPulse { 50% { transform: scale(1.12); } }
+
+/* =====================================================================
+   GENİŞ EKRAN (1700px+ masaüstü) — arayüz ölçeklenir, içerik bir tavanda ortalanır.
+   zoom yalnız kariyer kökünde; kanvaslar currentCSSZoom ile keskin çizilir (hero.js, main.js fitCanvas, cx_style prepCanvas, careerui drawOne).
+   ===================================================================== */
+#careerScreen .ka-main { scrollbar-gutter: stable; }   /* kaydırma çubuğu gelince bant/kartlar kaymasın */
+/* hafif büyütme (1920'de yok); yan menü (18 öğe) içerikten az büyür ki yüksekliğe sığsın: iç içe zoom çarpılır (1.2 × .92 ≈ 1.1) */
+@media (min-width: 2100px) and (min-height: 1150px) { #careerScreen .ka-root { zoom: 1.12; } #careerScreen .ka-side { zoom: .93; } }
+@media (min-width: 2400px) and (min-height: 1250px) { #careerScreen .ka-root { zoom: 1.2; } #careerScreen .ka-side { zoom: .92; } }
+@media (min-width: 3200px) and (min-height: 1700px) { #careerScreen .ka-root { zoom: 1.5; } #careerScreen .ka-side { zoom: .9; } }
+#careerScreen .ka-hub-main > * { width: 100%; max-width: 1680px; margin-inline: auto; }
+
+/* puan durumu: sayılar ada yapışmasın, sütunlar genişliğe yayılsın; başlık değerlerle aynı hizada */
+#careerScreen .ka-table:not(.mini) .ka-tr-h, #careerScreen .ka-table:not(.mini) .ka-trow {
+  grid-template-columns: 30px minmax(170px, 3fr) repeat(4, minmax(30px, .45fr)) minmax(40px, .55fr) minmax(38px, .5fr) minmax(108px, 1.3fr); gap: 6px; }
+#careerScreen .ka-tr-h { font-size: 11px; letter-spacing: .8px; color: var(--ka-dim2); }
+#careerScreen .ka-tr-h > span:not(:nth-child(2)) { text-align: center; }
+#careerScreen .ka-tr-h > span.f { justify-content: flex-end; }
+
+/* fikstür / takvim satırı: kenar sütunlar oransal büyür, takım adları için orta sütun öncelikli; turnuva adı kesilmez, alta geçer */
+#careerScreen .ka-fxc { grid-template-columns: minmax(150px, 1fr) minmax(380px, 3fr) minmax(150px, 1fr); }
+#careerScreen .ka-cal { grid-template-columns: minmax(170px, 1fr) minmax(380px, 3fr) minmax(150px, 1fr); }
+#careerScreen .ka-fxc-w small { white-space: normal; }
+
+/* özet takvim şeridi: kart sayısı kartın genişliğine göre 6 → 8 → 10 */
+#careerScreen .ka-hm-cal { container-type: inline-size; }
+#careerScreen .ka-cstrip > .ka-cs:nth-child(n+7) { display: none; }
+@container (min-width: 1100px) { #careerScreen .ka-cstrip > .ka-cs:nth-child(-n+8) { display: flex; } }
+@container (min-width: 1380px) { #careerScreen .ka-cstrip > .ka-cs:nth-child(-n+10) { display: flex; } }
+
+/* gelen kutusu: makale okuma genişliğinde, ortada */
+#careerScreen .ka-inbox { grid-template-columns: minmax(260px, 420px) minmax(0, 1fr); }
+#careerScreen .ka-inmsg .ka-paper { max-width: 1000px; margin-inline: auto; }
+
+/* rakip: iki oyuncu ortadaki karşılaştırmaya yakın dursun */
+#careerScreen .ka-root .cxrival-grid { width: 100%; max-width: 1120px; margin-inline: auto; }
+
+/* anlam renkleri kulüp renginden bağımsız (kırmızı kulüpte +XP ile −moral aynı renk oluyordu) */
+#careerScreen .ka-xp-reward strong { color: var(--e-green-ink); }
+#careerScreen .ka-bar.m i { background: #E39B12; }
+#careerScreen .zk.nat, #careerScreen .ka-fxc.nat .ka-fxc-w small::before { background: var(--ka-purple); }

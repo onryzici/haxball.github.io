@@ -770,7 +770,7 @@
 
   // ---------- karakter çizimi (önizlemeler) ----------
   function fitCanvas(cv) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(3, (window.devicePixelRatio || 1) * (cv.currentCSSZoom || 1));
     const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (w > 0 && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
   }

@@ -68,7 +68,7 @@
 
   function drawHero(cv, ch, opt) {
     opt = opt || {};
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(3, (window.devicePixelRatio || 1) * (cv.currentCSSZoom || 1));
     const cw = cv.clientWidth || cv.width, chh = cv.clientHeight || cv.height;
     if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(chh * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(chh * dpr); }
     const ctx = cv.getContext('2d');

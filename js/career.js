@@ -458,7 +458,8 @@
     const n = a.length, rounds = [];
     for (let r = 0; r < n - 1; r++) {
       const pairs = [];
-      for (let i = 0; i < n / 2; i++) { let h = a[i], w = a[n - 1 - i]; if ((r + i) % 2) { const t = h; h = w; w = t; } if (h && w) pairs.push([h, w]); }
+      // sabit takım (i=0) her tur, diğerleri sütun sırasına göre ev sahipliği değiştirir; (r + i) % 2 bir takımı yarım sezon aynı yerde tutuyordu
+      for (let i = 0; i < n / 2; i++) { let h = a[i], w = a[n - 1 - i]; if (i === 0 ? r % 2 : i % 2) { const t = h; h = w; w = t; } if (h && w) pairs.push([h, w]); }
       rounds.push(pairs);
       a.splice(1, 0, a.pop());
     }

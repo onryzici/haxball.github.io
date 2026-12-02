@@ -1056,7 +1056,7 @@
   function skinOf(ch) { if (ch.skin) return ch.skin; let h = 0; for (const c of String(ch.name || '')) h = (h * 31 + c.charCodeAt(0)) | 0; return SKINS[Math.abs(h) % SKINS.length]; }
   const INK = 'rgba(10,14,20,0.95)';
   function prepCanvas(cv) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(3, (window.devicePixelRatio || 1) * (cv.currentCSSZoom || 1));
     const w = cv.clientWidth || 200, h = cv.clientHeight || 150;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
