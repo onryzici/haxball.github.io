@@ -156,20 +156,23 @@
       const slope = (rail - y + (rail - goalY) / C.BALL_BOUNCE) / (C.FW + sim.ball.r - x);
       const xHit = x + (rail - y) / slope;
       const scale = (sim.players[ctx.meIdx].r + sim.ball.r + 3) / Math.hypot(1, slope);
+      const aimX = x - scale, aimY = y - scale * slope;
       moveTo(sim.ball, x, y);
-      moveTo(sim.players[ctx.meIdx], x - scale, y - scale * slope);
-      Object.assign(state, { side, xHit, goalY, shot: 0, rails: 0, banked: false, reset: 0 });
+      moveTo(sim.players[ctx.meIdx], aimX - 45, aimY + side * 38);
+      const aimMarker = { x: aimX, y: aimY, radius: 20, color: waitingColor, dashed: true };
+      Object.assign(state, { side, xHit, goalY, aimMarker, shot: 0, rails: 0, banked: false, reset: 0 });
       sim.drillMarks = [
         line(xHit - 38, side * C.FH, xHit + 38, side * C.FH, goalColor),
         line(C.FW + 7, goalY - 22, C.FW + 7, goalY + 22, openColor),
         line(x, y, xHit, rail, waitingColor, true),
+        aimMarker,
       ];
     }
     challenge(spec, o, 'Duvar Bilardosu', 45, 1, 0,
-      () => 'Şutu basılı tutup bırak. Sarı duvardan sektir, yeşil kale köşesine gönder.', (sim, ctx) => {
+      () => 'Topun arkasındaki halkaya hizalan. Dur, şutu doldurup bırak ve topu sarı duvardan sektir.', (sim, ctx) => {
         state = { round: 0 };
         next(sim, ctx);
-        challengeHud(ctx, spec.title, 'Sarı duvar → yeşil köşe');
+        challengeHud(ctx, spec.title, 'Halkaya hizalan');
       });
     o.addHook(spec, 'onEvent', (ctx, e) => {
       const sim = ctx.sim;
@@ -195,7 +198,24 @@
       const sim = ctx.sim;
       if (sim.phase !== 'over' && ((state.reset && sim.tick >= state.reset) ||
         (state.shot && !state.reset && sim.tick - state.shot > 135))) next(sim, ctx);
-      if (sim.tick % 10 === 0) challengeHud(ctx, spec.title, state.banked ? 'Yeşil köşeyi bul' : 'Sarı duvar → yeşil köşe');
+      if (sim.tick % 10) return;
+      let task = state.banked ? 'Yeşil köşeyi bul' : 'Sarı duvar → yeşil köşe';
+      if (!state.shot && !state.reset) {
+        const me = sim.players[ctx.meIdx], b = sim.ball;
+        const dx = b.x - me.x, dy = b.y - me.y;
+        const rail = state.side * (C.FH - b.r), goalX = C.FW + b.r;
+        let aligned = false;
+        if (dx > 0 && dy * state.side > 0 && Math.hypot(dx, dy) <= me.r + b.r + C.KICK_RANGE) {
+          const aimSlope = dy / dx;
+          const impactX = b.x + (rail - b.y) / aimSlope;
+          const projectedY = rail - (goalX - impactX) * aimSlope * C.BALL_BOUNCE;
+          aligned = Math.abs(impactX - state.xHit) < 34 && Math.abs(projectedY - state.goalY) < 18
+            && Math.hypot(me.vx, me.vy) < 0.15 && Math.hypot(b.vx, b.vy) < 0.15;
+        }
+        state.aimMarker.color = aligned ? openColor : waitingColor;
+        task = aligned ? 'Şutu doldur ve bırak' : 'Halkaya hizalan';
+      }
+      challengeHud(ctx, spec.title, task);
     });
     return spec;
   }

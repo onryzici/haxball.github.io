@@ -934,7 +934,7 @@
     pass: { name: 'Pas Antrenmanı', icon: '🔁', short: 'Pas Antrenmanı (45 sn)',
       desc: 'Takım arkadaşınla birlikte kaleciye karşı oynarsın. Pasla gelen gol 2 puan, tek başına attığın gol 1 puan, arkadaşının senin pasınla attığı gol 1 puan.' },
     billiards: { name: 'Duvar Bilardosu', icon: '🎱', short: 'Duvar Bilardosu (45 sn)',
-      desc: 'Şutu şarj et, sarı duvar bölümünden sektirip yeşil kale köşesine gönder. Her isabet 2 puan.' },
+      desc: 'Topun arkasındaki halkaya hizalan, dur ve şutunu doldur. Topu sarı duvardan yeşil kale köşesine sektir. Her isabet 2 puan.' },
     giveGo: { name: 'Boşa Kaç', icon: '↗️', short: 'Boşa Kaç (45 sn)',
       desc: 'Arkadaşına pas ver, yeşil koridora koş ve orada kalıp dönüş pasını karşıla. Her duvar pası 2 puan.' },
     corridor: { name: 'Daralan Koridor', icon: '🚧', short: 'Daralan Koridor (45 sn)',

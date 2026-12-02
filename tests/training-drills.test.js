@@ -54,17 +54,41 @@ test('new games follow the selected focus and practice preserves the weekly resu
   assert.equal(Career.state().p.trainBonus, 1.5);
 });
 
-test('billiards rejects a direct goal and awards a physical bank shot', () => {
-  const { sim, ctx, tick, event } = drill('billiards', 'shoot');
+test('billiards awards no points for shooting from the starting position', () => {
+  const { ctx, tick } = drill('billiards', 'shoot');
+  for (let round = 0; round < 4; round++) {
+    for (let i = 0; i < 60; i++) tick([{ kick: true }]);
+    for (let i = 0; i < 150; i++) tick();
+  }
+  assert.equal(ctx.data.drillScore, 0);
+});
+
+test('billiards rejects a direct goal', () => {
+  const { ctx, event } = drill('billiards', 'shoot');
   event({ k: 'kick', pi: 0 });
   event({ k: 'goal', pi: 0, team: 0, y: -30 });
   assert.equal(ctx.data.drillScore, 0);
-  for (let i = 0; i < 64; i++) tick([]);
-  for (let i = 0; i < 60; i++) tick([{ kick: true }]);
-  tick();
-  for (let i = 0; i < 210 && !ctx.data.drillScore; i++) tick();
-  assert.equal(ctx.data.drillScore, 2);
-  assert.equal(sim.lastGoal.team, 0);
+});
+
+test('billiards can be completed by moving to the aim markers and charging shots', () => {
+  const { TP, sim, ctx, tick, ended } = drill('billiards', 'shoot');
+  const [player] = sim.players;
+  const drag = 1 - TP.C.PLAYER_DAMP;
+  const axis = (distance) => Math.abs(distance) > 0.75 ? Math.sign(distance) : 0;
+  for (const score of [2, 4, 6, 8]) {
+    const marker = sim.drillMarks.find(mark => mark.radius);
+    for (let i = 0; i < 180; i++) {
+      tick([{
+        x: axis(marker.x - player.x - player.vx / drag),
+        y: axis(marker.y - player.y - player.vy / drag),
+        kick: true,
+      }]);
+    }
+    for (let i = 0; i < 150 && ctx.data.drillScore < score; i++) tick();
+    assert.equal(ctx.data.drillScore, score);
+    for (let i = 0; i < 35 && !ended(); i++) tick();
+  }
+  assert.equal(ended(), true);
 });
 
 test('give-and-go awards only a completed pass back to the human in the open lane', () => {
