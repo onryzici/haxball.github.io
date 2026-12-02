@@ -468,3 +468,40 @@ test('advanceTo seçilen haftaya kadar ilerler ve aradaki maçları oynatır', (
   if (S.week === target) assert.ok(S.played.filter(p => p.i < target).length >= 2);
   else assert.ok(S.week < target, 'hedefi geçmemeli');
 });
+
+test('yaşam tarzı: basamaklı kategoride yenisi eskisinin yerini alır, eskisi satılır', () => {
+  const C = game().Career;
+  const S = signed(C);
+  S.p.money = 20000;
+  assert.equal(C.buyPerk('bike').ok, true);
+  const before = S.p.money;
+  assert.equal(C.buyPerk('hatch').ok, true);
+  assert.equal(S.p.perks.filter(id => ['bike', 'hatch'].includes(id)).join(), 'hatch');
+  assert.equal(S.p.money, before - (3500 - 125));
+  assert.equal(C.buyPerk('bike').ok, false, 'alt basamak geri alınamaz');
+});
+
+test('yaşam tarzı: kalıcı eşya satılamaz, yatırım haftalık gelir getirir, akademi Efsane puanı verir', () => {
+  const C = game().Career;
+  const S = signed(C);
+  S.p.money = 5_000_000;
+  assert.equal(C.buyPerk('family').ok, true);
+  assert.equal(C.sellPerk('family').ok, false);
+  assert.equal(C.buyPerk('cafe').ok, true);
+  const p = C.player();
+  assert.equal(p.perkIncome, 300);
+  assert.equal(p.perkWeekly, -300);
+  const before = C.legendInfo().score;
+  assert.equal(C.buyPerk('academy').ok, true);
+  assert.equal(Math.round(C.legendInfo().score - before), 10);
+});
+
+test('yaşam tarzı: moral tabanı dengeyi taşır, 100e kilitlemez', () => {
+  const C = game().Career;
+  const S = signed(C);
+  S.p.money = 2_000_000;
+  for (const id of ['villa', 'psych', 'car']) assert.equal(C.buyPerk(id).ok, true);
+  assert.equal(C.player().perkFx.moraleBase, 19);
+  // denge: 60 + taban; eski "haftalık +moral" modeli 100'e kilitliyordu
+  assert.ok(60 + C.player().perkFx.moraleBase < 100);
+});

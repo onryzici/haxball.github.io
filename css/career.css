@@ -2097,3 +2097,60 @@ body:has(#careerScreen:not(.hidden)) #version { display: none; }
 #careerScreen .ka-deal-row s { justify-self: end; color: var(--e-mute); }
 #careerScreen .ka-deal-row b { font-weight: 900; color: var(--e-green-ink); }
 #careerScreen .ka-deal-res .ka-deal-foot { width: 100%; justify-content: center; }
+
+/* ================================================================ YAŞAM TARZI */
+#careerScreen .ka-life-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: end; padding: 26px 32px 24px; border-radius: var(--e-r); background: var(--e-navy) var(--lf-bg, url(../assets/art/life-bg.jpg)) right center / cover no-repeat; box-shadow: var(--e-shadow); color: #fff; }
+#careerScreen .ka-life-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(10,20,44,.94) 0%, rgba(10,20,44,.62) 45%, rgba(10,20,44,.2) 80%), linear-gradient(0deg, rgba(10,20,44,.8) 0%, rgba(10,20,44,0) 60%); pointer-events: none; }
+#careerScreen .ka-life-hero > * { position: relative; }
+#careerScreen .ka-life-head small, #careerScreen .ka-life-sum > small { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+#careerScreen .ka-life-head h2 { margin: 4px 0 8px; font-family: var(--e-display); font-size: 60px; line-height: .9; text-transform: uppercase; color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,.4); }
+#careerScreen .ka-life-head h2 span { font-size: 22px; margin-left: 8px; color: rgba(255,255,255,.65); }
+#careerScreen .ka-life-head p { margin: 0; font-size: 15px; color: rgba(255,255,255,.78); }
+#careerScreen .ka-life-head p b { color: #fff; }
+#careerScreen .ka-life-bank { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+#careerScreen .ka-life-bank span { display: flex; flex-direction: column; gap: 1px; padding: 7px 12px; border-radius: 12px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(4px); }
+#careerScreen .ka-life-bank small { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+#careerScreen .ka-life-bank b { font-size: 14px; color: #fff; }
+#careerScreen .ka-life-sum { justify-self: end; max-width: 420px; padding: 14px 16px; border-radius: 16px; background: rgba(10,20,44,.55); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(6px); }
+#careerScreen .ka-life-sum .ka-life-fx { margin-top: 8px; }
+#careerScreen .ka-life-sum .ka-life-fx i { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.18); }
+#careerScreen .ka-life-sum .ka-life-fx i:not(.on) { font-weight: 600; color: rgba(255,255,255,.75); border: 0; background: none; padding: 0; }
+#careerScreen .ka-life-fx { display: flex; flex-wrap: wrap; gap: 5px; }
+#careerScreen .ka-life-fx i { font-style: normal; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--e-green-soft); color: var(--e-green-ink); border: 1px solid transparent; white-space: nowrap; }
+#careerScreen .ka-life-cat { padding: 18px 20px 20px; }
+#careerScreen .ka-life-ch { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+#careerScreen .ka-life-ch h3 { margin: 0; font-family: var(--e-display); font-size: 26px; line-height: 1; text-transform: uppercase; }
+#careerScreen .ka-life-ch small { display: block; margin-top: 4px; color: var(--e-mute); font-size: 13px; }
+#careerScreen .ka-life-now { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--e-soft); color: var(--e-ink); font-size: 12px; font-weight: 800; }
+#careerScreen .ka-life-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+#careerScreen .ka-life-cat.tiered .ka-life-row { position: relative; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+#careerScreen .ka-life-it { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; border: 1px solid var(--e-line); background: var(--e-card); min-width: 0; transition: transform .15s, box-shadow .15s; }
+#careerScreen .ka-life-it:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(13,27,58,.08); }
+#careerScreen .ka-life-cat.tiered .ka-life-it:not(:last-child)::after { content: ''; position: absolute; top: 58px; right: -12px; width: 12px; height: 3px; background: var(--e-line2); }
+#careerScreen .ka-life-it.own { border-color: var(--e-green); background: linear-gradient(180deg, var(--e-green-soft), var(--e-card) 60%); }
+#careerScreen .ka-life-it.own::before { content: 'Sende'; position: absolute; top: 12px; right: 12px; font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--e-green-ink); background: #fff; border: 1px solid var(--e-green); padding: 2px 8px; border-radius: 999px; }
+#careerScreen .ka-life-it.past { opacity: .55; }
+#careerScreen .ka-life-it.past .ka-life-img { filter: grayscale(.8); }
+#careerScreen .ka-life-img { height: 92px; display: flex; align-items: center; justify-content: center; }
+#careerScreen .ka-life-img img { height: 92px; width: 92px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(13,27,58,.18)); }
+#careerScreen .ka-life-it > b { font-size: 16px; font-weight: 900; line-height: 1.15; }
+#careerScreen .ka-life-it > p { margin: 0; flex: 1; color: var(--e-mute); font-size: 12.5px; line-height: 1.4; }
+#careerScreen .ka-life-price { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--e-line); }
+#careerScreen .ka-life-price strong { display: block; font-family: var(--e-display); font-size: 22px; line-height: 1; }
+#careerScreen .ka-life-price small { display: block; margin-top: 2px; font-size: 11px; color: var(--e-green-ink); font-weight: 700; }
+#careerScreen .ka-life-price em { font-style: normal; font-size: 12px; font-weight: 800; color: var(--e-mute); white-space: nowrap; }
+#careerScreen .ka-life-price em.g { color: var(--e-green-ink); }
+#careerScreen .ka-life-act { display: flex; justify-content: flex-end; min-height: 32px; align-items: center; }
+#careerScreen .ka-life-act .btn { width: 100%; }
+#careerScreen .ka-life-tag { font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--e-mute); }
+#careerScreen .ka-life-tag.g { color: var(--e-green-ink); }
+#careerScreen .ka-life-save { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+#careerScreen .ka-life-save .ka-bar { flex: none; height: 6px; }
+#careerScreen .ka-life-save small { font-size: 11.5px; font-weight: 700; color: var(--e-mute); text-align: right; }
+@media (max-width: 900px) {
+  #careerScreen .ka-life-hero { grid-template-columns: 1fr; padding: 22px 16px; }
+  #careerScreen .ka-life-hero::before { background: linear-gradient(180deg, rgba(10,20,44,.92) 0%, rgba(10,20,44,.72) 100%); }
+  #careerScreen .ka-life-sum { justify-self: stretch; max-width: none; }
+  #careerScreen .ka-life-head h2 { font-size: 44px; }
+  #careerScreen .ka-life-cat.tiered .ka-life-it::after { display: none; }
+}

@@ -574,18 +574,53 @@ TP.CareerData = {
       { t: 'Gece maç izlemeye devam', morale: 3, trust: 1, fitness: -4 } ] },
   ],
 
+  // Yaşam tarzı. cat: PERK_CATS kimliği. tier: basamaklı kategoride sıra (yenisi eskisinin yerini alır).
+  // resale: satınca/yükseltince geri dönen pay. once: kalıcı, iptal edilemez. weekly < 0: haftalık gelir.
+  // fx: xpMult, injuryMult, fitnessRegen (haftalık), moraleBase (moralin döndüğü taban +), fameTarget (popülerlik hedefi +),
+  //     offerMult (sponsor teklif şansı çarpanı +), dealTries (pazarlık deneme hakkı +), legacy (Efsane Yolu puanı +)
+  PERK_CATS: [
+    { id: 'ev', name: 'Ev', tiered: true, base: 'Aile evinde kalıyorsun', short: 'Aile evi', desc: 'Tek bir evin olur; yenisini alınca eskisini satarsın.' },
+    { id: 'ulasim', name: 'Ulaşım', tiered: true, base: 'Toplu taşımayla gidip geliyorsun', short: 'Toplu taşıma', desc: 'Tek bir aracın olur; yenisini alınca eskisini satarsın.' },
+    { id: 'medya', name: 'Medya', tiered: true, base: 'Kendi telefonunla paylaşıyorsun', short: 'Kendi telefonun', desc: 'Görünürlüğün popülerlik hedefini yükseltir. Yenisi eskisinin yerini alır.' },
+    { id: 'ekip', name: 'Kişisel Ekip', desc: 'Seninle çalışan uzmanlar. Hepsini birlikte tutabilirsin.' },
+    { id: 'tesis', name: 'Sağlık & Tesis', desc: 'Evde kurduğun antrenman ve toparlanma alanları.' },
+    { id: 'aile', name: 'Aile & Topluluk', desc: 'Kalıcı izler. Bir kez yapılır, geri alınmaz.' },
+    { id: 'yatirim', name: 'Yatırım', desc: 'Para kazandıran işler. Her hafta gelir getirir.' },
+  ],
   PERKS: [
-    { id: 'boots', name: 'Özel Krampon', icon: '👟', price: 5000, weekly: 0, desc: 'Ayağına göre üretilmiş krampon. Daha iyi his, daha az burkulma.', fx: { injuryMult: -0.05, xpMult: 0.03 } },
-    { id: 'diet', name: 'Beslenme Uzmanı', icon: '🥗', price: 15000, weekly: 300, desc: 'Kişiye özel menü. Haftalık kondisyon toparlanması artar.', fx: { fitnessRegen: 4 } },
-    { id: 'pt', name: 'Kişisel Antrenör', icon: '🏋️', price: 25000, weekly: 500, desc: 'Antrenman sonrası birebir çalışma. Gelişim hızlanır.', fx: { xpMult: 0.15 } },
-    { id: 'physio', name: 'Özel Fizyoterapist', icon: '💆', price: 60000, weekly: 900, desc: 'Her maçtan sonra masaj ve kas bakımı.', fx: { injuryMult: -0.2, fitnessRegen: 3 } },
-    { id: 'psych', name: 'Spor Psikoloğu', icon: '🧠', price: 80000, weekly: 800, desc: 'Baskı altında sakin kalmayı öğren. Moral daha istikrarlı olur.', fx: { moraleWeekly: 2 } },
-    { id: 'social', name: 'Sosyal Medya Ekibi', icon: '📱', price: 150000, weekly: 1500, desc: 'Profesyonel içerik, düzenli paylaşım. Takipçi sayın uçar.', fx: { fameWeekly: 2 } },
-    { id: 'car', name: 'Spor Araba', icon: '🏎️', price: 300000, weekly: 2500, desc: 'Antrenmana stil sahibi bir girişle gel.', fx: { moraleWeekly: 2, fameWeekly: 1 } },
-    { id: 'analyst', name: 'Video Analisti', icon: '🎥', price: 500000, weekly: 3000, desc: 'Her hareketin kare kare incelenir. Hatalarını daha çabuk düzeltirsin.', fx: { xpMult: 0.2 } },
-    { id: 'villa', name: 'Deniz Manzaralı Villa', icon: '🏡', price: 1500000, weekly: 8000, desc: 'Sabah dalga sesiyle uyan. Huzur sahaya yansır.', fx: { moraleWeekly: 3, fitnessRegen: 2 } },
-    { id: 'cryo', name: 'Kriyoterapi Merkezi', icon: '❄️', price: 2500000, weekly: 12000, desc: 'Evinde kendi soğuk terapi odan. Kaslar hep taze.', fx: { injuryMult: -0.3, fitnessRegen: 5 } },
-    { id: 'jet', name: 'Özel Jet', icon: '✈️', price: 5000000, weekly: 30000, desc: 'Deplasman yorgunluğuna son. Herkes senin jetini konuşuyor.', fx: { fameWeekly: 4, moraleWeekly: 2, fitnessRegen: 3 } },
+    { id: 'studio', cat: 'ev', tier: 1, name: 'Kiralık Stüdyo', price: 1200, weekly: 15, resale: 0, desc: 'Ailenin evinden çıktın. Küçük ama senin.', fx: { moraleBase: 2 } },
+    { id: 'flat', cat: 'ev', tier: 2, name: 'Kulübe Yakın 2+1', price: 9000, weekly: 70, resale: 0.5, desc: 'Antrenmana yürüyerek gidiyorsun; yolda yorulmuyorsun.', fx: { moraleBase: 4, fitnessRegen: 1 } },
+    { id: 'residence', cat: 'ev', tier: 3, name: 'Rezidans Dairesi', price: 70000, weekly: 450, resale: 0.5, desc: 'Güvenlikli site, kapalı havuz, sessiz geceler.', fx: { moraleBase: 6, fitnessRegen: 2 } },
+    { id: 'villa', cat: 'ev', tier: 4, name: 'Deniz Manzaralı Villa', price: 750000, weekly: 3500, resale: 0.5, desc: 'Sabah dalga sesiyle uyan. Huzur sahaya yansır, magazin de seni konuşur.', fx: { moraleBase: 9, fitnessRegen: 3, fameTarget: 3 } },
+
+    { id: 'bike', cat: 'ulasim', tier: 1, name: 'Bisiklet', price: 250, weekly: 0, resale: 0.5, desc: 'Antrenmana pedal çevirerek git. Bacaklar zaten ısınmış olur.', fx: { fitnessRegen: 1 } },
+    { id: 'hatch', cat: 'ulasim', tier: 2, name: 'İkinci El Araba', price: 3500, weekly: 25, resale: 0.5, desc: 'Biraz gıcırdıyor ama yağmurda ıslanmıyorsun.', fx: { moraleBase: 2 } },
+    { id: 'suv', cat: 'ulasim', tier: 3, name: 'Elektrikli SUV', price: 40000, weekly: 200, resale: 0.5, desc: 'Sessiz, geniş, rahat. Deplasman dönüşlerinde arka koltukta uyuyabilirsin.', fx: { moraleBase: 3, fitnessRegen: 1 } },
+    { id: 'car', cat: 'ulasim', tier: 4, name: 'Spor Araba', price: 220000, weekly: 1200, resale: 0.5, desc: 'Antrenmana stil sahibi bir girişle gel. Kameralar seni bekliyor.', fx: { moraleBase: 5, fameTarget: 3 } },
+    { id: 'jet', cat: 'ulasim', tier: 5, name: 'Özel Jet', price: 3000000, weekly: 12000, resale: 0.5, desc: 'Deplasman yorgunluğuna son. Herkes senin jetini konuşuyor.', fx: { moraleBase: 6, fameTarget: 6, fitnessRegen: 3 } },
+
+    { id: 'phone', cat: 'medya', tier: 1, name: 'Telefon & Tripod', price: 400, weekly: 0, resale: 0, desc: 'Antrenman videoları, maç sonu paylaşımları. Küçük ama düzenli.', fx: { fameTarget: 2 } },
+    { id: 'creator', cat: 'medya', tier: 2, name: 'İçerik Üreticisi', price: 12000, weekly: 120, resale: 0, desc: 'Haftada iki video, iyi kurgu. Takipçin istikrarlı büyür.', fx: { fameTarget: 5 } },
+    { id: 'social', cat: 'medya', tier: 3, name: 'Sosyal Medya Ajansı', price: 120000, weekly: 1000, resale: 0, desc: 'Kampanyalar, röportajlar, marka işbirlikleri. Adın her yerde.', fx: { fameTarget: 10, offerMult: 0.15 } },
+
+    { id: 'boots', cat: 'ekip', name: 'Özel Krampon', price: 2500, weekly: 0, resale: 0, desc: 'Ayağına göre üretilmiş krampon. Daha iyi his, daha az burkulma.', fx: { injuryMult: -0.05, xpMult: 0.03 } },
+    { id: 'diet', cat: 'ekip', name: 'Beslenme Uzmanı', price: 6000, weekly: 60, resale: 0, desc: 'Kişiye özel menü. Haftalık kondisyon toparlanması artar.', fx: { fitnessRegen: 3 } },
+    { id: 'pt', cat: 'ekip', name: 'Kişisel Antrenör', price: 8000, weekly: 90, resale: 0, desc: 'Antrenman sonrası birebir çalışma. Gençken en çok bu işe yarar.', fx: { xpMult: 0.12 } },
+    { id: 'sleepcoach', img: 'sleep', cat: 'ekip', name: 'Uyku Koçu', price: 15000, weekly: 100, resale: 0, desc: 'Düzenli uyku, ölçülen toparlanma. Maç haftası daha dinç uyanırsın.', fx: { fitnessRegen: 2, moraleBase: 1 } },
+    { id: 'agent', cat: 'ekip', name: 'Kişisel Menajer', price: 20000, weekly: 150, resale: 0, desc: 'Markalarla o konuşur, pazarlıkta yanında oturur.', fx: { offerMult: 0.35, dealTries: 1 } },
+    { id: 'physio', cat: 'ekip', name: 'Özel Fizyoterapist', price: 35000, weekly: 300, resale: 0, desc: 'Her maçtan sonra masaj ve kas bakımı.', fx: { injuryMult: -0.2, fitnessRegen: 2 } },
+    { id: 'analyst', cat: 'ekip', name: 'Video Analisti', price: 45000, weekly: 400, resale: 0, desc: 'Her hareketin kare kare incelenir. Hatalarını daha çabuk düzeltirsin.', fx: { xpMult: 0.15 } },
+    { id: 'psych', cat: 'ekip', name: 'Spor Psikoloğu', price: 60000, weekly: 450, resale: 0, desc: 'Baskı altında sakin kalmayı öğren. Kötü haftalardan çabuk toparlanırsın.', fx: { moraleBase: 5 } },
+
+    { id: 'gym', cat: 'tesis', name: 'Ev Spor Salonu', price: 25000, weekly: 80, resale: 0.3, desc: 'Halter, koşu bandı, esneme alanı. Ekstra seans hep elinin altında.', fx: { xpMult: 0.05, fitnessRegen: 1 } },
+    { id: 'cryo', cat: 'tesis', name: 'Kriyoterapi Odası', price: 600000, weekly: 3000, resale: 0.3, desc: 'Evinde kendi soğuk terapi odan. Yaş ilerledikçe kasların taze kalır.', fx: { injuryMult: -0.3, fitnessRegen: 3 } },
+
+    { id: 'family', cat: 'aile', once: true, name: 'Ailene Ev Al', price: 60000, weekly: 0, desc: 'Seni sahalara getiren ailene bir ev. Hayatının en güzel imzası.', fx: { moraleBase: 4 } },
+    { id: 'charity', cat: 'aile', once: true, name: 'Vakıf Kur', price: 400000, weekly: 1500, desc: 'Mahallendeki çocuklara burs ve forma. İnsanlar seni sahada da dışında da sever.', fx: { fameTarget: 6, moraleBase: 2 } },
+    { id: 'academy', cat: 'aile', once: true, name: 'Futbol Akademisi', price: 2500000, weekly: 8000, desc: 'Adını taşıyan bir akademi. Futbolu bıraktığında da senden bahsedilir.', fx: { fameTarget: 5, legacy: 10 } },
+
+    { id: 'cafe', cat: 'yatirim', name: 'Mahalle Kafesi', price: 30000, weekly: -300, resale: 0.6, desc: 'Eski mahallende bir kafe. Taraftarlar uğrar, kasa her hafta döner.', fx: {} },
+    { id: 'rental', cat: 'yatirim', name: 'Kiralık Daireler', price: 150000, weekly: -1200, resale: 0.8, desc: 'Üç daire, düzenli kira. Futbol biter, kira devam eder.', fx: {} },
   ],
 
   TRAINING: [

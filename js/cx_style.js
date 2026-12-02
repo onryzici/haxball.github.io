@@ -111,13 +111,13 @@
 
   // ================================================================ KATALOG: SPONSORLAR (tamamı hayali)
   const BRANDS = [
-    { id: 'simitci', name: 'Simitçi Kemal', cat: 'gida', catN: 'Fırın & Kafe', c1: '#c8792b', c2: '#fff3d6', mono: 'SK', fame: 0, mult: 0.5, slogan: 'Susamı bol, enerjisi tam.' },
-    { id: 'sahil', name: 'Sahil Market', cat: 'market', catN: 'Market Zinciri', c1: '#1e88e5', c2: '#ffffff', mono: 'SM', fame: 0, mult: 0.55, slogan: 'Mahallenin marketi.' },
-    { id: 'demli', name: 'Demli Çay', cat: 'icecek', catN: 'Çay', c1: '#b3261e', c2: '#ffe8c2', mono: 'DÇ', fame: 4, mult: 0.6, slogan: 'İnce belli, dolu enerji.' },
-    { id: 'tulpar', name: 'Tulpar Krampon', cat: 'krampon', catN: 'Krampon', c1: '#0a1f3a', c2: '#2fd0ff', mono: 'T', fame: 8, mult: 1.0, wear: 'boot', item: 'tulpar', slogan: 'Rüzgârdan hızlı.' },
-    { id: 'mavis', name: 'Maviş Aksesuar', cat: 'aksesuar', catN: 'Aksesuar', c1: '#3a5bd9', c2: '#e6ecff', mono: 'M', fame: 10, mult: 0.7, wear: 'band', item: 'mavis', slogan: 'Bileğinde bir deniz.' },
-    { id: 'karadeniz', name: 'Karadeniz Fındık', cat: 'gida2', catN: 'Atıştırmalık', c1: '#5d4037', c2: '#ffe0b2', mono: 'KF', fame: 14, mult: 0.8, slogan: 'Bir avuç güç.' },
-    { id: 'firtina', name: 'Fırtına Enerji', cat: 'enerji', catN: 'Enerji İçeceği', c1: '#141414', c2: '#ffd23f', mono: 'F', fame: 18, mult: 1.1, slogan: 'Kanat takmaya gerek yok, fırtına ol.' },
+    { id: 'simitci', name: 'Simitçi Kemal', cat: 'gida', catN: 'Fırın & Kafe', c1: '#c8792b', c2: '#fff3d6', mono: 'SK', fame: 0, mult: 0.5, slogan: 'Susamı bol, enerjisi tam.', gift: { t: 'Her sabah taze simit ve çay', fx: { moraleBase: 2 } } },
+    { id: 'sahil', name: 'Sahil Market', cat: 'market', catN: 'Market Zinciri', c1: '#1e88e5', c2: '#ffffff', mono: 'SM', fame: 0, mult: 0.55, slogan: 'Mahallenin marketi.', gift: { t: 'Haftalık sağlıklı alışveriş paketi', fx: { fitnessRegen: 1 } } },
+    { id: 'demli', name: 'Demli Çay', cat: 'icecek', catN: 'Çay', c1: '#b3261e', c2: '#ffe8c2', mono: 'DÇ', fame: 4, mult: 0.6, slogan: 'İnce belli, dolu enerji.', gift: { t: 'Soyunma odasına sınırsız çay', fx: { moraleBase: 1 } } },
+    { id: 'tulpar', name: 'Tulpar', cat: 'krampon', catN: 'Krampon', c1: '#0a1f3a', c2: '#2fd0ff', mono: 'T', fame: 8, mult: 1.0, wear: 'boot', item: 'tulpar', slogan: 'Rüzgârdan hızlı.', gift: { t: 'Ayağına özel Tulpar Volt kramponu', fx: { injuryMult: -0.05, xpMult: 0.03 } } },
+    { id: 'mavis', name: 'Maviş', cat: 'aksesuar', catN: 'Aksesuar', c1: '#3a5bd9', c2: '#e6ecff', mono: 'M', fame: 10, mult: 0.7, wear: 'band', item: 'mavis', slogan: 'Bileğinde bir deniz.', gift: { t: 'Kampanya yüzü: reklam panolarında sen', fx: { fameTarget: 2 } } },
+    { id: 'karadeniz', name: 'Karadeniz Fındık', cat: 'gida2', catN: 'Atıştırmalık', c1: '#5d4037', c2: '#ffe0b2', mono: 'KF', fame: 14, mult: 0.8, slogan: 'Bir avuç güç.', gift: { t: 'Antrenman sonrası enerji kutusu', fx: { fitnessRegen: 1 } } },
+    { id: 'firtina', name: 'Fırtına Enerji', cat: 'enerji', catN: 'Enerji İçeceği', c1: '#141414', c2: '#ffd23f', mono: 'F', fame: 18, mult: 1.1, slogan: 'Kanat takmaya gerek yok, fırtına ol.', gift: { t: 'Fırtına performans laboratuvarı', fx: { fitnessRegen: 1, xpMult: 0.03 } } },
     { id: 'kartal', name: 'Kartal Spor Giyim', cat: 'giyim', catN: 'Spor Giyim', c1: '#1b1b1b', c2: '#ff5a1f', mono: 'K', fame: 22, mult: 1.3, slogan: 'Yükseğe bak.' },
     { id: 'bogaz', name: 'Boğaz Telekom', cat: 'telefon', catN: 'Telekom', c1: '#00897b', c2: '#e0fff9', mono: 'B', fame: 28, mult: 1.2, slogan: 'İki kıta, tek çekim.' },
     { id: 'tekno', name: 'Teknokent Oyun', cat: 'oyun', catN: 'Video Oyunu', c1: '#6a1b9a', c2: '#ea80fc', mono: 'TO', fame: 33, mult: 1.25, slogan: 'Kumandayı eline al.' },
@@ -369,10 +369,15 @@
     const last = (s.hist || []).filter(h => h.season === s.season - 1).reduce((a, h) => a + h.goals, 0);
     return Math.max(2, Math.round(Math.max(base * (0.7 + (o - 50) / 50), last * 0.9)));
   }
+  // sponsor ödemesi maaşa bağlı: kulüpsüzken kendi seviyendeki bir kulübün rotasyon maaşı esas alınır
+  function refWage() {
+    const s = S(), o = I().ovr();
+    return s.contract && s.club ? s.contract.wage : Math.round(I().wageFor(o, 2, o) * 0.6);
+  }
+  const shareOf = (fame) => 0.04 + fame / 300;
   function mkOffer(st, b, renew) {
-    const s = S(), fame = s.p.fame, o = I().ovr();
-    const tierM = [1, 1.5, 1.15, 0.9, 0.75, 0.6, 0.5][leagueTier()] || 0.5;
-    let weekly = (14 * Math.pow(1.05, fame) + Math.max(0, o - 55) * 6) * b.mult * tierM * (0.85 + rnd() * 0.3);
+    const s = S(), fame = s.p.fame;
+    let weekly = Math.max(10, refWage() * shareOf(fame) * b.mult) * (0.85 + rnd() * 0.3);
     if (renew) weekly *= 1.2;
     weekly = r5(weekly);
     const conds = [];
@@ -500,8 +505,9 @@
       if (!c.post) continue;
       const m = findMsg(c.post.mid);
       if (!m) { c.post = null; continue; }
-      if (m.done === 0) { c.posts++; c.post = null; ch = true; }
-      else if (m.done === 1) { c.post = null; strike(st, c, `${BRAND[c.brand].name} kampanya paylaşımını yapmayı reddettin.`); ch = true; }
+      const no = c.post.v === 2 ? 2 : 1;
+      if (m.done != null && m.done !== no) { c.posts++; if (m.done === 1) c.celeb = true; c.post = null; ch = true; }
+      else if (m.done === no) { c.post = null; strike(st, c, `${BRAND[c.brand].name} kampanya paylaşımını yapmayı reddettin.`); ch = true; }
     }
     return ch;
   }
@@ -521,8 +527,9 @@
         if (c.post) { c.post.age++; if (c.post.age >= 3) { const mid = c.post.mid; c.post = null; closeMsg(mid, 'Süre doldu — paylaşım yapılmadı.'); strike(st, c, `${BRAND[c.brand].name} paylaşımını zamanında yapmadın.`); } }
         else if (--c.postIn <= 0) {
           const b = BRAND[c.brand];
-          const m = I().msg('agent', `${b.name}: paylaşım zamanı`, fill(pick(POST_T), { b: b.name, s: b.slogan || '' }) + '\n\n3 hafta içinde cevap vermezsen ihlal sayılır.', { icon: '📸', choices: [{ t: '📸 Paylaş', fx: { fame: 1, morale: 1 } }, { t: 'Paylaşmayacağım', fx: { morale: 1 } }] });
-          c.post = { mid: m.id, age: 0 }; c.postIn = pc.every;
+          const m = I().msg('agent', `${b.name}: paylaşım zamanı`, fill(pick(POST_T), { b: b.name, s: b.slogan || '' }) + `\n\nİki yolun var: kampanya çekimine git ya da bir sonraki golünde markanın sevincini yap (gol atarsan ${M(c.weekly * 2)} ek prim). 3 hafta içinde cevap vermezsen ihlal sayılır.`,
+            { icon: '📸', choices: [{ t: '📸 Kampanya çekimi', fx: { fame: 1, morale: 1 } }, { t: '🎉 Golde marka sevinci', fx: { morale: 2 } }, { t: 'Paylaşmayacağım', fx: { morale: 1 } }] });
+          c.post = { mid: m.id, age: 0, v: 2 }; c.postIn = pc.every;
         }
       }
     }
@@ -533,7 +540,7 @@
     if (st.sp.active.length + st.sp.offers.length >= MAX_SPONSORS || st.sp.offers.length >= 2) return;
     const fame = s.p.fame;
     if (!s.club && fame < 10) return;
-    const p = 0.035 + fame / 700 + (s.club ? [0, 0.04, 0.02, 0.01, 0, 0, 0][leagueTier()] || 0 : 0);
+    const p = (0.035 + fame / 700 + (s.club ? [0, 0.04, 0.02, 0.01, 0, 0, 0][leagueTier()] || 0 : 0)) * (1 + (I().perkFx().offerMult || 0));
     if (rnd() > p) return;
     const used = new Set(st.sp.active.map(c => BRAND[c.brand].cat).concat(st.sp.offers.map(o => BRAND[o.brand].cat)));
     const recent = new Set(st.sp.hist.slice(-4).filter(h => h.end === 'fesih' || h.end === 'iptal').map(h => h.brand));
@@ -551,6 +558,10 @@
     for (const c of st.sp.active.slice()) {
       if (c.doneSeason !== s.season) { c.done = {}; c.doneSeason = s.season; }
       if (!wearing(st, c)) { const k = c.conds.find(x => x.k === 'wear'); const it = (COS[k.slot] || []).find(x => x.id === k.item) || {}; strike(st, c, `Maça ${it.name} ${k.slot === 'boot' ? 'kramponu' : 'bilekliği'} olmadan çıktın; marka temsilcisi tribündeydi.`); if (!st.sp.active.includes(c)) continue; }
+      if (c.celeb && rep && rep.goals > 0) {
+        c.celeb = false; s.p.fame = clamp(s.p.fame + 0.5, 0, 100);
+        payBonus(st, c, 'sevinç', r5(c.weekly * 2), `Golden sonra ${BRAND[c.brand].name} sevincini yaptın; görüntüler her yerde. Marka ek primi yatırdı.`, rep);
+      }
       for (const k of c.conds) {
         if (c.done[k.k]) continue;
         const cur = k.k === 'goals' ? s.ss.goals : k.k === 'assists' ? s.ss.assists : k.k === 'apps' ? s.ss.apps : null;
@@ -857,6 +868,12 @@
   // ================================================================ EKLENTİ
   CR.use({
     id: 'style',
+    // aktif sponsorların ürün hediyeleri yaşam tarzı etkilerine eklenir
+    perkFx(st) {
+      const fx = {};
+      for (const c of (st && st.sp && st.sp.active) || []) { const g = BRAND[c.brand] && BRAND[c.brand].gift; if (g) for (const k in g.fx) fx[k] = (fx[k] || 0) + g.fx[k]; }
+      return fx;
+    },
     init(s, st) { ensure(st); checkUnlocks(st, true); },
     newCareer(s, st) { ensure(st); checkUnlocks(st, true); },
     spec(spec, u, st) { ensure(st); if (spec && !spec.drill && !spec.spectate) installMatch(spec, st); return spec; },
@@ -927,6 +944,9 @@
       return { ok: true, msg: `${BRAND[c.brand].name} sözleşmesi feshedildi · cayma bedeli ${M(fee)}` };
     },
     sync() { const st = ensure(); return st ? syncInbox(st) : false; },
+    // haftalık sponsor geliri (Yaşam Tarzı özeti için)
+    weekly() { const st = ensure(); return st ? st.sp.active.reduce((a, c) => a + c.weekly, 0) : 0; },
+    refWage, shareOf,
     // test yardımcısı
     _force: { offer(brandId) { const st = ensure(); return addOffer(st, BRAND[brandId] || BRANDS[0], false); }, choreo: CHOREO },
     reqText, condText, fmtRec, CEL, BRAND, COS, COS_N, isOpen, reqCur, reqN, clubRecs, leagueRecs, SCOPE_N, wearing,
@@ -995,6 +1015,105 @@
 #careerScreen .cxstyle-cond em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-align: right; color: var(--ka-dim); }
 #careerScreen .cxstyle-cond em.g { color: var(--ka-green-t); } #careerScreen .cxstyle-cond em.r { color: var(--ka-red); }
 #careerScreen .cxstyle-offer { display: grid; grid-template-columns: 34px minmax(0,1.4fr) 90px 90px 60px; gap: 10px; align-items: center; }
+#careerScreen .cxstyle-logo { position: relative; }
+#careerScreen .cxstyle-logo img { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: contain; opacity: 0; }
+#careerScreen .cxstyle-logo.img { background: none !important; border-color: transparent; color: transparent; }
+#careerScreen .cxstyle-logo.img::after { display: none; }
+#careerScreen .cxstyle-logo.img img { opacity: 1; filter: drop-shadow(0 3px 6px rgba(13,27,58,.2)); }
+#careerScreen .cxstyle-cond .tp-icon { width: 18px; height: 18px; }
+#careerScreen .cxstyle-cond em.y { color: #b7791f; }
+/* sponsorlar · yeni */
+#careerScreen .cxsp-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: end; padding: 26px 32px 24px; border-radius: var(--e-r); background: var(--e-navy) var(--sp-bg, url(assets/art/sponsor-bg.jpg)) right center / cover no-repeat; box-shadow: var(--e-shadow); color: #fff; }
+#careerScreen .cxsp-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(10,20,44,.94) 0%, rgba(10,20,44,.6) 45%, rgba(10,20,44,.25) 80%), linear-gradient(0deg, rgba(10,20,44,.75) 0%, rgba(10,20,44,0) 60%); pointer-events: none; }
+#careerScreen .cxsp-hero > * { position: relative; }
+#careerScreen .cxsp-head small { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+#careerScreen .cxsp-head h2 { margin: 4px 0 8px; font-family: var(--e-display); font-size: 60px; line-height: .9; text-transform: uppercase; color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,.4); }
+#careerScreen .cxsp-head h2 span { font-size: 22px; margin-left: 8px; color: rgba(255,255,255,.65); }
+#careerScreen .cxsp-head p { margin: 0; font-size: 15px; color: rgba(255,255,255,.78); }
+#careerScreen .cxsp-head p b { color: #fff; }
+#careerScreen .cxsp-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+#careerScreen .cxsp-stats span { display: flex; flex-direction: column; gap: 1px; padding: 7px 12px; border-radius: 12px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(4px); }
+#careerScreen .cxsp-stats small { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+#careerScreen .cxsp-stats b { font-size: 14px; color: #fff; }
+#careerScreen .cxsp-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#careerScreen .cxsp-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px 12px; border-radius: 16px; background: rgba(10,20,44,.55); border: 1px solid rgba(255,255,255,.16); border-top: 4px solid var(--bc, rgba(255,255,255,.3)); backdrop-filter: blur(6px); text-align: center; min-width: 0; }
+#careerScreen .cxsp-slot .cxstyle-logo { width: 64px; height: 64px; margin-bottom: 4px; }
+#careerScreen .cxsp-slot b { font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#careerScreen .cxsp-slot small { font-size: 12px; color: rgba(255,255,255,.7); }
+#careerScreen .cxsp-slot.empty { border: 1px dashed rgba(255,255,255,.3); background: rgba(255,255,255,.04); justify-content: center; min-height: 128px; }
+#careerScreen .cxsp-slot-n { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px dashed rgba(255,255,255,.35); color: rgba(255,255,255,.6); font-family: var(--e-display); font-size: 18px; margin-bottom: 4px; }
+#careerScreen .cxsp-offers { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+#careerScreen .cxsp-otable { display: flex; flex-direction: column; }
+#careerScreen .cxsp-orow { display: grid; grid-template-columns: 38px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) 96px; gap: 10px; align-items: center; padding: 10px 8px; border: 1px solid transparent; border-top-color: var(--e-line); border-radius: 0; background: none; color: var(--e-ink); font: inherit; text-align: left; cursor: pointer; }
+#careerScreen .cxsp-orow.head { cursor: default; padding-top: 0; border-top-color: transparent; font-size: 10.5px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--e-mute); }
+#careerScreen .cxsp-orow:not(.head):hover { background: var(--e-soft); }
+#careerScreen .cxsp-orow.sel { background: var(--e-acc-soft); border: 1px solid var(--e-acc-line); border-radius: 12px; }
+#careerScreen .cxsp-orow > span { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
+#careerScreen .cxsp-orow b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#careerScreen .cxsp-orow small { font-size: 11px; color: var(--e-mute); }
+#careerScreen .cxsp-risk { font-style: normal; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; width: max-content; }
+#careerScreen .cxsp-risk.g { background: var(--e-green-soft); color: var(--e-green-ink); }
+#careerScreen .cxsp-risk.y { background: #fff4d6; color: #8a5a00; }
+#careerScreen .cxsp-risk.r { background: #ffe1df; color: #b3261e; }
+#careerScreen .cxsp-why { display: block; font-size: 11px; color: var(--e-mute); }
+#careerScreen .cxsp-band { display: flex; align-items: center; gap: 14px; margin: -18px -20px 14px; padding: 16px 20px; border-radius: var(--e-r) var(--e-r) 0 0; background: linear-gradient(120deg, var(--bc), color-mix(in srgb, var(--bc) 70%, #000)); color: #fff; }
+#careerScreen .cxsp-band .cxstyle-logo { width: 56px; height: 56px; }
+#careerScreen .cxsp-band h3 { margin: 0; font-family: var(--e-display); font-size: 26px; line-height: 1; text-transform: uppercase; color: #fff; }
+#careerScreen .cxsp-band small { color: rgba(255,255,255,.78); font-size: 12px; }
+#careerScreen .cxsp-detail, #careerScreen .cxsp-card { padding: 18px 20px; overflow: hidden; }
+#careerScreen .cxsp-gift { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--e-green-soft); }
+#careerScreen .cxsp-gift .tp-icon { width: 26px; height: 26px; flex: none; }
+#careerScreen .cxsp-gift span { display: flex; flex-direction: column; }
+#careerScreen .cxsp-gift b { font-size: 13px; }
+#careerScreen .cxsp-gift small { font-size: 12px; color: var(--e-green-ink); font-weight: 700; }
+#careerScreen .cxsp-sec { display: flex; flex-direction: column; gap: 12px; }
+#careerScreen .cxsp-sech { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+#careerScreen .cxsp-sech h3 { margin: 0; font-family: var(--e-display); font-size: 26px; line-height: 1; text-transform: uppercase; }
+#careerScreen .cxsp-sech small { color: var(--e-mute); font-size: 13px; }
+#careerScreen .cxsp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+#careerScreen .cxsp-card { display: flex; flex-direction: column; gap: 6px; border-radius: var(--e-r); background: var(--e-card); border: 1px solid var(--e-line); box-shadow: var(--e-shadow); }
+#careerScreen .cxsp-strikes { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+#careerScreen .cxsp-strikes small { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+#careerScreen .cxsp-strikes span { display: flex; gap: 4px; }
+#careerScreen .cxsp-strikes i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); }
+#careerScreen .cxsp-strikes i.on { background: #ff4d4d; border-color: #fff; }
+#careerScreen .cxsp-duty { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--e-acc-soft); border: 1px solid var(--e-acc-line); }
+#careerScreen .cxsp-duty.y { background: #fff4d6; border-color: #f2d48b; }
+#careerScreen .cxsp-duty .tp-icon { width: 26px; height: 26px; flex: none; }
+#careerScreen .cxsp-duty span { flex: 1; display: flex; flex-direction: column; }
+#careerScreen .cxsp-duty b { font-size: 13px; } #careerScreen .cxsp-duty small { font-size: 12px; color: var(--e-mute); }
+#careerScreen .cxsp-conds { margin-top: 4px; }
+#careerScreen .cxsp-card .cxstyle-cond, #careerScreen .cxsp-detail .cxstyle-cond { grid-template-columns: 20px minmax(0,1fr) 92px; }
+#careerScreen .cxsp-vitrin { padding: 18px 20px 20px; }
+#careerScreen .cxsp-fame { position: relative; margin: 14px 0 16px; }
+#careerScreen .cxsp-fame .ka-bar { display: block; height: 8px; }
+#careerScreen .cxsp-fame .ka-bar i { background: var(--e-acc); }
+#careerScreen .cxsp-fame .tick { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--e-ink); opacity: .35; transform: translateX(-1px); }
+#careerScreen .cxsp-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+#careerScreen .cxsp-brand { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 8px 12px; border-radius: 16px; border: 1px solid var(--e-line); background: var(--e-card); text-align: center; min-width: 0; }
+#careerScreen .cxsp-brand .cxstyle-logo { width: 64px; height: 64px; margin-bottom: 6px; }
+#careerScreen .cxsp-brand b { font-size: 13px; font-weight: 900; line-height: 1.15; }
+#careerScreen .cxsp-brand small { font-size: 11px; color: var(--e-mute); }
+#careerScreen .cxsp-brand i { margin-top: 4px; font-style: normal; font-size: 10.5px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--e-soft); color: var(--e-mute); }
+#careerScreen .cxsp-brand em { font-style: normal; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: var(--e-green-ink); }
+#careerScreen .cxsp-brand em .tp-icon { width: 14px; height: 14px; }
+#careerScreen .cxsp-brand.on { border: 2px solid var(--e-green); background: linear-gradient(180deg, var(--e-green-soft), var(--e-card) 70%); }
+#careerScreen .cxsp-brand.on i { background: var(--e-green); color: #fff; }
+#careerScreen .cxsp-brand.offer { border: 2px solid var(--e-acc); }
+#careerScreen .cxsp-brand.offer i { background: var(--e-acc); color: #fff; }
+#careerScreen .cxsp-brand.open i { background: var(--e-green-soft); color: var(--e-green-ink); }
+#careerScreen .cxsp-brand.lock .cxstyle-logo { filter: grayscale(1) brightness(1.1); opacity: .45; }
+#careerScreen .cxsp-brand.lock b { color: var(--e-mute); }
+#careerScreen .cxsp-brand.next { border: 2px dashed var(--e-acc); }
+#careerScreen .cxsp-brand.next::before { content: 'Sıradaki'; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; background: var(--e-acc); color: #fff; padding: 2px 8px; border-radius: 999px; }
+#careerScreen .cxsp-hint { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--e-soft); color: var(--e-mute); font-size: 13px; }
+#careerScreen .cxsp-hist summary { font-weight: 800; }
+@media (max-width: 1100px) { #careerScreen .cxsp-offers { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  #careerScreen .cxsp-hero { grid-template-columns: 1fr; padding: 22px 16px; }
+  #careerScreen .cxsp-hero::before { background: linear-gradient(180deg, rgba(10,20,44,.92) 0%, rgba(10,20,44,.72) 100%); }
+  #careerScreen .cxsp-head h2 { font-size: 44px; }
+}
 /* kupa odası */
 #careerScreen .cxtr-hero { position: relative; overflow: hidden; border-radius: var(--e-r); background: var(--e-navy) var(--tr-bg, url(assets/art/trophy-bg.jpg)) right top / cover no-repeat; box-shadow: var(--e-shadow); color: #fff; padding: 26px 32px 18px; }
 #careerScreen .cxtr-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(10,20,44,.94) 0%, rgba(10,20,44,.6) 40%, rgba(10,20,44,.1) 75%), linear-gradient(0deg, rgba(10,20,44,.85) 0%, rgba(10,20,44,0) 55%); pointer-events: none; }
@@ -1010,6 +1129,7 @@
 #careerScreen .cxtr-shelf { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 22px; }
 #careerScreen .cxtr-img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 #careerScreen .cxtr-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 0 6px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; animation: cxtrIn .5s cubic-bezier(.2,.9,.25,1.1) both; animation-delay: calc(var(--i) * 45ms); }
+#careerScreen .cxtr-still .cxtr-item { animation: none; }
 @keyframes cxtrIn { from { opacity: 0; transform: translateY(14px); } }
 #careerScreen .cxtr-stand { position: relative; display: block; width: 100%; height: 150px; }
 #careerScreen .cxtr-stand::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 120%; height: 100%; transform: translateX(-50%); background: radial-gradient(ellipse 45% 60% at 50% 100%, rgba(255,214,102,.28), transparent 70%); opacity: 0; transition: opacity .25s; pointer-events: none; }
@@ -1796,7 +1916,10 @@
   // ---------------------------------------------------------------- küçük bileşenler
   const bar = (v, max, cls) => H.bar(v, max, cls);
   const fact = (l, v) => H.fact(l, v);
-  const logo = (b, sm) => `<span class="cxstyle-logo ${sm === 'xs' ? 'sm xs' : sm ? 'sm' : ''}" style="background:${b.c1};color:${b.c2}">${esc(b.mono)}</span>`;
+  // marka logosu: assets/sponsor/<id>.webp yüklenirse monogramın yerini alır
+  const LOGO_OK = new Set();
+  TP.CareerStyle._logoOk = (img) => { LOGO_OK.add(img.dataset.b); img.parentNode.classList.add('img'); };
+  const logo = (b, sm) => `<span class="cxstyle-logo ${sm === 'xs' ? 'sm xs' : sm ? 'sm' : ''}${LOGO_OK.has(b.id) ? ' img' : ''}" style="background:${b.c1};color:${b.c2}">${esc(b.mono)}<img src="assets/sponsor/${b.id}.webp" alt="" draggable="false" data-b="${b.id}" onload="TP.CareerStyle._logoOk(this)" onerror="this.remove()"></span>`;
   // ================================================================ SEKME: SEVİNÇ & STİL
   function tabStyle() {
     const st = ensure(), s = S(); if (!st || !s) return H.empty('Kariyer yok.');
@@ -1853,6 +1976,7 @@
   }
 
   // ================================================================ SEKME: SPONSORLAR
+  const SEASON_WEEKS = 32;
   function condProg(c, k, st) {
     const s = S();
     switch (k.k) {
@@ -1868,52 +1992,129 @@
   }
   function condRow(c, k, st) {
     const p = condProg(c, k, st);
-    let right = '', mid = `<span>${esc(condText(k))}</span>`, ic = isDuty(k) ? '📋' : '🎯';
+    let right = '', mid = `<span>${esc(condText(k))}</span>`, ic = isDuty(k) ? 'contract' : 'target';
     if (k.k === 'goals' || k.k === 'assists' || k.k === 'apps') {
       mid = `<span>${esc(condText(k))}${bar(Math.min(p.v, p.n), p.n, p.done ? 'g' : 'y')}</span>`;
       right = p.done ? '<em class="g">ÖDENDİ</em>' : `<em>${p.v}/${p.n}</em>`;
     } else if (k.k === 'wear') right = p.ok ? '<em class="g">GİYİLİ</em>' : '<em class="r">GİYİLİ DEĞİL</em>';
-    else if (k.k === 'post') right = p.post ? '<em class="r">CEVAP BEKLİYOR</em>' : `<em>${p.posts} paylaşım · ${Math.max(0, p.in)} hf</em>`;
+    else if (k.k === 'post') right = p.post ? '<em class="r">CEVAP BEKLİYOR</em>' : `<em>${Math.max(0, p.in)} hf sonra</em>`;
     else if (k.k === 'rating') right = p.avg == null ? '<em>—</em>' : `<em class="${p.ok ? 'g' : 'r'}">ORT. ${p.avg.toFixed(2)}</em>`;
     else if (k.k === 'trophy') right = `<em>${p.n} kupa</em>`;
-    return `<div class="cxstyle-cond"><span>${ic}</span>${mid}${right}</div>`;
+    return `<div class="cxstyle-cond">${icon(ic)}${mid}${right}</div>`;
+  }
+  // zorunlu şartların riski: şu anki performansa göre
+  function riskOf(k) {
+    const s = S();
+    if (k.k === 'rating') {
+      const avg = s.ss.apps >= 3 ? s.ss.rsum / s.ss.apps : (I().S().p.form || []).length ? I().S().p.form.reduce((a, b) => a + b, 0) / I().S().p.form.length : null;
+      if (avg == null) return { lv: 1, t: 'Henüz not ortalaman yok' };
+      return avg >= k.v + 0.3 ? { lv: 0, t: `Ortalaman ${avg.toFixed(2)}` } : avg >= k.v ? { lv: 1, t: `Ortalaman ${avg.toFixed(2)}, sınıra yakın` } : { lv: 2, t: `Ortalaman ${avg.toFixed(2)}, sınırın altında` };
+    }
+    if (k.k === 'post') return { lv: 0, t: `${k.every} haftada bir gelen kutusundan cevap` };
+    if (k.k === 'wear') return { lv: 0, t: 'Ürünü giyili tut' };
+    return null;
+  }
+  const RISK_N = ['Düşük risk', 'Orta risk', 'Yüksek risk'], RISK_C = ['g', 'y', 'r'];
+  const offerRisk = (o) => o.conds.filter(isDuty).map(riskOf).filter(Boolean).reduce((m, r) => Math.max(m, r.lv), 0);
+  const giftLine = (b) => b.gift ? `<div class="cxsp-gift">${icon('gift')}<span><b>${esc(b.gift.t)}</b><small>${esc(Object.keys(b.gift.fx).map(k => GIFT_LBL[k] ? GIFT_LBL[k](b.gift.fx[k]) : '').filter(Boolean).join(' · '))}</small></span></div>` : '';
+  const GIFT_LBL = { moraleBase: v => `Moral tabanı +${v}`, fitnessRegen: v => `Kondisyon +${v}/hf`, injuryMult: v => `Sakatlık riski −%${Math.round(-v * 100)}`, xpMult: v => `Antrenman +%${Math.round(v * 100)}`, fameTarget: v => `Popülerlik hedefi +${v}` };
+  function brandState(b, st, fame) {
+    if (st.sp.active.some(c => c.brand === b.id)) return ['on', 'Sözleşmeli'];
+    if (st.sp.offers.some(o => o.brand === b.id)) return ['offer', 'Teklif masada'];
+    if (b.fame <= fame + 4) return ['open', 'Teklif gelebilir'];
+    return ['lock', `Popülerlik ${b.fame}`];
+  }
+  let spBg = { key: '', url: '' };
+  function sponsorBg() {
+    const s = S(), club = s && s.club && I().club(s.club);
+    if (!club || !TP.Art?.url) return '';
+    const key = club.c1 + '|' + club.c2;
+    if (spBg.key !== key) {
+      spBg = { key, url: '' };
+      TP.Art.url('sponsor-bg', club.c1, club.c2).then(url => {
+        if (spBg.key !== key || !url) return;
+        spBg.url = url;
+        const el = document.querySelector('#careerScreen .cxsp-hero'); if (el) el.style.setProperty('--sp-bg', `url('${url}')`);
+      });
+    }
+    return spBg.url ? ` style="--sp-bg:url('${spBg.url}')"` : '';
   }
   function tabSponsor() {
     const st = ensure(), s = S(); if (!st || !s) return H.empty('Kariyer yok.');
     API.sync();
-    const sp = st.sp, wk = sp.active.reduce((a, c) => a + c.weekly, 0);
+    const sp = st.sp, wk = sp.active.reduce((a, c) => a + c.weekly, 0), fame = Math.round(s.p.fame);
+    const ref = refWage() || 1, pct = (v) => Math.round(v / ref * 100);
     if (ui.spSel == null || !sp.offers.some(o => o.id === ui.spSel)) ui.spSel = sp.offers[0] ? sp.offers[0].id : null;
     const sel = sp.offers.find(o => o.id === ui.spSel);
-    const active = sp.active.length ? sp.active.map(c => {
-      const b = BRAND[c.brand], dutyMsg = c.post ? `<button class="btn small primary" data-a="cxstylePost" data-id="${c.id}">📸 Paylaşımı yap</button>` : '';
-      return `<div class="cxstyle-spc"><div class="cxstyle-sphead">${logo(b)}<div><h3>${esc(b.name)}</h3><small>${esc(b.catN)} · ${c.left} sezon kaldı · "${esc(b.slogan || '')}"</small></div>
-        <div class="cxstyle-strikes" title="İhlal: ${c.strikes}/3">${[0, 1, 2].map(i => `<i class="${i < c.strikes ? 'on' : ''}"></i>`).join('')}</div></div>
-        <div class="ka-facts">${fact('Haftalık', M(c.weekly))}${fact('Toplam Kazanç', M(c.earned))}${fact('Ceza', c.fineTot ? M(c.fineTot) : '—')}${fact('İmza', c.signed ? c.signed.year : '—')}</div>
-        <div>${c.conds.map(k => condRow(c, k, st)).join('')}</div>
-        <div class="ka-row between">${dutyMsg || '<span></span>'}<button class="btn ghost small" data-a="cxstyleCancel" data-id="${c.id}">Sözleşmeyi feshet</button></div></div>`;
-    }).join('') : H.empty(s.p.fame < 10 ? 'Popülerliğin arttıkça sponsor teklifi alırsın.' : 'Aktif sponsorun yok.');
-    const offers = sp.offers.length ? `<div class="ka-list">${sp.offers.map(o => { const b = BRAND[o.brand]; return `<button class="ka-lrow cxstyle-offer ${o.id === ui.spSel ? 'sel' : ''}" data-a="cxstyleSpSel" data-id="${o.id}">${logo(b, true)}<span class="cl"><b>${esc(b.name)}</b>${o.renew ? '<i class="ka-pill g">Uzatma</i>' : ''}</span><span>${M(o.weekly)}/hf</span><span class="hm">${M(o.bonus)}</span><span class="hm">${o.ttl} hf</span></button>`; }).join('')}</div>` : H.empty('Masada sponsorluk teklifi yok.');
-    let detail = '';
-    if (sel) {
-      const b = BRAND[sel.brand];
-      const block = sp.active.length >= MAX_SPONSORS ? `En fazla ${MAX_SPONSORS} sponsor.` : sp.active.some(c => BRAND[c.brand].cat === b.cat) ? 'Bu kategoride zaten sponsorun var.' : '';
-      detail = `<section class="ka-card"><div class="cxstyle-sphead">${logo(b)}<div><h3>${esc(b.name)}</h3><small>${esc(b.catN)} · "${esc(b.slogan || '')}"</small></div></div>
-        <div class="ka-facts lg">${fact('Haftalık', M(sel.weekly))}${fact('İmza Parası', M(sel.bonus))}${fact('Süre', sel.seasons + ' sezon')}</div>
-        <div class="ka-lbl">ŞARTLAR</div>${sel.conds.map(k => `<div class="cxstyle-cond"><span>${isDuty(k) ? '📋' : '🎯'}</span><span>${esc(condText(k))}</span><em>${isDuty(k) ? 'ZORUNLU' : 'BONUS'}</em></div>`).join('')}
-        <div class="ka-alert">⚠ Zorunlu şartı ihlal başına ${M(r5(sel.weekly * 3))} ceza; 3 ihlalde fesih. Teklif ${sel.ttl} hafta daha geçerli.</div>
-        ${block ? `<div class="ka-alert red">${esc(block)}</div>` : ''}
-        <div class="ka-row end"><button class="btn ghost" data-a="cxstyleSpRej" data-id="${sel.id}">Reddet</button><button class="btn primary" data-a="cxstyleSpAcc" data-id="${sel.id}" ${block ? 'disabled' : ''}>✍️ İmzala</button></div></section>`;
+    const next = BRANDS.filter(b => b.fame > fame + 4).sort((a, b) => a.fame - b.fame)[0];
+    // hero: 3 sponsor yeri
+    const slots = [0, 1, 2].map(i => {
+      const c = sp.active[i];
+      if (!c) return `<div class="cxsp-slot empty"><span class="cxsp-slot-n">${i + 1}</span><b>Boş yer</b><small>${sp.offers.length ? 'Masada teklif var' : 'Teklif bekleniyor'}</small></div>`;
+      const b = BRAND[c.brand];
+      return `<div class="cxsp-slot" style="--bc:${b.c1}">${logo(b)}<b>${esc(b.name)}</b><small>${M(c.weekly)}/hf · ${c.left} sezon</small></div>`;
+    }).join('');
+    const hero = `<section class="cxsp-hero"${sponsorBg()}>
+      <div class="cxsp-head"><small>Sponsorlar</small>
+        <h2>${wk ? `${M(wk)}<span>/ hafta</span>` : 'Henüz sponsor yok'}</h2>
+        <p>${wk ? `Maaşının <b>%${pct(wk)}</b>'i kadar ek gelir · ` : ''}Popülerlik <b>${fame}</b>${next ? ` · Sıradaki marka <b>${esc(next.name)}</b> (${next.fame})` : ' · Bütün markalar sana açık'}</p>
+        <div class="cxsp-stats"><span><small>Toplam gelir</small><b>${M(sp.earned)}</b></span><span><small>Bonuslar</small><b>${M(sp.bonus)}</b></span><span><small>Cezalar</small><b>${M(sp.fines)}</b></span></div></div>
+      <div class="cxsp-slots">${slots}</div>
+    </section>`;
+    // teklifler
+    let offers = '';
+    if (sp.offers.length) {
+      const rows = sp.offers.map(o => {
+        const b = BRAND[o.brand], tot = o.weekly * SEASON_WEEKS * o.seasons + o.bonus, rk = offerRisk(o);
+        return `<button class="cxsp-orow ${o.id === ui.spSel ? 'sel' : ''}" data-a="cxstyleSpSel" data-id="${o.id}">${logo(b, true)}
+          <span class="cl"><b>${esc(b.name)}</b><small>${esc(b.catN)}${o.renew ? ' · Uzatma' : ''}</small></span>
+          <span><b>${M(o.weekly)}</b><small>maaşın %${pct(o.weekly)}'i</small></span><span><b>~${M(tot)}</b><small>${o.seasons} sezon · ${o.ttl} hf geçerli</small></span>
+          <span><i class="cxsp-risk ${RISK_C[rk]}">${RISK_N[rk]}</i></span></button>`;
+      }).join('');
+      let detail = '';
+      if (sel) {
+        const b = BRAND[sel.brand];
+        const block = sp.active.length >= MAX_SPONSORS ? `Üç sponsor yerin de dolu. İmzalamak için bir anlaşmayı bitir.` : sp.active.some(c => BRAND[c.brand].cat === b.cat) ? 'Bu kategoride zaten bir sponsorun var.' : '';
+        const tot = sel.weekly * SEASON_WEEKS * sel.seasons + sel.bonus;
+        detail = `<section class="ka-card cxsp-detail" style="--bc:${b.c1};--bc2:${b.c2}">
+          <div class="cxsp-band">${logo(b)}<div><h3>${esc(b.name)}</h3><small>${esc(b.catN)} · "${esc(b.slogan || '')}"</small></div></div>
+          <div class="ka-facts lg">${fact('Haftalık', M(sel.weekly))}${fact('İmza parası', M(sel.bonus))}${fact('Süre', sel.seasons + ' sezon')}${fact('Toplam (tahmini)', '~' + M(tot))}</div>
+          ${giftLine(b)}
+          <div class="ka-lbl">ŞARTLAR</div>${sel.conds.map(k => { const r = isDuty(k) ? riskOf(k) : null; return `<div class="cxstyle-cond">${icon(isDuty(k) ? 'contract' : 'target')}<span>${esc(condText(k))}${r ? `<small class="cxsp-why">${esc(r.t)}</small>` : ''}</span><em class="${r ? RISK_C[r.lv] : ''}">${isDuty(k) ? 'ZORUNLU' : 'BONUS'}</em></div>`; }).join('')}
+          <div class="ka-alert">Zorunlu şart ihlal edilirse her seferinde ${M(r5(sel.weekly * 3))} ceza; üçüncü ihlalde sözleşme biter. Teklif ${sel.ttl} hafta daha geçerli.</div>
+          ${block ? `<div class="ka-alert red">${esc(block)}</div>` : ''}
+          <div class="ka-row end"><button class="btn ghost" data-a="cxstyleSpRej" data-id="${sel.id}">Reddet</button><button class="btn primary" data-a="cxstyleSpAcc" data-id="${sel.id}" ${block ? 'disabled' : ''}>İmzala</button></div></section>`;
+      }
+      offers = `<div class="cxsp-offers"><section class="ka-card"><div class="ka-h">Masadaki teklifler <small class="ka-muted">${sp.offers.length}</small></div>
+        <div class="cxsp-otable"><div class="cxsp-orow head"><span></span><span>Marka</span><span>Haftalık</span><span>Toplam</span><span>Risk</span></div>${rows}</div></section>${detail}</div>`;
     }
+    // aktif anlaşmalar
+    const cards = sp.active.map(c => {
+      const b = BRAND[c.brand];
+      const duty = c.post ? `<div class="cxsp-duty">${icon('camera')}<span><b>Paylaşım bekleniyor</b><small>Gelen kutusunda iki seçeneğin var: kampanya çekimi ya da golde marka sevinci.</small></span><button class="btn small primary" data-a="cxstylePost" data-id="${c.id}">Kampanya çekimi</button></div>`
+        : c.celeb ? `<div class="cxsp-duty y">${icon('party')}<span><b>Golde marka sevinci</b><small>Bir sonraki golünde ${M(r5(c.weekly * 2))} ek prim.</small></span></div>` : '';
+      return `<article class="cxsp-card" style="--bc:${b.c1};--bc2:${b.c2}">
+        <div class="cxsp-band">${logo(b)}<div><h3>${esc(b.name)}</h3><small>${esc(b.catN)} · ${c.left} sezon kaldı</small></div>
+          <div class="cxsp-strikes" title="Sözleşme ihlali"><small>İhlal</small><span>${[0, 1, 2].map(i => `<i class="${i < c.strikes ? 'on' : ''}"></i>`).join('')}</span></div></div>
+        <div class="ka-facts">${fact('Haftalık', M(c.weekly))}${fact('Kazandığın', M(c.earned))}${fact('Ceza', c.fineTot ? M(c.fineTot) : '—')}</div>
+        ${giftLine(b)}${duty}
+        <div class="cxsp-conds">${c.conds.map(k => condRow(c, k, st)).join('')}</div>
+        <div class="ka-row end"><button class="btn ghost small" data-a="cxstyleCancel" data-id="${c.id}">Sözleşmeyi feshet</button></div></article>`;
+    }).join('');
+    const active = sp.active.length ? `<section class="cxsp-sec"><div class="cxsp-sech"><h3>Anlaşmaların</h3><small>${sp.active.length}/${MAX_SPONSORS} yer dolu</small></div><div class="cxsp-cards">${cards}</div></section>` : '';
+    // marka vitrini
+    const shelf = BRANDS.slice().sort((a, b) => a.fame - b.fame).map(b => {
+      const [cls, t] = brandState(b, st, fame);
+      return `<div class="cxsp-brand ${cls}${next && next.id === b.id ? ' next' : ''}" title="${esc(b.slogan || '')}">${logo(b)}<b>${esc(b.name)}</b><small>${esc(b.catN)}</small><i>${esc(t)}</i>${b.gift ? `<em>${icon('gift')}Ürün desteği</em>` : `<em>${'€'.repeat(b.mult >= 1.8 ? 3 : b.mult >= 1.1 ? 2 : 1)}</em>`}</div>`;
+    }).join('');
+    const openN = BRANDS.filter(b => b.fame <= fame + 4).length;
+    const vitrin = `<section class="ka-card cxsp-vitrin"><div class="cxsp-sech"><h3>Marka vitrini</h3><small>${openN}/${BRANDS.length} marka sana teklif verebilir · popülerliğin arttıkça büyük markalar açılır</small></div>
+      <div class="cxsp-fame"><span class="ka-bar"><i style="width:${fame}%"></i></span>${BRANDS.map(b => `<i class="tick" style="left:${b.fame}%" title="${esc(b.name)} · ${b.fame}"></i>`).join('')}</div>
+      <div class="cxsp-shelf">${shelf}</div>
+      ${!sp.active.length && !sp.offers.length ? `<p class="cxsp-hint">${s.p.fame < 10 && !s.club ? 'Bir kulübe imza at ve popülerliğini artır; ilk teklifler mahalle markalarından gelir.' : 'Teklifler gelen kutuna düşer. Gol at, maçın adamı seç, popülerliğini yükselt. Kişisel Menajer (Yaşam Tarzı) teklif şansını artırır.'}</p>` : ''}</section>`;
     const hist = sp.hist.filter(h => h.end !== 'reddedildi').slice(-6).reverse();
-    return `<section class="ka-card"><div class="ka-facts lg">${fact('Aktif Sponsor', `${sp.active.length}/${MAX_SPONSORS}`)}${fact('Haftalık Gelir', M(wk))}${fact('Bekleyen Teklif', sp.offers.length)}</div>
-      ${sp.earned || sp.bonus || sp.fines ? `<details class="ka-details"><summary>Gelir ayrıntıları</summary>
-        <div><div class="ka-facts">${fact('Toplam Gelir', M(sp.earned))}${fact('Bonuslar', M(sp.bonus))}${fact('Cezalar', M(sp.fines))}</div></div></details>` : ''}</section>
-      <div class="ka-grid two" style="margin-top:14px">
-        <section class="ka-card"><div class="ka-h">SPONSORLUK ANLAŞMALARIN</div>${active}</section>
-        <div class="ka-col"><section class="ka-card"><div class="ka-h">TEKLİFLER · ${sp.offers.length}</div>${offers}</section>${detail}
-          ${hist.length ? `<section class="ka-card"><div class="ka-h">GEÇMİŞ ANLAŞMALAR</div>${hist.map(h => { const b = BRAND[h.brand]; return `<div class="cxstyle-cond"><span>${b ? logo(b, 'xs') : ''}</span><span>${esc(b ? b.name : h.brand)} · ${h.from || h.year}–${h.year}</span><em class="${h.end === 'bitti' ? 'g' : 'r'}">${h.end === 'bitti' ? 'TAMAMLANDI' : h.end === 'fesih' ? 'FESHEDİLDİ' : 'İPTAL'} · ${M(h.earned)}</em></div>`; }).join('')}</section>` : ''}
-        </div>
-      </div>`;
+    const histH = hist.length ? `<details class="ka-card ka-details cxsp-hist"><summary>Geçmiş anlaşmalar · ${hist.length}</summary>${hist.map(h => { const b = BRAND[h.brand]; return `<div class="cxstyle-cond"><span>${b ? logo(b, 'xs') : ''}</span><span>${esc(b ? b.name : h.brand)} · ${h.from || h.year}–${h.year}</span><em class="${h.end === 'bitti' ? 'g' : 'r'}">${h.end === 'bitti' ? 'TAMAMLANDI' : h.end === 'fesih' ? 'FESHEDİLDİ' : 'İPTAL'} · ${M(h.earned)}</em></div>`; }).join('')}</details>` : '';
+    return `<div class="ka-col cxsp">${hero}${offers}${active}${vitrin}${histH}</div>`;
   }
 
   // ================================================================ SEKME: KUPA ODASI
@@ -2005,7 +2206,7 @@
     const mine = Object.values(st.rec.c).reduce((a, r) => a + Object.values(r).filter(x => x && x.me).length, 0) + Object.values(st.rec.l).reduce((a, r) => a + Object.values(r).filter(x => x && x.me).length, 0);
     const log = st.log.slice(0, 10);
     const stat = (ic, v, l) => `<span>${icon(ic)}<b>${v}</b>${l}</span>`;
-    return `<div class="ka-col">
+    return `<div class="ka-col${TP.CareerUI._ui.tabStill ? ' cxtr-still' : ''}">
       <section class="cxtr-hero"${trophyBg()}>
         <div class="cxtr-head"><small>Kupa Odası</small><h2>${nT ? `${nT} kupa` : 'Vitrin boş'}</h2>
           <p>${nT || nA ? `<b>${nA}</b> bireysel ödül${clubs ? ` · <b>${clubs}</b> kulüpte` : ''} · Efsane puanına <b>+${nT * LEGEND_PTS.t + nA * LEGEND_PTS.a}</b>` : 'Silüetler seni bekleyen kupalar. Birine dokun, nasıl kazanılacağını gör.'}</p>

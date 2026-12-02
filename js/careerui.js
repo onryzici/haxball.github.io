@@ -885,10 +885,13 @@
       }
     });
   }
+  let lastDrawn = null;
   function render() {
     const r = $root(); if (!r) return;
     try { applyAccent(r); } catch (e) {}
     kits = [];
+    // aynı sekme yeniden çizilirse giriş animasyonları tekrar oynamasın
+    ui.tabStill = lastDrawn === ui.view + '/' + ui.tab; lastDrawn = ui.view + '/' + ui.tab;
     let html = '';
     try {
       const Cr = C();
@@ -1873,15 +1876,78 @@
   function roleHint(r) { return ['Altyapı: nadiren süre alırsın, gelişimine odaklanırsın.', 'Yedek: çoğu maça kulübeden başlarsın.', 'Rotasyon: düzenli forma şansı, performansına bağlı.', 'İlk 11: takımın düzenli oyuncususun.', 'Yıldız: takım senin etrafında kurulur.'][r] || ''; }
 
   // ---------------- Yaşam Tarzı
+  const FX_LBL = {
+    xpMult: v => `Antrenman +%${Math.round(v * 100)}`, injuryMult: v => `Sakatlık riski −%${Math.round(-v * 100)}`,
+    fitnessRegen: v => `Kondisyon +${v}/hf`, moraleBase: v => `Moral tabanı +${v}`, fameTarget: v => `Popülerlik hedefi +${v}`,
+    offerMult: v => `Sponsor teklifi +%${Math.round(v * 100)}`, dealTries: v => `Pazarlıkta +${v} hak`, legacy: v => `Efsane puanı +${v}`,
+  };
+  const perkChips = (fx, cls) => Object.keys(fx || {}).filter(k => fx[k] && FX_LBL[k]).map(k => `<i class="${cls || ''}">${esc(FX_LBL[k](fx[k]))}</i>`).join('');
+  const lifeImg = (pk) => `<img src="assets/life/${esc(pk.img || pk.id)}.webp" alt="" draggable="false" loading="lazy" onerror="this.style.visibility='hidden'">`;
+  let lifeBg = { key: '', url: '' };
+  function lifeArt() {
+    const S = C().state(), k = S.club && C().club(S.club);
+    if (!k || !TP.Art?.url) return '';
+    const key = k.c1 + '|' + k.c2;
+    if (lifeBg.key !== key) {
+      lifeBg = { key, url: '' };
+      TP.Art.url('life-bg', k.c1, k.c2).then(url => {
+        if (lifeBg.key !== key || !url) return;
+        lifeBg.url = url;
+        const el = document.querySelector('#careerScreen .ka-life-hero'); if (el) el.style.setProperty('--lf-bg', `url('${url}')`);
+      });
+    }
+    return lifeBg.url ? ` style="--lf-bg:url('${lifeBg.url}')"` : '';
+  }
   function tLife() {
-    const Cr = C(), p = Cr.player(), PK = (TP.CareerData && TP.CareerData.PERKS) || [];
-    const S = Cr.state();
-    const fxTxt = (fx) => { const L = { xpMult: 'Antrenman verimi', injuryMult: 'Sakatlık riski', fitnessRegen: 'Haftalık kondisyon', moraleWeekly: 'Haftalık moral', fameWeekly: 'Haftalık popülerlik' }; return Object.keys(fx || {}).map(k => `${L[k] || k} ${fx[k] > 0 ? '+' : ''}${k.endsWith('Mult') ? Math.round(fx[k] * 100) + '%' : fx[k]}`).join(' · '); };
-    return `<div class="ka-col">
-      <section class="ka-card"><div class="ka-facts lg">${fact('Banka', M(p.money))}${fact('Haftalık Gelir', M(p.wage))}${fact('Haftalık Gider', M(p.perkWeekly))}${fact('Net', M(p.wage - p.perkWeekly))}${fact('Takipçi', fmtK(p.followers))}</div></section>
-      <div class="ka-perks">${PK.map(pk => { const own = S.p.perks.includes(pk.id); return `<div class="ka-perk ${own ? 'own' : ''}">
-        <span class="ic">${pk.icon || '•'}</span><b>${esc(pk.name)}</b><em>${esc(fxTxt(pk.fx))}</em>
-        <div class="ka-row between"><span class="ka-muted">${M(pk.price)}${pk.weekly ? ` + ${M(pk.weekly)}/hf` : ''}</span>${own ? `<button class="btn ghost small" data-a="sellPerk" data-id="${pk.id}">İptal Et</button>` : `<button class="btn small ${p.money >= pk.price ? 'primary' : ''}" data-a="buyPerk" data-id="${pk.id}" ${p.money >= pk.price ? '' : 'disabled'}>Satın Al</button>`}</div></div>`; }).join('')}</div>
+    const Cr = C(), p = Cr.player(), S = Cr.state(), D = TP.CareerData || {};
+    const PK = D.PERKS || [], CATS = D.PERK_CATS || [];
+    const own = new Set(S.p.perks), sp = TP.CareerStyle?.weekly?.() || 0;
+    const income = p.wage + sp + p.perkIncome, net = income - p.perkCost;
+    const ownTop = (cat) => PK.filter(x => x.cat === cat && own.has(x.id)).sort((a, b) => b.tier - a.tier)[0];
+    const fx = p.perkFx;
+    // bir eşyanın durumu ve düğmesi
+    const card = (pk, cat) => {
+      const has = own.has(pk.id), top = cat.tiered ? ownTop(cat.id) : null;
+      const passed = cat.tiered && top && !has && top.tier > pk.tier;
+      const trade = !passed && Cr.perkTradeIn ? Cr.perkTradeIn(pk) : null, price = trade ? pk.price - trade.value : pk.price;
+      const can = p.money >= price;
+      let act = '';
+      if (has) act = pk.once ? '<span class="ka-life-tag g">Kalıcı</span>'
+        : `<button class="btn ghost small" data-a="sellPerk" data-id="${pk.id}">${pk.resale ? `Sat · +${M(Math.round(pk.price * pk.resale))}` : 'İptal et'}</button>`;
+      else if (passed) act = '<span class="ka-life-tag">Geride kaldı</span>';
+      else if (can) act = `<button class="btn small primary" data-a="buyPerk" data-id="${pk.id}">${trade ? 'Yükselt' : 'Satın al'}</button>`;
+      else {
+        const left = price - p.money, wk = net > 0 ? Math.ceil(left / net) : null;
+        const when = wk == null ? 'Gelirin şu an yetmiyor' : wk <= 40 ? `~${wk} haftada biriktirirsin` : wk <= 32 * 3 ? `~${Math.ceil(wk / 32)} sezonda biriktirirsin` : 'Daha büyük bir maaşla';
+        act = `<span class="ka-life-save"><span class="ka-bar"><i style="width:${Math.max(3, Math.min(100, p.money / price * 100)).toFixed(0)}%"></i></span><small>${when}</small></span>`;
+      }
+      const weekly = pk.weekly < 0 ? `<em class="g">+${M(-pk.weekly)}/hf gelir</em>` : pk.weekly ? `<em>${M(pk.weekly)}/hf</em>` : '<em>gider yok</em>';
+      return `<div class="ka-life-it ${has ? 'own' : ''} ${passed ? 'past' : ''}">
+        <div class="ka-life-img">${lifeImg(pk)}</div>
+        <b>${esc(pk.name)}</b><p>${esc(pk.desc || '')}</p>
+        <div class="ka-life-fx">${perkChips(pk.fx)}</div>
+        <div class="ka-life-price"><span><strong>${M(has ? pk.price : price)}</strong>${trade && trade.value && !has ? `<small>${esc(trade.pk.name)} satışı −${M(trade.value)}</small>` : ''}</span>${weekly}</div>
+        <div class="ka-life-act">${act}</div></div>`;
+    };
+    const cats = CATS.map(cat => {
+      const items = PK.filter(x => x.cat === cat.id).sort((a, b) => (a.tier || 0) - (b.tier || 0) || a.price - b.price);
+      const top = cat.tiered ? ownTop(cat.id) : null;
+      const n = items.filter(x => own.has(x.id)).length;
+      const head = `<div class="ka-life-ch"><div><h3>${esc(cat.name)}</h3><small>${esc(cat.desc)}</small></div>
+        <span class="ka-life-now">${cat.tiered ? esc(top ? top.name : cat.base) : n ? `${n}/${items.length} sende` : 'Henüz yok'}</span></div>`;
+      return `<section class="ka-card ka-life-cat ${cat.tiered ? 'tiered' : ''}">${head}<div class="ka-life-row">${items.map(pk => card(pk, cat)).join('')}</div></section>`;
+    }).join('');
+    const life = CATS.filter(c => c.tiered).map(c => { const t = ownTop(c.id); return `<span><small>${esc(c.name)}</small><b>${esc(t ? t.name : c.short || c.base)}</b></span>`; }).join('');
+    const sum = perkChips(fx, 'on');
+    return `<div class="ka-col ka-life">
+      <section class="ka-life-hero"${lifeArt()}>
+        <div class="ka-life-head"><small>Yaşam Tarzı</small>
+          <h2>${net >= 0 ? '+' : '−'}${M(Math.abs(net))}<span>/ hafta</span></h2>
+          <p>Maaş <b>${M(p.wage)}</b>${sp ? ` · Sponsor <b>${M(sp)}</b>` : ''}${p.perkIncome ? ` · Yatırım <b>${M(p.perkIncome)}</b>` : ''} · Gider <b>${M(p.perkCost)}</b></p>
+          <div class="ka-life-bank"><span><small>Banka</small><b>${M(p.money)}</b></span><span><small>Takipçi</small><b>${fmtK(p.followers)}</b></span>${life}</div></div>
+        <div class="ka-life-sum"><small>Hayatının sahaya etkisi</small><div class="ka-life-fx">${sum || '<i>Henüz bir etki yok. İlk adım: bisiklet ya da kiralık bir oda.</i>'}</div></div>
+      </section>
+      ${cats}
     </div>`;
   }
 
@@ -2336,9 +2402,18 @@
         drillResultModal(tr, spec.drill, res);
       });
     },
-    buyPerk: (b) => { const r = C().buyPerk(b.dataset.id); toast(r.msg); sfx(r.ok); render(); },
-    sellPerk: (b) => confirmBox('İptal et?', 'Satın alma bedeli geri ödenmez; haftalık gider durur.', 'sellPerkYes', 'İptal Et', `data-id="${b.dataset.id}"`),
-    sellPerkYes: (b) => { C().sellPerk(b.dataset.id); closeModal(); },
+    buyPerk: (b) => {
+      const pk = ((TP.CareerData || {}).PERKS || []).find(x => x.id === b.dataset.id);
+      if (pk && pk.once) return confirmBox(pk.name + '?', `${M(pk.price)} ödersin${pk.weekly ? `, her hafta ${M(pk.weekly)} gider başlar` : ''}. Bu kalıcıdır, geri alınamaz.`, 'buyPerkYes', 'Onayla', `data-id="${pk.id}"`);
+      const r = C().buyPerk(b.dataset.id); toast(r.msg); sfx(r.ok); render();
+    },
+    buyPerkYes: (b) => { const r = C().buyPerk(b.dataset.id); closeModal(); toast(r.msg); sfx(r.ok); render(); },
+    sellPerk: (b) => {
+      const pk = ((TP.CareerData || {}).PERKS || []).find(x => x.id === b.dataset.id); if (!pk) return;
+      const back = Math.round(pk.price * (pk.resale || 0));
+      confirmBox(back ? `${pk.name} satılsın mı?` : `${pk.name} iptal edilsin mi?`, back ? `${M(back)} geri alırsın; haftalık ${pk.weekly < 0 ? 'gelir' : 'gider'} durur.` : 'Ödediğin bedel geri gelmez; haftalık gider durur.', 'sellPerkYes', back ? 'Sat' : 'İptal et', `data-id="${pk.id}"`);
+    },
+    sellPerkYes: (b) => { const r = C().sellPerk(b.dataset.id); closeModal(); if (r.msg) toast(r.msg); render(); },
     // diğer
     selMsg: (b) => {
       ui.inboxSel = +b.dataset.id;

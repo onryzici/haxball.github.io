@@ -276,6 +276,7 @@
     awards: ['medal', 'p', 'Bireysel ödüller', n => `${n} ödül: gol krallığı, sezonun oyuncusu… Her ödül 5 puan.`],
     goals: ['ball', 'g', 'Kulüp golleri', n => `${n} gol. Her 20 gol 1 puan.`],
     caps: ['flag-tr', 'r', 'Milli maçlar', n => `${n} maç. Her 5 maç 1 puan.`],
+    legacy: ['house', 'g', 'Miras', n => `Yaşam Tarzı'ndaki kalıcı izlerin (akademi). ${n} puan.`],
   };
   let lpSel = null, bg = { key: '', url: '' };
   // arka planın stadyum ışıkları kulüp renklerine boyanır (TP.Art: macenta → c1, camgöbeği → c2)

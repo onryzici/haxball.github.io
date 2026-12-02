@@ -31,7 +31,8 @@
 //   attrCost(k), canUpgrade(k), upgradeAttr(k) -> {ok,msg}
 //   unlockCard(key) -> {ok,msg}, toggleCard(key) -> {ok,msg}
 //   setTraining(id), trainingDrillSpec(), submitTrainingDrill(appResult) -> {bonus,text}
-//   buyPerk(id), sellPerk(id) -> {ok,msg}
+//   buyPerk(id), sellPerk(id) -> {ok,msg}  (basamaklı kategoride eski eşya resale payıyla satılır)
+//   perkNetPrice(pk), perkTradeIn(pk) -> {pk,value}|null   player().perkCost / perkIncome = haftalık gider / yatırım geliri
 //   setOption(k, v)  (matchTime 120..300)
 // Transfer & sözleşme
 //   offers() -> [teklif], acceptOffer(id), rejectOffer(id), offerInterest(o) -> {lv,label}
@@ -151,7 +152,8 @@
   // ---------------------------------------------------------------- EKLENTİLER
   // TP.Career.use(plugin): her özellik kendi dosyasında yaşar, kariyere kancalarla bağlanır.
   // plugin = { id, init(S, st), newCareer(S, st), spec(spec, u, st) -> spec, match(report, ctx, st), week(rep, st),
-  //            seasonEnd(cer, st), newSeason(st), retire(sum, st), summary(sum, st), rating(r, ctx, st) -> r }
+  //            seasonEnd(cer, st), newSeason(st), retire(sum, st), summary(sum, st), rating(r, ctx, st) -> r,
+  //            perkFx(st) -> { fx anahtarı: değer }  (yaşam tarzı etkilerine eklenir; ör. sponsorun verdiği ürün) }
   // st = S.ext[plugin.id] (kayıtla birlikte saklanan, eklentiye ait durum)
   const EXT = [];
   // maç kancalarını zincirle (birden çok eklenti aynı maça kanca takabilsin)
@@ -216,12 +218,24 @@
   function ovrOf(attr, pos) { return Math.round(ovrRaw(attr, pos)); }
   function ovr() { return ovrOf(S.p.attr, S.p.pos); }
   function formAvg(p) { p = p || S.p; const f = p.form || []; if (!f.length) return 6.5; return f.reduce((a, b) => a + b, 0) / f.length; }
+  const perkDef = (id) => (D().PERKS || []).find(x => x.id === id);
+  const perkCat = (id) => (D().PERK_CATS || []).find(x => x.id === id);
+  // basamaklı kategoride yalnız en üst basamak sayılır (eski kayıtlarda aynı kategoriden birden çok eşya kalmış olabilir)
+  function ownedPerks() {
+    const top = {}, out = [];
+    for (const id of S.p.perks) { const pk = perkDef(id); if (!pk) continue; const c = perkCat(pk.cat); if (c && c.tiered) { if (!top[pk.cat] || top[pk.cat].tier < pk.tier) top[pk.cat] = pk; } else out.push(pk); }
+    return out.concat(Object.values(top));
+  }
   function perkFx() {
-    const fx = { xpMult: 0, injuryMult: 0, fitnessRegen: 0, moraleWeekly: 0, fameWeekly: 0 };
-    for (const id of S.p.perks) { const pk = (D().PERKS || []).find(x => x.id === id); if (!pk || !pk.fx) continue; for (const k in pk.fx) fx[k] = (fx[k] || 0) + (+pk.fx[k] || 0); }
+    const fx = { xpMult: 0, injuryMult: 0, fitnessRegen: 0, moraleBase: 0, fameTarget: 0, offerMult: 0, dealTries: 0, legacy: 0 };
+    for (const pk of ownedPerks()) for (const k in pk.fx || {}) fx[k] = (fx[k] || 0) + (+pk.fx[k] || 0);
+    for (const p of EXT) if (p.perkFx) try { const e = p.perkFx(extSt(p.id)) || {}; for (const k in e) fx[k] = (fx[k] || 0) + (+e[k] || 0); } catch (e) { console.error(e); }
     return fx;
   }
-  function perkWeekly() { let s = 0; for (const id of S.p.perks) { const pk = (D().PERKS || []).find(x => x.id === id); if (pk) s += pk.weekly || 0; } return s; }
+  // haftalık gider (pozitif) ve yatırım geliri (pozitif) ayrı; perkWeekly = net gider
+  function perkCost() { return ownedPerks().reduce((a, pk) => a + Math.max(0, pk.weekly || 0), 0); }
+  function perkIncome() { return ownedPerks().reduce((a, pk) => a + Math.max(0, -(pk.weekly || 0)), 0); }
+  function perkWeekly() { return perkCost() - perkIncome(); }
   function ageFactorValue(age) { return age < 19 ? 1.7 : age < 22 ? 1.5 : age < 25 ? 1.25 : age < 28 ? 1.0 : age < 30 ? 0.8 : age < 32 ? 0.55 : age < 34 ? 0.35 : 0.2; }
   function valueOf() {
     const o = ovr(), age = S.p.age;
@@ -1056,18 +1070,23 @@
       if (S.p.injury.weeks <= 0) { rep.recovered = S.p.injury; msg('medical', 'Sakatlık bitti', `${S.p.injury.name} tamamen iyileşti. Tekrar sahalara dönmeye hazırsın!`, { icon: '💪' }); S.p.injury = null; }
     }
     // moral, şöhret kayması
-    S.p.morale = clamp(S.p.morale + (60 - S.p.morale) * 0.06 + (fxp.moraleWeekly || 0), 0, 100);
+    S.p.morale = clamp(S.p.morale + (60 + (fxp.moraleBase || 0) - S.p.morale) * 0.06, 0, 100);
     const tier = S.club ? lg(club(S.club).league).tier : 6;
     const abroad = S.club && clubCountry(S.club) !== 'TR';
     const fameTarget = ([0, 40, 24, 15, 9, 4][tier] || 2) + (abroad ? 12 : 0) + Math.max(0, ovr() - 70) * 0.8 + (S.nat.caps > 0 ? 8 : 0);
-    S.p.fame = clamp(S.p.fame + (fameTarget - S.p.fame) * 0.03 + (fxp.fameWeekly || 0), 0, 100);
+    S.p.fame = clamp(S.p.fame + (fameTarget + (fxp.fameTarget || 0) - S.p.fame) * 0.03, 0, 100);
     if (!S.club) S.p.trust = 50;
     // para
     const wage = S.contract && S.club ? S.contract.wage : 0;
     S.p.money += wage - perkWeekly();
-    if (S.p.money < 0 && S.p.perks.length) {
-      const lost = S.p.perks.pop(); const pk = (D().PERKS || []).find(x => x.id === lost);
-      msg('event', 'Harcamalar kısıldı', `Paran eksiye düştü; ${pk ? pk.name : 'bir yaşam tarzı harcaman'} iptal edildi.`, { icon: '💸' });
+    if (S.p.money < 0) {
+      // en pahalı, iptal edilebilir gider kalemi bırakılır
+      const pk = ownedPerks().filter(x => !x.once && (x.weekly || 0) > 0).sort((a, b) => b.weekly - a.weekly)[0];
+      if (pk) {
+        const back = Math.round(pk.price * (pk.resale || 0));
+        S.p.perks = S.p.perks.filter(id => id !== pk.id); S.p.money += back;
+        msg('event', 'Harcamalar kısıldı', `Paran eksiye düştü; ${pk.name} ${back ? `${money(back)} karşılığında satıldı` : 'iptal edildi'}. Haftalık ${money(pk.weekly)} gider kalktı.`, { icon: '💸' });
+      }
     }
     // rol değişimi (güven)
     if (S.contract && S.club) {
@@ -1305,7 +1324,7 @@
     const i = clamp(((o.interest ?? 0.6) - 0.5) / 0.4, 0, 1);
     return Object.assign(a, { what, level,
       zone: clamp(0.06 + 0.13 * i + 0.1 * (1 - a.greed) + (formAvg() - 6.8) * 0.03, 0.05, 0.3),
-      tries: offerInterest(o).lv,
+      tries: offerInterest(o).lv + (perkFx().dealTries || 0),
       speed: 0.75 + 0.6 * a.greed,
       walk: o.kind === 'trial' || o.kind === 'renew' || S.phase === 'signing' ? 0 : 0.1 + 0.35 * a.greed });
   }
@@ -1570,15 +1589,33 @@
     save();
     return { bonus: S.p.trainBonus, text: `${sc} puan · bu haftaki antrenman verimi ×${S.p.trainBonus.toFixed(2)}` };
   }
-  function buyPerk(id) {
-    const pk = (D().PERKS || []).find(x => x.id === id); if (!pk) return { ok: false, msg: '' };
-    if (S.p.perks.includes(id)) return { ok: false, msg: 'Zaten sahipsin.' };
-    if (S.p.money < pk.price) return { ok: false, msg: 'Yeterli paran yok.' };
-    S.p.money -= pk.price; S.p.perks.push(id);
-    S.p.morale = clamp(S.p.morale + 3, 0, 100); save();
-    return { ok: true, msg: `${pk.name} artık senin!` };
+  // basamaklı kategoride değiştirilen eşyanın satış bedeli (net fiyatı bu kadar düşer)
+  function perkTradeIn(pk) {
+    const c = perkCat(pk.cat); if (!c || !c.tiered) return null;
+    const cur = ownedPerks().find(x => x.cat === pk.cat);
+    return cur ? { pk: cur, value: Math.round(cur.price * (cur.resale || 0)) } : null;
   }
-  function sellPerk(id) { const i = S.p.perks.indexOf(id); if (i < 0) return { ok: false, msg: '' }; S.p.perks.splice(i, 1); save(); return { ok: true, msg: 'İptal edildi.' }; }
+  function perkNetPrice(pk) { const t = perkTradeIn(pk); return pk.price - (t ? t.value : 0); }
+  function buyPerk(id) {
+    const pk = perkDef(id); if (!pk) return { ok: false, msg: '' };
+    if (S.p.perks.includes(id)) return { ok: false, msg: 'Zaten sahipsin.' };
+    const t = perkTradeIn(pk);
+    if (t && t.pk.tier >= pk.tier) return { ok: false, msg: `Zaten daha iyisine sahipsin: ${t.pk.name}.` };
+    const net = perkNetPrice(pk);
+    if (S.p.money < net) return { ok: false, msg: 'Yeterli paran yok.' };
+    S.p.money -= net;
+    if (t) S.p.perks = S.p.perks.filter(x => { const d = perkDef(x); return !d || d.cat !== pk.cat; });
+    S.p.perks.push(id);
+    S.p.morale = clamp(S.p.morale + (pk.once ? 8 : 3), 0, 100); save();
+    return { ok: true, msg: !t ? `${pk.name} artık senin!` : t.value ? `${pk.name} artık senin! ${t.pk.name} ${money(t.value)} karşılığında satıldı.` : `${pk.name} artık senin! ${t.pk.name} bırakıldı.` };
+  }
+  function sellPerk(id) {
+    const i = S.p.perks.indexOf(id); if (i < 0) return { ok: false, msg: '' };
+    const pk = perkDef(id); if (pk && pk.once) return { ok: false, msg: 'Bu kalıcı; geri alınamaz.' };
+    const back = pk ? Math.round(pk.price * (pk.resale || 0)) : 0;
+    S.p.perks.splice(i, 1); S.p.money += back; save();
+    return { ok: true, msg: back ? `${pk.name} satıldı · +${money(back)}` : `${pk ? pk.name : 'Harcama'} iptal edildi.` };
+  }
   function setOption(k, v) { if (k === 'matchTime') S.opt.matchTime = clamp(+v || MATCH_TIME, 60, 600); save(); }
 
   // ---------------------------------------------------------------- görünümler
@@ -1591,7 +1628,7 @@
       level: p.level, xp: p.xp, xpNeed: xpNeed(p.level), dp: p.dp, fitness: Math.round(p.fitness), morale: Math.round(p.morale), fame: Math.round(p.fame),
       followers: Math.round(150 * Math.pow(1.115, p.fame)), money: p.money, trust: Math.round(p.trust), injury: p.injury, deck: p.deck.slice(), cards: p.cards.slice(), slots: p.slots,
       tokens: p.tokens, form: p.form.slice(), formAvg: p.form.length ? r1(formAvg()) : null, value: valueOf(), wage: S.contract ? S.contract.wage : 0, contract: S.contract ? Object.assign({}, S.contract) : null,
-      clubId: S.club, perkFx: perkFx(), perkWeekly: perkWeekly(), training: p.training, peak: p.peak, nat: Object.assign({}, S.nat), transferRequest: S.transferRequest };
+      clubId: S.club, perkFx: perkFx(), perkWeekly: perkWeekly(), perkCost: perkCost(), perkIncome: perkIncome(), training: p.training, peak: p.peak, nat: Object.assign({}, S.nat), transferRequest: S.transferRequest };
   }
   function leagues() { return (D().LEAGUES || []).map(l => ({ id: l.id, name: leagueName(l.id), country: l.country, tier: l.tier, fmt: l.fmt })); }
   function myLeague() { return S && S.club ? club(S.club).league : null; }
@@ -1681,7 +1718,7 @@
       { id: 'awards', name: 'Bireysel ödül', n: S.awards.length, per: 5 },
       { id: 'goals', name: 'Kulüp golü', n: S.cs.goals, per: 0.05 },
       { id: 'caps', name: 'Milli maç', n: S.nat.caps, per: 0.2 },
-    ].map(x => Object.assign(x, { pts: x.n * x.per }));
+    ].concat(perkFx().legacy ? [{ id: 'legacy', name: 'Miras', n: perkFx().legacy, per: 1 }] : []).map(x => Object.assign(x, { pts: x.n * x.per }));
     const score = parts.reduce((sum, x) => sum + x.pts, 0);
     let lv = 0; while (lv + 1 < LEGEND_TIERS.length && score > LEGEND_TIERS[lv + 1].min) lv++;
     return { score, lv, tier: LEGEND_TIERS[lv].name, parts, next: LEGEND_TIERS[lv + 1] || null };
@@ -1695,7 +1732,7 @@
     newCareer, trialList, trialSpec, submitTrial, finishTrials,
     upcoming, matchSpec, matchDuration, finishWeek, simulateMyMatch, advanceToMatch, advanceTo, continueAfterCeremony, retire, canRetire, careerSummary, LEGEND_TIERS, legendInfo: () => S ? legendInfo() : null,
     player, attrCost: (k) => attrCost(k), canRaise, canUpgrade: (k) => !!S && S.p.dp >= attrCost(k) && canRaise(k), upgradeAttr, unlockCard, toggleCard,
-    trainingAgeFactor, setTraining, trainingDrillSpec, submitTrainingDrill, buyPerk, sellPerk, setOption, training: () => trainingDef(S.p.training),
+    trainingAgeFactor, setTraining, trainingDrillSpec, submitTrainingDrill, buyPerk, sellPerk, perkNetPrice, perkTradeIn, setOption, training: () => trainingDef(S.p.training),
     offers, acceptOffer, rejectOffer, offerInterest, dealTerms, openDeal, closeDeal, requestTransfer, value: () => valueOf(), windowOpen: () => !!S && windowOpen(),
     inbox, inboxMessages, unread, markRead, markAllRead, archiveReadMessages, answer, choiceEffects: (fx) => S ? choiceEffects(fx) : [], effectText,
     table, leagues, myLeague, calendar, played, euroInfo, tourInfo, cupInfo, cups, nationInfo, weekLabel: (i) => weekLabel(i), weekDate: (i) => weekDate(i),
@@ -1703,6 +1740,6 @@
     // eklenti API'si
     use, ext: extSt, fire, addHook, careerSummaryExt: summaryExt,
     _int: { S: () => S, D, msg, newsT, vars, gainXP, addTrophy, genOffers, closeTransferDay, save, ovr, matchOvr, club, nation, clubName, leagueName, cupName, leagueClubs, simScore, fxRatings, myFixture, upcoming,
-      rnd: () => rnd(), ri, clamp, pick: (a) => a[Math.floor(rnd() * a.length)], START_YEAR, seasonEndYear, money, MY_NATION },
+      rnd: () => rnd(), ri, clamp, pick: (a) => a[Math.floor(rnd() * a.length)], START_YEAR, seasonEndYear, money, MY_NATION, wageFor, perkFx },
   };
 })();
