@@ -69,7 +69,6 @@
       hizli: { n: 'Hızlı', l: 1.1, fat: 3, bot: { react: -1, aim: -0.03 } } },
   };
   const TAC_ORDER = { m: ['sav', 'den', 'huc'], p: ['dus', 'orta', 'yuk'], t: ['yavas', 'normal', 'hizli'] };
-  const LEGEND_LV = { 'Amatör Ruh': 0, 'Emektar': 1, 'Saygın Profesyonel': 2, 'Yıldız': 3, 'Dünya Yıldızı': 4, 'Efsane': 5 };
 
   // ---------------------------------------------------------------- metinler
   const TX = {
@@ -570,9 +569,9 @@
     if (S.phase !== 'retired') return { ok: false, msg: 'Önce futbolu bırakmalısın.' };
     if (T.on) return { ok: true, msg: 'Zaten teknik direktörsün.' };
     const sum = Cr.careerSummary();
-    const lv = LEGEND_LV[sum.legend] != null ? LEGEND_LV[sum.legend] : 1;
+    const lv = Cr.legendInfo().lv;
     Object.assign(T, { v: 1, on: true, done: false, name: S.p.name, age0: Math.floor(S.p.age), y0: Cr.START_YEAR + S.season, season: 1, legend: sum.legend, lv,
-      rep: clamp([6, 14, 24, 36, 48, 60][lv] + (S.p.fame || 0) * 0.08, 0, 80), club: null, contract: null, board: 60, fans: 60, budget: 0, wageCap: 0,
+      rep: clamp(Cr.LEGEND_TIERS[lv].coachRep + (S.p.fame || 0) * 0.08, 0, 80), club: null, contract: null, board: 60, fans: 60, budget: 0, wageCap: 0,
       squad: [], lu: {}, tac: { m: 'den', p: 'orta', t: 'normal' }, tot: { w: 0, d: 0, l: 0, gf: 0, ga: 0 }, hist: [], trophies: [], awards: [], news: [], offers: [], market: [], bids: [],
       cer: null, opt: { time: (S.opt && S.opt.matchTime) || 180 }, clubs: [], sacked: 0, money: 0, pid: 0, former: (S.retiredAt && S.retiredAt.club) || S.prevClub || null });
     newWorld(T); buildSeason(T);

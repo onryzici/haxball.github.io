@@ -409,9 +409,9 @@
         'Bu hafta {c} ile karşılaşıyorsunuz ve karşında ezeli rakibin {r} olacak. Basın soruyor: "{rs} hakkında ne düşünüyorsun?"',
         'Maç öncesi basın toplantısında tek bir konu var: sen ve {r}. "Bu düelloyu kim kazanacak?"',
         '"Seçmelerden beri {r} ile kıyaslanıyorsun. Bu hafta sahada karşılaşınca ne olacak?"']), { c: I.clubName(extra.opp), r: rv, rs });
-      a = [{ t: `"${rs} iyi bir oyuncu ama ben kendi işime bakarım."`, fx: { morale: 3, trust: 2 } },
-        { t: '"Sahada kimin daha iyi olduğunu herkes görecek."', fx: { morale: 4, fame: 2 } },
-        { t: `"${rs} mı? Benim seviyemde değil."`, fx: { fame: 5, morale: 2, trust: -3 } }];
+      a = [{ t: `"${rs} iyi bir oyuncu ama ben kendi işime bakarım."`, fx: { morale: 1, trust: 4, fame: -2 } },
+        { t: '"Sahada kimin daha iyi olduğunu herkes görecek."', fx: { morale: 4, fame: 2, trust: -1 } },
+        { t: `"${rs} mı? Benim seviyemde değil."`, fx: { fame: 6, morale: 1, trust: -4 } }];
     } else if (kind === 'derby') {
       const d = extra.d;
       q = fill(pick([
@@ -419,19 +419,19 @@
         '"{d} için hazır mısın? Rakip tribünler senin adını şimdiden ıslıklamaya başladı."',
         '"Bu hafta {d} var. Derbiyi kazanmak senin için ne ifade ediyor?"',
         '"{o} cephesinden iddialı açıklamalar geldi. {d} öncesi cevabın ne?"']), { d: d.name, o: I.clubName(extra.opp) });
-      a = [{ t: '"Saygı duyuyoruz ama bu maçı kazanmak için her şeyimizi vereceğiz."', fx: { morale: 3, trust: 3 } },
-        { t: '"Bu derbi bizim. Taraftarımız bayram edecek."', fx: { fame: 3 + d.lvl, morale: 3 } },
-        { t: '"Onlar konuşsun, biz sahada cevap veririz."', fx: { morale: 4 + d.lvl, trust: 1 } }];
+      a = [{ t: '"Saygı duyuyoruz ama bu maçı kazanmak için her şeyimizi vereceğiz."', fx: { morale: 1, trust: 4, fame: -1 } },
+        { t: '"Bu derbi bizim. Taraftarımız bayram edecek."', fx: { fame: 3 + d.lvl, morale: 2, trust: -2 } },
+        { t: '"Onlar konuşsun, biz sahada cevap veririz."', fx: { morale: 4 + d.lvl, trust: 1, fame: -1 } }];
       if (d.lvl >= 3) a.push({ t: '"Rakip tribün ne kadar bağırırsa o kadar iyi oynarım."', fx: { fame: 7, morale: 2, trust: -4 } });
     } else if (kind === 'transfer') {
       q = fill(pick(['"{r} {c} gibi büyük bir kulübe gitti. Sen geride mi kaldın?"', '"Rakibin {c}\'a imza attı. Bu seni kıskandırdı mı?"']), { r: rv, c: I.clubName(r.club) });
-      a = [{ t: '"Herkesin yolu farklı. Benim zamanım da gelecek."', fx: { morale: 3, trust: 2 } },
-        { t: '"Kulüp büyüklüğü değil, sahadaki performans konuşur."', fx: { fame: 3, morale: 2 } },
+      a = [{ t: '"Herkesin yolu farklı. Benim zamanım da gelecek."', fx: { morale: 3, trust: 2, fame: -1 } },
+        { t: '"Kulüp büyüklüğü değil, sahadaki performans konuşur."', fx: { fame: 3, morale: 2, trust: -1 } },
         { t: '"Onu yakında transfer listelerinde değil, yedek kulübesinde görürsünüz."', fx: { fame: 6, trust: -3, morale: -1 } }];
     } else if (kind === 'award') {
       q = fill('"{a} ödülünü {r} kazandı. Bu yarışı kaybetmek nasıl bir duygu?"', { a: extra.award, r: rv });
-      a = [{ t: `"${rs}'yi tebrik ederim. Seneye ben alacağım."`, fx: { morale: 4, fame: 2 } },
-        { t: '"Bireysel ödüller beni ilgilendirmiyor, takım önemli."', fx: { trust: 4, morale: 1 } },
+      a = [{ t: `"${rs}'yi tebrik ederim. Seneye ben alacağım."`, fx: { morale: 4, fame: 2, trust: -1 } },
+        { t: '"Bireysel ödüller beni ilgilendirmiyor, takım önemli."', fx: { trust: 4, morale: 1, fame: -2 } },
         { t: '"Jüri yanlış karar verdi, herkes bunu biliyor."', fx: { fame: 5, morale: -2, trust: -2 } }];
     } else {
       // genel karşılaştırma
@@ -445,8 +445,8 @@
       pool.push('"Seçmelerden beri {r} ile kıyaslanıyorsun. Bu rekabet seni nasıl etkiliyor?"', '"Taraftarlar ikiye bölündü: sen mi daha iyisin, {r} mi?"',
         '"Bir gün {r} ile aynı takımda oynamak ister misin?"');
       q = fill(pick(pool), { r: rv, rs, rg, sg });
-      a = [{ t: '"Rekabet ikimizi de daha iyi yapıyor. Ona saygım var."', fx: { morale: 3, trust: 2 } },
-        { t: '"Kariyerimin sonunda kimin daha büyük olduğunu göreceğiz."', fx: { fame: 3, morale: 2 } },
+      a = [{ t: '"Rekabet ikimizi de daha iyi yapıyor. Ona saygım var."', fx: { morale: 3, trust: 2, fame: -1 } },
+        { t: '"Kariyerimin sonunda kimin daha büyük olduğunu göreceğiz."', fx: { fame: 3, morale: 2, trust: -1 } },
         { t: `"${rs} benim gölgemde kalmaya mahkûm."`, fx: { fame: 6, morale: 1, trust: -3 } }];
     }
     const m = I.msg('press', kind === 'derby' ? 'Derbi öncesi basın' : kind === 'meet' ? 'Rakip düellosu öncesi' : 'Basın sizi karşılaştırıyor', q, { icon: kind === 'derby' ? '🔥' : '🎤', choices: a });
@@ -1025,25 +1025,6 @@
     if (r && !r.retired && opp === r.club) out += `<span class="ka-pill">⚔️ ${esc(r.name)}${r.inj > 0 ? ' · Sakat' : ''}</span>`;
     out += '</div>';
     if (!d && (!r || r.retired || opp !== r.club)) return '';
-    return out;
-  });
-  // Maç sonu: düello & derbi
-  X.slot('post', (ctx) => {
-    const m = ctx && ctx.m; if (!m) return '';
-    let out = '';
-    if (m.cxDerby) {
-      const x = m.cxDerby;
-      const eff = [x.mo ? `Moral ${x.mo > 0 ? '+' : ''}${Math.round(x.mo)}` : '', x.tr ? `Güven ${x.tr > 0 ? '+' : ''}${r1(x.tr)}` : '', x.fa ? `Popülerlik ${x.fa > 0 ? '+' : ''}${r1(x.fa)}` : ''].filter(Boolean).join(' · ');
-      out += `<section class="ka-card"><div class="ka-h">🔥 ${esc(x.name)} <span class="cxrival-lv">${lvTxt(x.lvl)}</span></div>
-        <div class="ka-facts lg">${h.fact('Derbi Karnesi', `${x.rec.w}G ${x.rec.d}B ${x.rec.l}M`)}${h.fact('Derbi Golü', x.rec.goals)}${h.fact('Etki', eff || '—')}</div>
-        <p class="ka-muted">${m.outcome > 0 ? 'Derbi kazanılınca şehir senin. Bu hafta sokaklarda adın konuşulacak.' : m.outcome < 0 ? 'Derbi yenilgisi ağır: taraftar ve hoca bir tepki bekliyor.' : 'Derbide puanlar paylaşıldı; gerilim bir sonraki maça kaldı.'}</p></section>`;
-    }
-    if (m.cxRival) {
-      const x = m.cxRival, st = stR();
-      out += `<section class="ka-card"><div class="ka-h">⚔️ DÜELLO · ${esc(x.name)}</div>
-        <div class="cxrival-cmp2"><div class="ka-facts">${h.fact('Senin notun', m.rating.toFixed(1))}${h.fact('Gol', m.goals)}</div><span class="vs">${x.duel > 0 ? 'KAZANDIN' : x.duel < 0 ? 'KAYBETTİN' : 'BERABERE'}</span><div class="ka-facts">${h.fact('Rakibin notu', x.rating.toFixed(1))}${h.fact('Gol', x.rg)}</div></div>
-        <p class="ka-muted">Kafa kafaya: ${x.h2h.w}G ${x.h2h.d}B ${x.h2h.l}M${x.mo ? ` · Moral ${x.mo > 0 ? '+' : ''}${x.mo}` : ''}</p></section>`;
-    }
     return out;
   });
   // Sezon sonu töreni: rakibin sezonu

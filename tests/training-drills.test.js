@@ -30,7 +30,7 @@ function drill(kind, focus) {
     timeLimit: spec.time, drill: true, allowDraw: true,
   });
   let ended = false;
-  const ctx = { sim, meIdx: 0, side: 0, data: {}, hud: {}, R: { fx: { text() {} } },
+  const ctx = { sim, meIdx: 0, side: 0, data: {}, hud: { querySelector: () => ({}) }, R: { fx: { text() {} } },
     end: () => { ended = true; } };
   spec.setup(sim, ctx);
   const event = e => spec.hooks.onEvent?.(ctx, e);

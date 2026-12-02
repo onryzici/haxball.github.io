@@ -30,7 +30,14 @@
       this.wobble = Math.random() * 10;
     }
 
+    // noAbility: kariyer maçında yapay zeka yetenek kartı kullanmaz
     think(sim, idx) {
+      const o = this.decide(sim, idx);
+      if (this.noAbility) o.ab = 0;
+      return o;
+    }
+
+    decide(sim, idx) {
       this.t++;
       if (sim.phase === 'pens' && sim.pens) return this.penalty(sim, idx);
       let botSet = BOTS.get(sim); if (!botSet) BOTS.set(sim, botSet = new Set()); botSet.add(idx);

@@ -74,6 +74,8 @@
     rating: { icon: '📈', t: (n) => `Maç notu ${(+n).toFixed(1).replace('.', ',')}+`, fin: true },
     motm: { icon: '⭐', t: () => 'Maçın adamı ol', fin: true },
   };
+  // hedef türü → uygulama ikonu (assets/icons/toparlak)
+  const GOAL_ICON = { goals: 'ball', assists: 'assist', contrib: 'target', sot: 'goal', passes: 'repeat', tackles: 'shield', clean: 'wall', win: 'trophy', unbeaten: 'handshake', rating: 'rise', motm: 'star' };
   const QUOTES = {
     goals: ['Ceza sahasında soğukkanlı ol. Golü senden bekliyorum.', 'Bugün fileleri sen havalandıracaksın, buna inanıyorum.'],
     sot: ['Kaleyi yokla, şut çekmekten korkma.', 'Fırsat bulduğunda vur. Kaleciyi sına.'],
@@ -482,29 +484,32 @@
       injectCss();
       const u = ctx.u; if (!ctx.plays || !plays(u)) return '';
       const cur = ensure(u); if (!cur) return '';
-      if (ctx.expanded) return `<section class="ka-pm-objectives" aria-label="Hocanın hedefleri">
-        <ul>${cur.list.map(o => `<li><span aria-hidden="true">${DEFS[o.k]?.icon || '•'}</span>
-          <b>${esc(objText(o))}</b>${o.key ? '<small>Hocanın önceliği</small>' : ''}</li>`).join('')}</ul></section>`;
+      if (ctx.expanded) {
+        // maç önü: hocanın sözü + her hedef için büyük ikonlu kart (zorluk, ödül, öncelik)
+        const sub = u.role === 'sub', nat = !!u.fx.nat;
+        const icon = (k) => TP.Icons && TP.Icons.markup ? TP.Icons.markup(GOAL_ICON[k] || 'target') : (DEFS[k]?.icon || '•');
+        return `<section class="ka-pmg" aria-label="Hocanın hedefleri">
+          <div class="ka-pmg-coach">${TP.Icons && TP.Icons.markup ? TP.Icons.markup('coach') : ''}<p><small>Hocanın hedefleri</small>"${esc(cur.quote)}"</p></div>
+          <div class="ka-pmg-list">${cur.list.map(o => `<div class="ka-pmg-it${o.key ? ' key' : ''}">
+            ${o.key ? '<em>Öncelik</em>' : ''}<span class="ka-pmg-ic" aria-hidden="true">${icon(o.k)}</span>
+            <b>${esc(objText(o))}</b>
+            <span class="ka-pmg-d" title="Zorluk ${o.d}/3" aria-label="Zorluk ${o.d}/3">${'<i class="on">★</i>'.repeat(o.d)}${'<i>☆</i>'.repeat(3 - o.d)}</span>
+            <span class="ka-pmg-rw">${potential(o, sub, nat).split(' · ').map(t => `<span>${esc(t)}</span>`).join('')}</span></div>`).join('')}</div>
+          ${cur.list.some(o => o.key) ? '<p class="ka-pmg-note">Öncelikli hedef kaçarsa hocanın güveni ve moralin düşer.</p>' : ''}</section>`;
+      }
       return `<div class="ka-pm-goals" aria-label="Hocanın hedefleri">${cur.list.map(o => `<details>
         <summary title="${esc(objText(o))}" aria-label="${esc(objText(o))}">${DEFS[o.k]?.icon || '•'}</summary>
         <small>${esc(objText(o))} · +${18 + 14 * o.d} XP</small></details>`).join('')}</div>`;
     });
     // ---- maç sonu
-    X.slot('post', (ctx) => {
+    X.slot('postGoals', (ctx) => {
       injectCss();
-      const m = ctx.m, o = m && m.cxobj; if (!o) return '';
-      const head = o.all ? '<span class="ka-pill g">KUSURSUZ · tüm hedefler</span>' : o.keyFail ? '<span class="ka-pill red">Öncelikli hedef kaçtı</span>' : '';
-      const rate = o.played && o.live != null ? `<div class="ka-facts">${UI.h.fact('Canlı not', o.live.toFixed(1))}${UI.h.fact('Formül', o.core.toFixed(1))}${UI.h.fact('Maç notu', o.rating.toFixed(1))}</div>` : '';
-      return `<div class="ka-grid two"><section class="ka-card cxobj-card"><div class="ka-h">MAÇ HEDEFLERİ <small>${o.done}/${o.total} tamamlandı</small></div>
-        <div class="cxobj-list">${o.rows.map(r => `<div class="cxobj-row ${r.ok ? 'ok' : 'no'}"><span>${r.icon}</span>
+      const o = ctx.m && ctx.m.cxobj; if (!o) return '';
+      const head = o.all ? '<span class="ka-pill g">Kusursuz</span>' : o.keyFail ? '<span class="ka-pill red">Öncelik kaçtı</span>' : '';
+      return `<div class="cxobj-list">${o.rows.map(r => `<div class="cxobj-row ${r.ok ? 'ok' : 'no'}"><span>${r.icon}</span>
           <div>${esc(r.txt)}${r.key ? '<em>ÖNCELİK</em>' : ''}<small>${esc(r.v)}</small></div>
           <span class="cxobj-res"><b>${r.ok ? '✓' : '✗'}</b><small>${esc(rewardTxt(r))}</small></span></div>`).join('')}</div>
-        <div class="cxobj-sum">${head}${o.simulated ? '<span class="ka-pill">simüle</span>' : ''}</div></section>
-        <section class="ka-card cxobj-card"><div class="ka-h">HEDEF ÖDÜLLERİ</div>
-          <div class="ka-facts lg">${UI.h.fact('Tamamlanan', `${o.done}/${o.total}`)}${UI.h.fact('XP', '+' + o.xp)}${UI.h.fact('Güven', (o.trust > 0 ? '+' : '') + String(o.trust).replace('.', ','))}${UI.h.fact('Moral', (o.morale > 0 ? '+' : '') + String(o.morale).replace('.', ','))}</div>
-          ${rate}
-          <p class="ka-muted">${o.played ? (o.moments ? 'Önemli anlardaki performansın canlı nota işlendi; maç notu canlı not (%70) ve istatistik formülünün (%30) birleşimidir.' : 'Maç notu, maç boyunca gördüğün canlı not (%70) ile istatistik formülünün (%30) birleşimidir.') : 'Simüle edilen maçta hedefler istatistiklerine göre değerlendirildi (XP %70).'}</p>
-</section></div>`;
+        <div class="cxobj-sum"><span class="ka-pill">${o.done}/${o.total} tamamlandı</span>${head}</div>`;
     });
   }
 

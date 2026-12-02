@@ -34,10 +34,12 @@
 //   buyPerk(id), sellPerk(id) -> {ok,msg}
 //   setOption(k, v)  (matchTime 120..300)
 // Transfer & sözleşme
-//   offers() -> [teklif], acceptOffer(id), rejectOffer(id), negotiate(id, 'wage'|'role'|'years') -> {ok,msg,offer}
+//   offers() -> [teklif], acceptOffer(id), rejectOffer(id), offerInterest(o) -> {lv,label}
+//   dealTerms(id, 'wage'|'role'|'years', level) -> {wage,role,years,zone,tries,speed,walk}, openDeal(id, what, level), closeDeal(id, won) -> {ok,msg,offer,withdrawn}
 //   requestTransfer() -> {ok,msg}, value(), windowOpen()
 // Gelen kutusu
-//   inbox() (yeni -> eski), unread(), markRead(id), markAllRead(), answer(id, idx) -> {ok,msg}
+//   inbox() (yeni -> eski), unread(), markRead(id), markAllRead(), answer(id, idx) -> {ok,msg}  (m.applied = [{k,from,to}])
+//   choiceEffects(fx) -> [{ k, delta, from, to, gain, short }]  (cevap önizlemesi, 0..100 sınırıyla), effectText(list)
 // Tablolar / takvim
 //   table(lid) -> [{ id,name,short,p,w,d,l,gf,ga,gd,pts,form,me,zone }], leagues() -> [lig], myLeague()
 //   calendar() -> [{ i,kind,label,compName,fx,res,mine }], played() -> bu sezon oynadığım maçlar
@@ -585,6 +587,20 @@
     const wIn = (i - Math.ceil(m * total / 10)) + 1;
     return MONTHS[m] + ' ' + (START_YEAR + S.season - 1 + (m >= 5 ? 1 : 0)) + ' · ' + Math.max(1, wIn) + '. hf';
   }
+  // haftanın takvim günü: her ayın haftaları aya eşit yayılır, gün türe göre seçilir (lig cmt, Avrupa çar, kupa salı…)
+  const KIND_DOW = { L: 6, E: 3, C: 2, I: 5, pre: 1, win: 1, end: 0 };
+  function weekDate(i) {
+    i = i == null ? S.week : i;
+    const total = TEMPLATE.length, y0 = START_YEAR + S.season - 1;
+    const at = (y, m, d) => { const t = new Date(y, m, d); return { y: t.getFullYear(), m: t.getMonth(), d: t.getDate(), dow: t.getDay() }; };
+    if (i >= total) return at(y0 + 1, 5, 10 + (i - total) * 4);
+    const m = Math.floor(i * 10 / total);
+    const first = Math.ceil(m * total / 10), n = Math.ceil((m + 1) * total / 10) - first, k = i - first;
+    const y = y0 + (m >= 5 ? 1 : 0), jm = (7 + m) % 12, dim = new Date(y, jm + 1, 0).getDate();
+    const ws = n > 1 ? 1 + Math.round(k * (dim - 7) / (n - 1)) : 8;
+    const e = entry(i), dow = KIND_DOW[e && e.k] != null ? KIND_DOW[e.k] : 6;
+    return at(y, jm, ws + (dow - new Date(y, jm, ws).getDay() + 7) % 7);
+  }
   function cupRoundIdx(cup, n) { const r = n - (4 - cup.R); return r >= 0 && r < cup.R ? r : -1; }
   function koName(left) { return left === 2 ? 'Final' : left === 4 ? 'Yarı Final' : left === 8 ? 'Çeyrek Final' : left === 16 ? 'Son 16' : left === 32 ? 'Son 32' : 'Tur'; }
   function euroStage(n) { if (!S.euro) return null; if (n < 6) return { g: true, md: n }; const k = n - 6 - (3 - S.euro.KOR); return k >= 0 ? { g: false, k } : null; }
@@ -844,13 +860,14 @@
     if (S.week >= S.cal.length) { newSeason(); startWeek(); save(); return { kind: 'newSeason', newSeason: true, news: [], levelUps: 0 }; }
     const e = entry();
     if (!S.cur || S.cur.week !== S.week) S.cur = { week: S.week, role: decideRole() };
-    const lastMessageId = S.mid;
     const rep = { kind: e.k, label: weekLabel(), match: null, training: null, levelUps: 0, news: [], ceremony: null, retired: false, newSeason: false };
     const lvl0 = S.p.level, xp0 = S.p.xp;
     const { trust: trust0, morale: morale0, fame: fame0 } = S.p;
-    rep.xpBefore = { level: lvl0, xp: xp0, need: xpNeed(lvl0) };
     const fx = myFixture();
     const plays = fx && (S.cur.role === 'start' || S.cur.role === 'sub');
+    const table0 = fx && fx.comp === 'league' && S.L[club(S.club).league];
+    const leaguePos = () => sortIds(table0.tab, Object.keys(table0.tab)).indexOf(S.club) + 1;
+    const pos0 = table0 && table0.tab[S.club].p ? leaguePos() : null;
     if (e.k === 'end') {
       rep.ceremony = seasonEnd();
       if (S.phase === 'retired') { rep.retired = true; save(); return rep; }
@@ -870,10 +887,10 @@
     // milli maç (benim maçım değilse simüle et)
     if (e.k === 'I' && S.natFx && !(fx && fx.nat)) S.natFx = null;
     simulateWeek(fx && (plays || fx) ? fx : null);
+    if (table0) rep.leaguePos = { from: pos0, to: leaguePos() };
     if (e.k !== 'end') weekly(rep);
     fire('week', rep);
     if (rep.news.length) msg('club', 'Haftalık gelişmeler', rep.news.join('\n'), { icon: '📋' });
-    rep.headlines = S.inbox.filter(m => m.id > lastMessageId && m.type === 'news').slice(0, 3).map(m => m.id);
     rep.levelUps = S.p.level - lvl0;
     rep.xpEarned = S.p.xp - xp0;
     for (let lv = lvl0; lv < S.p.level; lv++) rep.xpEarned += xpNeed(lv);
@@ -1111,23 +1128,32 @@
   function eventQ() {
     const E = D().EVENTS || []; if (!E.length) return;
     const ev = pick(E);
-    msg('event', ev.title, ev.body, { icon: ev.icon || '📱', choices: (ev.a || []).map(a => ({ t: a.t, fx: { morale: a.morale || 0, trust: a.trust || 0, fame: a.fame || 0, fitness: a.fitness || 0, money: a.money || 0 } })) });
+    // para bedeli haftalık maaşın katı: amatörde de yıldızda da aynı ağırlıkta
+    const weekly = Math.max(25, S.contract ? S.contract.wage : 0);
+    const cash = (w) => w ? Math.round(w * weekly / 10) * 10 : 0;
+    msg('event', ev.title, ev.body, { icon: ev.icon || '📱', choices: (ev.a || []).map(a => ({ t: a.t, fx: { morale: a.morale || 0, trust: a.trust || 0, fame: a.fame || 0, fitness: a.fitness || 0, money: cash(a.wage) } })) });
+  }
+  // cevap etkisi: şu anki değerden 0..100 sınırına göre gerçekte ne kadar değişeceği (para sınırsız)
+  const FX_KEYS = ['morale', 'trust', 'fame', 'fitness', 'money'];
+  const FX_LABEL = { morale: 'Moral', trust: 'Güven', fame: 'Popülerlik', fitness: 'Kondisyon', money: 'Para' };
+  function choiceEffects(fx) {
+    return FX_KEYS.filter(k => fx && fx[k]).map(k => {
+      const from = S.p[k], to = k === 'money' ? from + fx[k] : clamp(from + fx[k], 0, 100);
+      return { k, delta: fx[k], from, to, gain: to - from, short: k === 'money' && to < 0 };
+    });
+  }
+  function effectText(list) {
+    return list.filter(e => e.gain).map(e => `${FX_LABEL[e.k]} ${e.gain > 0 ? '+' : ''}${e.k === 'money' ? money(e.gain) : r1(e.gain)}`).join(' · ') || 'Etkisi yok';
   }
   function answer(id, idx) {
     const m = S.inbox.find(x => x.id === id); if (!m || !m.choices || m.done != null) return { ok: false, msg: 'Bu mesaj zaten cevaplandı.' };
     const c = m.choices[idx]; if (!c) return { ok: false, msg: 'Geçersiz seçim.' };
-    const fx = c.fx || {};
-    if (fx.money && fx.money < 0 && S.p.money + fx.money < 0) return { ok: false, msg: 'Bunun için yeterli paran yok.' };
-    S.p.morale = clamp(S.p.morale + (fx.morale || 0), 0, 100);
-    S.p.trust = clamp(S.p.trust + (fx.trust || 0), 0, 100);
-    S.p.fame = clamp(S.p.fame + (fx.fame || 0), 0, 100);
-    S.p.fitness = clamp(S.p.fitness + (fx.fitness || 0), 0, 100);
-    S.p.money += fx.money || 0;
+    const fx = choiceEffects(c.fx);
+    if (fx.some(e => e.short)) return { ok: false, msg: 'Bunun için yeterli paran yok.' };
+    for (const e of fx) S.p[e.k] = e.to;
     m.done = idx; m.read = true;
-    const parts = [];
-    const lab = { morale: 'Moral', trust: 'Güven', fame: 'Popülerlik', fitness: 'Kondisyon', money: 'Para' };
-    for (const k in lab) if (fx[k]) parts.push(`${lab[k]} ${fx[k] > 0 ? '+' : ''}${k === 'money' ? money(fx[k]) : fx[k]}`);
-    m.reply = parts.join(' · ') || 'Etkisi yok';
+    m.applied = fx.map(({ k, from, to }) => ({ k, from, to }));
+    m.reply = effectText(fx);
     save();
     return { ok: true, msg: m.reply };
   }
@@ -1257,21 +1283,54 @@
     save();
     return { ok: true, msg: 'Teklif reddedildi.' };
   }
-  function negotiate(id, what) {
-    const o = S.offers.find(x => x.id === id); if (!o) return { ok: false, msg: 'Teklif bulunamadı.' };
-    if (o.negotiated) return { ok: false, msg: 'Bu teklif için zaten pazarlık yaptın.' };
-    o.negotiated = true;
-    const want = what === 'role' ? 0.55 : what === 'years' ? 0.75 : 0.62;
-    const p = clamp(want * (0.6 + o.interest) + (formAvg() - 6.8) * 0.08, 0.1, 0.92);
-    if (rnd() < p) {
-      if (what === 'role' && o.role < 4) { o.role++; o.wage = Math.round(o.wage * 1.12 / 5) * 5; }
-      else if (what === 'years') { o.years = o.years >= 3 ? Math.max(1, o.years - 1) : o.years + 1; o.wage = Math.round(o.wage * 1.05 / 5) * 5; }
-      else o.wage = Math.round(o.wage * (1.12 + rnd() * 0.1) / 5) * 5;
+  // pazarlık: oyuncu ne istediğini seçer (dealTerms), sonucu arayüzdeki mini oyun belirler (closeDeal)
+  const WAGE_ASK = [0, 0.1, 0.2, 0.35], WAGE_GREED = [0, 0.25, 0.5, 0.85];
+  function offerInterest(o) {
+    const v = o.interest ?? 0.6;
+    return v >= 0.8 ? { lv: 3, label: 'Yüksek' } : v >= 0.65 ? { lv: 2, label: 'Orta' } : { lv: 1, label: 'Düşük' };
+  }
+  function dealAsk(o, what, level) {
+    if (what === 'wage' && WAGE_ASK[level]) return { greed: WAGE_GREED[level], wage: Math.round(o.wage * (1 + WAGE_ASK[level]) / 5) * 5, role: o.role, years: o.years };
+    const step = level - o.role;
+    if (what === 'role' && step >= 1 && step <= 2 && level <= 4) return { greed: step === 1 ? 0.5 : 0.9, role: level, wage: Math.round(o.wage * (1 + 0.12 * step) / 5) * 5, years: o.years };
+    const d = Math.abs(level - o.years);
+    if (what === 'years' && d && level >= 1 && level <= 5) return { greed: Math.min(0.8, 0.2 + 0.15 * d), years: level, wage: o.wage, role: o.role };
+    return null;
+  }
+  // zone: ibrenin durması gereken bölgenin genişliği (0..1), tries: deneme hakkı, speed: ibre hızı (bar/sn), walk: başarısızlıkta masadan kalkma olasılığı
+  function dealTerms(id, what, level) {
+    const o = S.offers.find(x => x.id === id);
+    if (!o || (o.negotiated && !(o.deal && o.deal.what === what && o.deal.level === level))) return null;
+    const a = dealAsk(o, what, level); if (!a) return null;
+    const i = clamp(((o.interest ?? 0.6) - 0.5) / 0.4, 0, 1);
+    return Object.assign(a, { what, level,
+      zone: clamp(0.06 + 0.13 * i + 0.1 * (1 - a.greed) + (formAvg() - 6.8) * 0.03, 0.05, 0.3),
+      tries: offerInterest(o).lv,
+      speed: 0.75 + 0.6 * a.greed,
+      walk: o.kind === 'trial' || o.kind === 'renew' || S.phase === 'signing' ? 0 : 0.1 + 0.35 * a.greed });
+  }
+  // masaya oturunca hak kullanılmış sayılır: oyun yarıda bırakılırsa teklif aynen kalır
+  function openDeal(id, what, level) {
+    const t = dealTerms(id, what, level); if (!t) return null;
+    const o = S.offers.find(x => x.id === id);
+    o.negotiated = true; o.deal = { what, level };
+    save();
+    return t;
+  }
+  function closeDeal(id, won) {
+    const o = S.offers.find(x => x.id === id);
+    const t = o && o.deal && dealTerms(id, o.deal.what, o.deal.level);
+    if (!t) return { ok: false, msg: 'Bu teklif için pazarlık yapılamaz.' };
+    delete o.deal;
+    if (won) {
+      o.wage = t.wage; o.role = t.role; o.years = t.years;
       save();
       return { ok: true, msg: 'Kulüp şartlarını kabul etti!', offer: o };
     }
-    const walk = o.kind !== 'trial' && o.kind !== 'renew' && rnd() < 0.3 && !(S.phase === 'signing');
-    if (walk && (S.club || S.offers.length > 1)) { S.offers = S.offers.filter(x => x.id !== id); save(); return { ok: false, msg: `${clubName(o.club)} pazarlıktan çekildi ve teklifini geri aldı.`, withdrawn: true }; }
+    if (t.walk && (S.club || S.offers.length > 1) && rnd() < t.walk) {
+      S.offers = S.offers.filter(x => x.id !== id); save();
+      return { ok: false, msg: `${clubName(o.club)} pazarlıktan çekildi ve teklifini geri aldı.`, withdrawn: true };
+    }
     save();
     return { ok: false, msg: 'Kulüp şartlarını değiştirmeyi reddetti. Teklif aynen masada.', offer: o };
   }
@@ -1446,6 +1505,24 @@
     return reps;
   }
 
+  // takvimde seçilen haftaya kadar ilerle (aradaki maçlar simüle edilir); sakatlık, yeni teklif ya da törende durur.
+  // yanıt bekleyen mesajlarda durmaz: gelen kutusunda kalırlar
+  function advanceTo(target) {
+    const reps = [];
+    if (!S || S.phase !== 'season') return reps;
+    target = Math.min(target, S.cal.length - 1);
+    while (S && S.phase === 'season' && S.week < target) {
+      if (TP.CareerJourney && TP.CareerJourney.deadline()) break;
+      const before = S.mid;
+      const r = finishWeek(null);
+      if (!r) break;
+      reps.push(r);
+      if (r.ceremony || r.retired || r.newSeason || r.recovered || (r.training && r.training.injury) || (r.match && r.match.injury)) break;
+      if (S.offers.some(o => o.id > before)) break;
+    }
+    return reps;
+  }
+
   // ---------------------------------------------------------------- oyuncu işlemleri
   function upgradeAttr(k) {
     if (!(k in S.p.attr)) return { ok: false, msg: '' };
@@ -1537,7 +1614,7 @@
     const out = [];
     for (let i = 0; i < S.cal.length; i++) {
       const e = entry(i);
-      const it = { i, kind: e.k, label: weekLabel(i), past: i < S.week, now: i === S.week };
+      const it = { i, kind: e.k, label: weekLabel(i), date: weekDate(i), past: i < S.week, now: i === S.week };
       const pl = S.played.find(x => x.i === i);
       if (pl) { it.played = pl; it.compName = pl.compName; it.h = pl.h; it.a = pl.a; }
       else if (i >= S.week) {
@@ -1588,22 +1665,40 @@
       legend: legendTier() };
   }
   function summaryExt() { const s = careerSummary(); if (s) fire('summary', s); return s; }
-  function legendTier() {
-    const sc = S.p.peak * 1 + S.trophies.length * 3 + S.awards.length * 5 + S.cs.goals * 0.05 + S.nat.caps * 0.2;
-    return sc > 150 ? 'Efsane' : sc > 120 ? 'Dünya Yıldızı' : sc > 100 ? 'Yıldız' : sc > 85 ? 'Saygın Profesyonel' : sc > 70 ? 'Emektar' : 'Amatör Ruh';
+  // statü basamağı için puan `min`'i aşmalı; coachRep teknik direktörlüğe başlarken itibarın tabanı (cx_manager)
+  const LEGEND_TIERS = [
+    { name: 'Amatör Ruh', min: -Infinity, coachRep: 6 },
+    { name: 'Emektar', min: 70, coachRep: 14 },
+    { name: 'Saygın Profesyonel', min: 85, coachRep: 24 },
+    { name: 'Yıldız', min: 100, coachRep: 36 },
+    { name: 'Dünya Yıldızı', min: 120, coachRep: 48 },
+    { name: 'Efsane', min: 150, coachRep: 60 },
+  ];
+  function legendInfo() {
+    const parts = [
+      { id: 'peak', name: 'Zirve güç', n: S.p.peak, per: 1 },
+      { id: 'trophies', name: 'Kupa', n: S.trophies.length, per: 3 },
+      { id: 'awards', name: 'Bireysel ödül', n: S.awards.length, per: 5 },
+      { id: 'goals', name: 'Kulüp golü', n: S.cs.goals, per: 0.05 },
+      { id: 'caps', name: 'Milli maç', n: S.nat.caps, per: 0.2 },
+    ].map(x => Object.assign(x, { pts: x.n * x.per }));
+    const score = parts.reduce((sum, x) => sum + x.pts, 0);
+    let lv = 0; while (lv + 1 < LEGEND_TIERS.length && score > LEGEND_TIERS[lv + 1].min) lv++;
+    return { score, lv, tier: LEGEND_TIERS[lv].name, parts, next: LEGEND_TIERS[lv + 1] || null };
   }
+  function legendTier() { return legendInfo().tier; }
 
   TP.Career = {
     ATTRS, ATTR_NAMES, ATTR_SHORT, POS, ROLES, ROLE_TXT, START_YEAR,
     modsFromAttr, modsFromRating, clubName, clubShort, leagueName, cupName, nationName, club, nation, money, ovrOf,
     slots, load, save, remove, active: () => !!S, state: () => S, close: () => { S = null; },
     newCareer, trialList, trialSpec, submitTrial, finishTrials,
-    upcoming, matchSpec, matchDuration, finishWeek, simulateMyMatch, advanceToMatch, continueAfterCeremony, retire, canRetire, careerSummary,
+    upcoming, matchSpec, matchDuration, finishWeek, simulateMyMatch, advanceToMatch, advanceTo, continueAfterCeremony, retire, canRetire, careerSummary, LEGEND_TIERS, legendInfo: () => S ? legendInfo() : null,
     player, attrCost: (k) => attrCost(k), canRaise, canUpgrade: (k) => !!S && S.p.dp >= attrCost(k) && canRaise(k), upgradeAttr, unlockCard, toggleCard,
     trainingAgeFactor, setTraining, trainingDrillSpec, submitTrainingDrill, buyPerk, sellPerk, setOption, training: () => trainingDef(S.p.training),
-    offers, acceptOffer, rejectOffer, negotiate, requestTransfer, value: () => valueOf(), windowOpen: () => !!S && windowOpen(),
-    inbox, inboxMessages, unread, markRead, markAllRead, archiveReadMessages, answer,
-    table, leagues, myLeague, calendar, played, euroInfo, tourInfo, cupInfo, cups, nationInfo, weekLabel: (i) => weekLabel(i),
+    offers, acceptOffer, rejectOffer, offerInterest, dealTerms, openDeal, closeDeal, requestTransfer, value: () => valueOf(), windowOpen: () => !!S && windowOpen(),
+    inbox, inboxMessages, unread, markRead, markAllRead, archiveReadMessages, answer, choiceEffects: (fx) => S ? choiceEffects(fx) : [], effectText,
+    table, leagues, myLeague, calendar, played, euroInfo, tourInfo, cupInfo, cups, nationInfo, weekLabel: (i) => weekLabel(i), weekDate: (i) => weekDate(i),
     matchRating, // test/yardımcı
     // eklenti API'si
     use, ext: extSt, fire, addHook, careerSummaryExt: summaryExt,

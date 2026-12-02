@@ -937,7 +937,7 @@
   // =====================================================================================================
   if (typeof document === 'undefined' || !TP.CareerUI || !TP.CareerUI.ext) return;
   const UIx = TP.CareerUI.ext, H = TP.CareerUI.h, esc = H.esc;
-  const ui = { cel: null, celFilter: 'open', spSel: null, recTab: 'p' };
+  const ui = { cel: null, celFilter: 'open', spSel: null, recTab: 'p', troSel: null };
   const rerender = () => TP.CareerUI.render();
   const toast = (m, ms) => TP.CareerUI.toast(m, ms);
   const sfx = (ok) => { try { const A = TP.Audio; if (A) ok ? A.uiOk() : A.ui(); } catch (e) {} };
@@ -996,22 +996,108 @@
 #careerScreen .cxstyle-cond em.g { color: var(--ka-green-t); } #careerScreen .cxstyle-cond em.r { color: var(--ka-red); }
 #careerScreen .cxstyle-offer { display: grid; grid-template-columns: 34px minmax(0,1.4fr) 90px 90px 60px; gap: 10px; align-items: center; }
 /* kupa odası */
-#careerScreen .cxstyle-cab { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 0; }
-#careerScreen .cxstyle-tro { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 6px 14px; min-width: 0; }
-#careerScreen .cxstyle-tro canvas { width: 100%; height: 150px; display: block; }
-#careerScreen .cxstyle-tro b { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; margin-top: 8px; line-height: 1.2; }
-#careerScreen .cxstyle-tro .yrs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; }
-#careerScreen .cxstyle-tro .yrs span { font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--ka-line2); color: var(--ka-dim); }
-#careerScreen .cxstyle-tro.ghost { opacity: .5; }
-#careerScreen .cxstyle-tro.ghost b { color: var(--ka-dim); }
-#careerScreen .cxstyle-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
-#careerScreen .cxstyle-med { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
-#careerScreen .cxstyle-med canvas { width: 86px; height: 104px; display: block; }
-#careerScreen .cxstyle-med b { font-size: 12px; font-weight: 800; line-height: 1.2; }
-#careerScreen .cxstyle-med small { font-size: 11px; color: var(--ka-dim); }
-#careerScreen .cxstyle-rec .ka-lrow { grid-template-columns: minmax(0,1.5fr) 74px minmax(0,1.1fr) 56px; }
-#careerScreen .cxstyle-rec .ka-lrow.me b { color: var(--ka-acc-t); }
-#careerScreen .cxstyle-rec .ka-lrow .v { font-weight: 900; font-size: 15px; }
+#careerScreen .cxtr-hero { position: relative; overflow: hidden; border-radius: var(--e-r); background: var(--e-navy) var(--tr-bg, url(assets/art/trophy-bg.jpg)) right top / cover no-repeat; box-shadow: var(--e-shadow); color: #fff; padding: 26px 32px 18px; }
+#careerScreen .cxtr-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(10,20,44,.94) 0%, rgba(10,20,44,.6) 40%, rgba(10,20,44,.1) 75%), linear-gradient(0deg, rgba(10,20,44,.85) 0%, rgba(10,20,44,0) 55%); pointer-events: none; }
+#careerScreen .cxtr-head { position: relative; max-width: 560px; }
+#careerScreen .cxtr-head small { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+#careerScreen .cxtr-head h2 { margin: 4px 0 8px; color: #fff; font-family: var(--e-display); font-size: 64px; line-height: .9; text-transform: uppercase; text-shadow: 0 4px 24px rgba(0,0,0,.4); }
+#careerScreen .cxtr-head p { margin: 0; font-size: 15px; color: rgba(255,255,255,.78); }
+#careerScreen .cxtr-head p b { color: #fff; }
+#careerScreen .cxtr-stats { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+#careerScreen .cxtr-stats span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); font-size: 13px; font-weight: 700; color: rgba(255,255,255,.8); backdrop-filter: blur(4px); }
+#careerScreen .cxtr-stats .tp-icon { width: 24px; height: 24px; }
+#careerScreen .cxtr-stats b { font-family: var(--e-display); font-size: 18px; color: #fff; }
+#careerScreen .cxtr-shelf { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 22px; }
+#careerScreen .cxtr-img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+#careerScreen .cxtr-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 0 6px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; animation: cxtrIn .5s cubic-bezier(.2,.9,.25,1.1) both; animation-delay: calc(var(--i) * 45ms); }
+@keyframes cxtrIn { from { opacity: 0; transform: translateY(14px); } }
+#careerScreen .cxtr-stand { position: relative; display: block; width: 100%; height: 150px; }
+#careerScreen .cxtr-stand::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 120%; height: 100%; transform: translateX(-50%); background: radial-gradient(ellipse 45% 60% at 50% 100%, rgba(255,214,102,.28), transparent 70%); opacity: 0; transition: opacity .25s; pointer-events: none; }
+#careerScreen .cxtr-stand .cxtr-img { position: relative; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); transition: transform .25s cubic-bezier(.2,.9,.25,1.2); transform-origin: 50% 100%; }
+#careerScreen .cxtr-hero .cxtr-item::after { content: ''; position: absolute; left: 0; right: 0; top: 150px; height: 10px; background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.06)); box-shadow: 0 6px 14px rgba(0,0,0,.35); pointer-events: none; }
+#careerScreen .cxtr-item b { margin-top: 16px; font-size: 13px; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: .3px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+#careerScreen .cxtr-item small { font-size: 12px; font-weight: 700; color: rgba(255,255,255,.65); font-variant-numeric: tabular-nums; }
+#careerScreen .cxtr-item:hover .cxtr-img, #careerScreen .cxtr-item.sel .cxtr-img { transform: scale(1.07); }
+#careerScreen .cxtr-item.sel .cxtr-stand::before, #careerScreen .cxtr-item:hover .cxtr-stand::before { opacity: 1; }
+#careerScreen .cxtr-item.sel b::after { content: ''; display: block; width: 28px; height: 4px; margin: 6px auto 0; border-radius: 2px; background: var(--e-acc); }
+#careerScreen .cxtr-item:focus-visible { outline: 2px solid var(--e-acc); outline-offset: -2px; border-radius: 12px; }
+#careerScreen .cxtr-x { position: absolute; right: 12%; top: 8px; padding: 2px 8px; border-radius: 999px; background: var(--e-acc); color: #fff; font-family: var(--e-display); font-style: normal; font-size: 16px; line-height: 1.2; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+#careerScreen .cxtr-item.locked .cxtr-img { filter: brightness(0) invert(1) opacity(.16) drop-shadow(0 0 1px rgba(255,255,255,.6)); }
+#careerScreen .cxtr-item.locked b { color: rgba(255,255,255,.6); }
+#careerScreen .cxtr-lock { position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(10,20,44,.75); border: 1px solid rgba(255,255,255,.25); color: rgba(255,255,255,.8); }
+#careerScreen .cxtr-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+#careerScreen .cxtr-dh { display: flex; align-items: center; gap: 18px; }
+#careerScreen .cxtr-dimg { flex: none; width: 116px; height: 116px; border-radius: 16px; background: radial-gradient(circle at 50% 70%, #FFF3C4, var(--e-soft) 70%); padding: 8px; }
+#careerScreen .cxtr-detail.locked .cxtr-dimg { background: var(--e-soft); }
+#careerScreen .cxtr-detail.locked .cxtr-dimg .cxtr-img { filter: grayscale(1) opacity(.4); }
+#careerScreen .cxtr-dh small { font-size: 12px; font-weight: 700; color: var(--e-mute); }
+#careerScreen .cxtr-dh h3 { margin: 2px 0 8px; font-family: var(--e-display); font-size: 36px; line-height: 1; text-transform: uppercase; }
+#careerScreen .cxtr-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+#careerScreen .cxtr-facts > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--e-soft); }
+#careerScreen .cxtr-facts small { font-size: 12px; font-weight: 700; color: var(--e-mute); }
+#careerScreen .cxtr-facts b { font-family: var(--e-display); font-size: 22px; line-height: 1.1; }
+#careerScreen .cxtr-mh { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 0 8px; }
+#careerScreen .cxtr-mh b { font-size: 15px; } #careerScreen .cxtr-mh small { font-size: 13px; font-weight: 700; color: var(--e-mute); }
+#careerScreen .cxtr-tl { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 3px solid var(--e-line); }
+#careerScreen .cxtr-tl li { position: relative; display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; }
+#careerScreen .cxtr-tl li::before { content: ''; position: absolute; left: -21px; top: 50%; width: 11px; height: 11px; margin-top: -6px; border-radius: 50%; background: var(--e-yellow); border: 2px solid var(--e-card); box-shadow: 0 0 0 1px var(--e-line2); }
+#careerScreen .cxtr-sz { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#careerScreen .cxtr-who { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+#careerScreen .cxtr-who b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#careerScreen .cxtr-who .ka-badge.xs { width: 24px; height: 24px; flex: none; }
+#careerScreen .cxtr-who .tp-icon { width: 24px; height: 24px; flex: none; }
+#careerScreen .cxtr-tl small { font-size: 12px; font-weight: 600; color: var(--e-mute); }
+#careerScreen .cxtr-perk, #careerScreen .cxtr-how { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--e-soft); font-size: 14px; }
+#careerScreen .cxtr-how { margin-top: 0; background: none; border: 1px dashed var(--e-line2); }
+#careerScreen .cxtr-perk .tp-icon, #careerScreen .cxtr-how .tp-icon { width: 36px; height: 36px; flex: none; }
+#careerScreen .cxtr-perk > span { flex: 1; }
+#careerScreen .cxtr-perk small { display: block; font-size: 12px; font-weight: 700; color: var(--e-mute); }
+#careerScreen .cxtr-perk b { font-size: 16px; }
+#careerScreen .cxtr-wallcard .ka-h small { margin-left: auto; font-size: 13px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+#careerScreen .cxtr-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+#careerScreen .cxtr-wall .cxtr-item { padding: 12px 6px 10px; border-radius: 14px; background: var(--e-soft); color: var(--e-ink); transition: background .2s, box-shadow .2s; }
+#careerScreen .cxtr-wall .cxtr-stand { height: 84px; }
+#careerScreen .cxtr-wall .cxtr-stand .cxtr-img { filter: drop-shadow(0 4px 6px rgba(10,20,44,.25)); }
+#careerScreen .cxtr-wall .cxtr-stand::before { background: radial-gradient(ellipse 40% 55% at 50% 100%, rgba(255,196,0,.35), transparent 70%); }
+#careerScreen .cxtr-wall .cxtr-item b { margin-top: 8px; font-size: 12px; text-transform: none; letter-spacing: 0; text-shadow: none; }
+#careerScreen .cxtr-wall .cxtr-item small { color: var(--e-mute); }
+#careerScreen .cxtr-wall .cxtr-item.sel { background: var(--e-card); box-shadow: 0 0 0 2px var(--e-acc), var(--e-shadow); }
+#careerScreen .cxtr-wall .cxtr-x { right: 4px; top: 0; font-size: 13px; }
+#careerScreen .cxtr-wall .cxtr-item.locked { background: none; border: 1px dashed var(--e-line2); }
+#careerScreen .cxtr-wall .cxtr-item.locked .cxtr-img { filter: brightness(0) opacity(.12); }
+#careerScreen .cxtr-wall .cxtr-item.locked b { color: var(--e-mute); }
+#careerScreen .cxtr-wall .cxtr-lock { background: var(--e-card); border-color: var(--e-line2); color: var(--e-mute); }
+#careerScreen .cxtr-sub { margin: -2px 0 10px; font-size: 13px; color: var(--e-mute); }
+#careerScreen .cxtr-recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+#careerScreen .cxtr-rec { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--e-soft); }
+#careerScreen .cxtr-rec > .tp-icon { width: 34px; height: 34px; margin-bottom: 4px; }
+#careerScreen .cxtr-rec > b { font-family: var(--e-display); font-size: 30px; line-height: 1; }
+#careerScreen .cxtr-rec > span { font-size: 13px; font-weight: 700; line-height: 1.25; }
+#careerScreen .cxtr-rec small { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--e-mute); }
+#careerScreen .cxtr-rec small .tp-icon { width: 16px; height: 16px; }
+#careerScreen .cxtr-rec.me { background: var(--e-acc-soft); box-shadow: inset 0 0 0 1px var(--e-acc-line); }
+#careerScreen .cxtr-rec.me small { color: var(--ka-acc-t); font-weight: 800; }
+#careerScreen .cxtr-log { list-style: none; margin: 0; padding: 0; }
+#careerScreen .cxtr-log li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--e-line); }
+#careerScreen .cxtr-log li:first-child { border-top: 0; }
+#careerScreen .cxtr-log .tp-icon { width: 30px; height: 30px; flex: none; }
+#careerScreen .cxtr-log span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#careerScreen .cxtr-log span b { font-size: 14px; font-weight: 700; }
+#careerScreen .cxtr-log span small { font-size: 12px; color: var(--e-mute); }
+#careerScreen .cxtr-log em { font-style: normal; font-family: var(--e-display); font-size: 22px; }
+@media (max-width: 900px) {
+  #careerScreen .cxtr-grid { grid-template-columns: 1fr; }
+  #careerScreen .cxtr-head h2 { font-size: 44px; }
+}
+@media (max-width: 700px) {
+  #careerScreen .cxtr-hero { padding: 22px 16px 12px; }
+  #careerScreen .cxtr-hero::before { background: linear-gradient(180deg, rgba(10,20,44,.92) 0%, rgba(10,20,44,.7) 100%); }
+  #careerScreen .cxtr-shelf { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  #careerScreen .cxtr-stand { height: 112px; }
+  #careerScreen .cxtr-hero .cxtr-item::after { top: 112px; }
+  #careerScreen .cxtr-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { #careerScreen .cxtr-item { animation: none; } }
 #careerScreen .cxstyle-seg { display: flex; gap: 0; border: 1px solid var(--ka-line2); border-radius: 10px; overflow: hidden; }
 #careerScreen .cxstyle-seg button { background: none; border: 0; color: var(--ka-dim); font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 1px; padding: 7px 12px; cursor: pointer; text-transform: uppercase; }
 #careerScreen .cxstyle-seg button + button { border-left: 1px solid var(--ka-line2); }
@@ -1021,12 +1107,6 @@
 #careerScreen .cxstyle-log div:first-child { border-top: 0; }
 #careerScreen .cxstyle-log small { color: var(--ka-dim); }
 /* rekor bandı (maç sonu) */
-#careerScreen .cxstyle-recban { border: 1px solid rgba(var(--e-acc-rgb, 239,127,26),0.7); border-radius: 14px; padding: 14px 18px; margin-bottom: 14px; background: linear-gradient(100deg, rgba(var(--e-acc-rgb, 239,127,26),0.16), rgba(6,28,30,0.55) 60%); }
-#careerScreen .cxstyle-recban h2 { margin: 0 0 8px; font-size: clamp(24px, 3.4vw, 38px); font-weight: 900; font-style: italic; letter-spacing: 1px; color: var(--ka-acc-t); line-height: 1; }
-#careerScreen .cxstyle-recban.p h2 { color: var(--ka-ink); }
-#careerScreen .cxstyle-recban .rr { display: grid; grid-template-columns: 110px minmax(0,1fr) auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--ka-line); align-items: center; font-size: 14px; }
-#careerScreen .cxstyle-recban .rr b { font-weight: 900; font-size: 17px; }
-#careerScreen .cxstyle-recban .rr small { color: var(--ka-dim); }
 #careerScreen .cxstyle-pm { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 #careerScreen .cxstyle-pm .ic { font-size: 26px; }
 #careerScreen .cxstyle-pm .sep { width: 1px; align-self: stretch; background: var(--ka-line2); }
@@ -1654,87 +1734,36 @@
     g.restore();
   }
 
-  // ---------------------------------------------------------------- kupa & madalya çizimi
-  function trophyKind(t) { return t.kind || 'cup'; }
-  function drawTrophy(cv, kind, variant, ghost) {
-    const { g, w, h } = prepCanvas(cv);
-    // raf
-    g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(0, h - 14, w, 8);
-    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, h - 6, w, 6);
-    const cx = w / 2, base = h - 14, s = Math.min(w * 0.9, h - 18);
-    const gold = kind === 'promo' ? '#cfd8dc' : kind === 'intl' ? '#ffcc33' : '#ffd23f';
-    const C = { m: gold, d: shade(gold, -0.32), dd: shade(gold, -0.5), l: shade(gold, 0.45) };
-    g.save();
-    if (ghost) { g.globalAlpha = 0.9; C.m = 'rgba(255,255,255,0.06)'; C.d = 'rgba(255,255,255,0.04)'; C.dd = 'rgba(255,255,255,0.03)'; C.l = 'rgba(255,255,255,0.08)'; }
-    g.strokeStyle = ghost ? 'rgba(255,255,255,0.35)' : INK; g.lineWidth = 2; g.lineJoin = 'round';
-    if (ghost) g.setLineDash([4, 4]);
-    const plinth = (pw, ph) => { g.fillStyle = ghost ? C.d : '#2b2118'; g.fillRect(cx - pw / 2, base - ph, pw, ph); g.strokeRect(cx - pw / 2, base - ph, pw, ph); if (!ghost) { g.fillStyle = C.m; g.fillRect(cx - pw * 0.3, base - ph * 0.62, pw * 0.6, ph * 0.28); } return base - ph; };
-    if (kind === 'league') { // geniş kulplu büyük kupa
-      const top = plinth(s * 0.46, s * 0.14);
-      g.fillStyle = C.d; g.beginPath(); g.moveTo(cx - s * 0.1, top); g.lineTo(cx - s * 0.05, top - s * 0.16); g.lineTo(cx + s * 0.05, top - s * 0.16); g.lineTo(cx + s * 0.1, top); g.closePath(); g.fill(); g.stroke();
-      const by = top - s * 0.16;
-      g.fillStyle = C.m; g.beginPath(); g.moveTo(cx - s * 0.3, by - s * 0.5); g.quadraticCurveTo(cx - s * 0.32, by, cx, by); g.quadraticCurveTo(cx + s * 0.32, by, cx + s * 0.3, by - s * 0.5); g.closePath(); g.fill(); g.stroke();
-      g.lineWidth = s * 0.05; g.strokeStyle = ghost ? 'rgba(255,255,255,0.35)' : INK;
-      g.beginPath(); g.arc(cx - s * 0.33, by - s * 0.3, s * 0.13, Math.PI * 0.45, Math.PI * 1.55); g.stroke(); g.beginPath(); g.arc(cx + s * 0.33, by - s * 0.3, s * 0.13, -Math.PI * 0.55, Math.PI * 0.55); g.stroke();
-      g.lineWidth = s * 0.03; g.strokeStyle = C.m;
-      g.beginPath(); g.arc(cx - s * 0.33, by - s * 0.3, s * 0.13, Math.PI * 0.45, Math.PI * 1.55); g.stroke(); g.beginPath(); g.arc(cx + s * 0.33, by - s * 0.3, s * 0.13, -Math.PI * 0.55, Math.PI * 0.55); g.stroke();
-      g.lineWidth = 2; g.strokeStyle = ghost ? 'rgba(255,255,255,0.35)' : INK;
-      g.fillStyle = C.dd; g.beginPath(); g.ellipse(cx, by - s * 0.5, s * 0.3, s * 0.05, 0, 0, TAU); g.fill(); g.stroke();
-      if (!ghost) { g.fillStyle = C.l; g.fillRect(cx - s * 0.2, by - s * 0.42, s * 0.05, s * 0.3); }
-    } else if (kind === 'euro') { // büyük kulaklı kupa
-      const top = plinth(s * 0.34, s * 0.12);
-      g.fillStyle = C.m; g.beginPath(); g.moveTo(cx - s * 0.08, top); g.quadraticCurveTo(cx - s * 0.02, top - s * 0.2, cx - s * 0.04, top - s * 0.28); g.lineTo(cx + s * 0.04, top - s * 0.28); g.quadraticCurveTo(cx + s * 0.02, top - s * 0.2, cx + s * 0.08, top); g.closePath(); g.fill(); g.stroke();
-      const by = top - s * 0.28;
-      g.beginPath(); g.moveTo(cx - s * 0.2, by - s * 0.44); g.quadraticCurveTo(cx - s * 0.22, by, cx, by); g.quadraticCurveTo(cx + s * 0.22, by, cx + s * 0.2, by - s * 0.44); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = C.d;
-      for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(cx + sg * s * 0.19, by - s * 0.4); g.bezierCurveTo(cx + sg * s * 0.5, by - s * 0.55, cx + sg * s * 0.48, by - s * 0.05, cx + sg * s * 0.16, by - s * 0.1); g.bezierCurveTo(cx + sg * s * 0.36, by - s * 0.12, cx + sg * s * 0.36, by - s * 0.42, cx + sg * s * 0.19, by - s * 0.32); g.closePath(); g.fill(); g.stroke(); }
-      g.fillStyle = C.dd; g.beginPath(); g.ellipse(cx, by - s * 0.44, s * 0.2, s * 0.04, 0, 0, TAU); g.fill(); g.stroke();
-      if (!ghost) { g.fillStyle = C.l; g.fillRect(cx - s * 0.12, by - s * 0.36, s * 0.04, s * 0.26); }
-    } else if (kind === 'intl') { // küre kupa
-      const top = plinth(s * 0.32, s * 0.12);
-      g.fillStyle = C.m;
-      g.beginPath(); g.moveTo(cx - s * 0.12, top); g.bezierCurveTo(cx - s * 0.02, top - s * 0.18, cx - s * 0.2, top - s * 0.32, cx - s * 0.08, top - s * 0.48); g.lineTo(cx + s * 0.08, top - s * 0.48); g.bezierCurveTo(cx + s * 0.2, top - s * 0.32, cx + s * 0.02, top - s * 0.18, cx + s * 0.12, top); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = C.d; g.beginPath(); g.arc(cx, top - s * 0.6, s * 0.17, 0, TAU); g.fill(); g.stroke();
-      if (!ghost) { g.strokeStyle = C.dd; g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, top - s * 0.6, s * 0.07, s * 0.17, 0, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(cx - s * 0.17, top - s * 0.6); g.lineTo(cx + s * 0.17, top - s * 0.6); g.stroke(); g.fillStyle = C.l; g.beginPath(); g.arc(cx - s * 0.06, top - s * 0.67, s * 0.035, 0, TAU); g.fill(); }
-    } else if (kind === 'promo') { // plaket
-      const top = plinth(s * 0.4, s * 0.1);
-      g.fillStyle = ghost ? C.m : '#3b2a1c'; g.beginPath(); g.moveTo(cx - s * 0.26, top); g.lineTo(cx - s * 0.26, top - s * 0.55); g.quadraticCurveTo(cx, top - s * 0.7, cx + s * 0.26, top - s * 0.55); g.lineTo(cx + s * 0.26, top); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = C.m; g.fillRect(cx - s * 0.18, top - s * 0.48, s * 0.36, s * 0.32); g.strokeRect(cx - s * 0.18, top - s * 0.48, s * 0.36, s * 0.32);
-      if (!ghost) { g.fillStyle = C.dd; g.beginPath(); g.moveTo(cx - s * 0.08, top - s * 0.24); g.lineTo(cx, top - s * 0.4); g.lineTo(cx + s * 0.08, top - s * 0.24); g.closePath(); g.fill(); }
-    } else { // ulusal kupa: ince uzun kapaklı
-      const top = plinth(s * 0.3, s * 0.12);
-      g.fillStyle = C.d; g.beginPath(); g.moveTo(cx - s * 0.07, top); g.lineTo(cx - s * 0.04, top - s * 0.2); g.lineTo(cx + s * 0.04, top - s * 0.2); g.lineTo(cx + s * 0.07, top); g.closePath(); g.fill(); g.stroke();
-      const by = top - s * 0.2;
-      g.fillStyle = C.m; g.beginPath(); g.moveTo(cx - s * 0.18, by - s * 0.42); g.quadraticCurveTo(cx - s * 0.17, by, cx, by); g.quadraticCurveTo(cx + s * 0.17, by, cx + s * 0.18, by - s * 0.42); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = C.d; g.beginPath(); g.moveTo(cx - s * 0.19, by - s * 0.42); g.quadraticCurveTo(cx, by - s * 0.58, cx + s * 0.19, by - s * 0.42); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = C.m; g.beginPath(); g.arc(cx, by - s * 0.58, s * 0.04, 0, TAU); g.fill(); g.stroke();
-      for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(cx + sg * s * 0.17, by - s * 0.36); g.quadraticCurveTo(cx + sg * s * 0.3, by - s * 0.3, cx + sg * s * 0.14, by - s * 0.12); g.stroke(); }
-      if (!ghost) { g.fillStyle = C.l; g.fillRect(cx - s * 0.11, by - s * 0.36, s * 0.035, s * 0.26); }
-      if (variant % 2) { g.fillStyle = '#e63946'; g.fillRect(cx - s * 0.18, by - s * 0.08, s * 0.36, s * 0.03); }
-    }
-    g.restore();
+  // ---------------------------------------------------------------- kupa odası verisi
+  // görseller: assets/trophy/<img>.webp (şeffaf, tam önden, dipleri aynı hizada)
+  const TRO_KIND = {
+    euro: { n: 'Avrupa kupası', ghost: 'Avrupa kupası', img: 'tro-euro', hint: 'Ligi zirvede bitirip Avrupa kupasına katıl ve finali kazan.' },
+    intl: { n: 'Milli takım kupası', ghost: 'Milli turnuva', img: 'tro-intl', hint: 'Milli takıma çağrıl ve büyük turnuvayı kazan.' },
+    league: { n: 'Lig şampiyonluğu', ghost: 'Lig şampiyonluğu', img: 'tro-league', hint: 'Ligini birinci sırada bitir.' },
+    cup: { n: 'Ulusal kupa', ghost: 'Ulusal kupa', img: 'tro-cup', hint: 'Ülkendeki kupa turnuvasında finali kazan.' },
+    promo: { n: 'Lig yükselmesi', ghost: 'Yükselme', img: 'tro-promo', hint: 'Ligini yükselme hattında bitir.' },
+  };
+  const TRO_ORDER = ['euro', 'intl', 'league', 'cup', 'promo'];
+  const AW_KIND = {
+    ballon: { ghost: 'Altın Top', img: 'aw-ballon', hint: 'Üst ligde 84+ güçle olağanüstü bir sezon geçir; dünyanın en iyisi seçil.' },
+    boot: { ghost: 'Gol Kralı', img: 'aw-boot', hint: 'Liginde sezonu en çok gol atan oyuncu olarak bitir.' },
+    best: { ghost: 'Sezonun Oyuncusu', img: 'aw-best', hint: 'Ligde en az 9 maça çık ve ligin en yüksek not ortalamasını yakala.' },
+    young: { ghost: 'Yılın Genç Oyuncusu', img: 'aw-young', hint: '21 yaşına kadar en az 10 maçta yüksek not ortalaması tut.' },
+    assist: { img: 'aw-assist' }, goal: { img: 'aw-goal' }, medal: { img: 'aw-medal' },
+  };
+  // Efsane Yolu puanı (career.js legendInfo): kupa 3, ödül 5
+  const LEGEND_PTS = { t: 3, a: 5 };
+  function trophyKind(t) { return TRO_KIND[t.kind] ? t.kind : 'cup'; }
+  function awardKind(name) {
+    const n = String(name).toLocaleLowerCase('tr');
+    if (n.includes('altın top')) return 'ballon';
+    if (n.includes('gol kral') || n.includes('ayakkabı')) return 'boot';
+    if (n.includes('genç')) return 'young';
+    if (n.includes('asist')) return 'assist';
+    if (n.includes('yılın golü')) return 'goal';
+    if (n.includes('oyuncusu') || n.includes('en iyisi')) return 'best';
+    return 'medal';
   }
-  function drawMedal(cv, kind) {
-    const { g, w, h } = prepCanvas(cv);
-    const cx = w / 2, cy = h * 0.62, r = Math.min(w, h) * 0.3;
-    const pal = { ballon: ['#ffd23f', '#b8860b', '#e63946'], top: ['#ffd23f', '#b8860b', '#0d5c4f'], best: ['#e0e0e0', '#8d99ae', '#5fa8ff'], young: ['#cd7f32', '#8a4f1c', '#3ee3b4'], other: ['#ffd23f', '#b8860b', '#c18bff'] }[kind] || ['#ffd23f', '#b8860b', '#c18bff'];
-    // kurdele
-    g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 1.5;
-    for (const sg of [-1, 1]) { g.fillStyle = sg < 0 ? pal[2] : shade(pal[2], -0.25); g.beginPath(); g.moveTo(cx + sg * r * 0.15, cy - r * 0.8); g.lineTo(cx + sg * r * 0.95, 4); g.lineTo(cx + sg * r * 0.35, 4); g.lineTo(cx - sg * r * 0.25, cy - r * 0.8); g.closePath(); g.fill(); g.stroke(); }
-    g.fillStyle = pal[0]; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); g.stroke();
-    g.strokeStyle = pal[1]; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r * 0.78, 0, TAU); g.stroke();
-    // amblem
-    g.fillStyle = pal[1]; g.strokeStyle = pal[1];
-    if (kind === 'top') { // top
-      g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, r * 0.42, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#222';
-      for (let k = 0; k < 5; k++) { const a = k * TAU / 5 - Math.PI / 2; g.beginPath(); g.arc(cx + Math.cos(a) * r * 0.26, cy + Math.sin(a) * r * 0.26, r * 0.08, 0, TAU); g.fill(); } g.beginPath(); g.arc(cx, cy, r * 0.1, 0, TAU); g.fill();
-    } else if (kind === 'ballon') { g.beginPath(); g.arc(cx, cy, r * 0.42, 0, TAU); g.fill(); g.fillStyle = pal[0]; g.beginPath(); g.arc(cx - r * 0.12, cy - r * 0.12, r * 0.12, 0, TAU); g.fill(); }
-    else if (kind === 'young') { g.font = `900 ${Math.round(r * 0.8)}px Rubik, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('G', cx, cy + 1); }
-    else { // yıldız
-      g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.22 : r * 0.5; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill();
-    }
-  }
-  function awardKind(name) { const n = String(name).toLowerCase(); if (n.includes('altın top')) return 'ballon'; if (n.includes('gol kral')) return 'top'; if (n.includes('genç')) return 'young'; if (n.includes('sezonun')) return 'best'; return 'other'; }
 
   // ---------------------------------------------------------------- canvas işleyici
   let loopOn = false;
@@ -1746,11 +1775,6 @@
       const k = cv.dataset.cxs;
       try {
         if (k === 'pv') { live++; const s = S(); if (!s) return; drawPreview(cv, cv.dataset.cel, meChar(), cosFor(cv), st); }
-        else if (!animOnly && !cv.dataset.done) {
-          if (k === 'tro') drawTrophy(cv, cv.dataset.kind, +cv.dataset.v || 0, cv.dataset.ghost === '1');
-          else if (k === 'med') drawMedal(cv, cv.dataset.kind);
-          cv.dataset.done = '1';
-        }
       } catch (e) { console.error('[cx_style çizim]', e); cv.removeAttribute('data-cxs'); }
     });
     return live;
@@ -1893,79 +1917,131 @@
   }
 
   // ================================================================ SEKME: KUPA ODASI
-  function recRows(defs, recs, scopeKey) {
-    const s = S();
-    return defs.map(d => {
-      const r = recs ? recs[d.k] : null;
-      const v = r ? fmtRec(scopeKey === 'p' ? d : (d.k === 'fast' ? PRECM.fast : null), r.v) : '—';
-      const who = !r ? '—' : r.me ? `★ ${s.p.name}` : r.who;
-      return `<div class="ka-lrow ${r && r.me ? 'me' : ''}"><span>${esc(d.n)}</span><span class="v">${esc(v)}</span><span>${r && r.me ? `<b>${esc(who)}</b>` : esc(who)}</span><span>${r && r.year ? r.year : ''}</span></div>`;
-    }).join('');
+  const REC_IC = { sg: 'ball', sa: 'assist', motm: 'star', mg: 'fire', ma: 'handshake', fast: 'stopwatch', streak: 'repeat', unb: 'shield', rate: 'medal', hat: 'party', all: 'crown', apps: 'jersey' };
+  const LOG_IC = { p: 'star', c: 'shield', l: 'trophy', m: 'finish' };
+  const icon = id => TP.Icons ? TP.Icons.markup(id) : '';
+  const season = y => `${y - 1}-${String(y).slice(2)}`;
+  const troImg = (img, cls = '') => `<img class="cxtr-img ${cls}" src="assets/trophy/${img}.webp" alt="" draggable="false">`;
+  function recTiles(defs, recs, scopeKey) {
+    const s = S(), recorded = defs.filter(d => recs?.[d.k]);
+    if (!recorded.length) return H.empty('Henüz rekor yok.');
+    return `<div class="cxtr-recs">${recorded.map(d => {
+      const r = recs[d.k], v = fmtRec(scopeKey === 'p' ? d : (d.k === 'fast' ? PRECM.fast : null), r.v);
+      return `<div class="cxtr-rec ${r.me ? 'me' : ''}">${icon(REC_IC[d.k] || 'star')}<b>${esc(v)}</b><span>${esc(d.n)}</span>
+        <small>${r.me ? `${icon('crown')}${esc(s.p.name)}` : esc(r.who)}${r.year ? ' · ' + r.year : ''}</small></div>`;
+    }).join('')}</div>`;
   }
-  function recordTable(defs, recs, scope) {
-    const recorded = defs.filter(d => recs?.[d.k]);
-    return recorded.length ? `<div class="ka-list cxstyle-rec"><div class="ka-lrow h"><span>Rekor</span><span>Değer</span><span>Sahibi</span><span>Yıl</span></div>${recRows(recorded, recs, scope)}</div>`
-      : H.empty('Henüz rekor yok.');
+  // vitrin: aynı isimli kupalar ve ödüller tek parça; kazanılmamış ana kupalar silüet olarak hedef gösterilir
+  function cabinet(s) {
+    // kupa sezonun geçmiş satırı yazılmadan (sezon içinde) kazanılmış olabilir: o zaman şimdiki kulüp
+    const club = t => { const h = s.hist.find(x => x.season === t.season && I().clubName(x.club) === t.club); const id = h ? h.club : s.club && I().clubName(s.club) === t.club ? s.club : null; return id ? I().club(id) : null; };
+    const tro = [], ti = {};
+    for (const t of s.trophies || []) {
+      if (ti[t.name] == null) { ti[t.name] = tro.length; tro.push({ id: 't:' + t.name, type: 't', name: t.name, kind: trophyKind(t), items: [] }); }
+      tro[ti[t.name]].items.push({ year: t.year, who: t.club, club: t.kind === 'intl' ? null : club(t), flag: t.kind === 'intl' });
+    }
+    tro.sort((a, b) => (TRO_ORDER.indexOf(a.kind) - TRO_ORDER.indexOf(b.kind)) || b.items.length - a.items.length);
+    const aw = [], ai = {};
+    for (const a of s.awards || []) {
+      const [base, sub] = String(a.name).split(' · ');
+      if (ai[base] == null) { ai[base] = aw.length; aw.push({ id: 'a:' + base, type: 'a', name: base, kind: awardKind(base), items: [] }); }
+      aw[ai[base]].items.push({ year: a.year, who: sub || '', detail: a.detail || '' });
+    }
+    const AW_ORDER = ['ballon', 'boot', 'best', 'young', 'assist', 'goal', 'medal'];
+    aw.sort((a, b) => (AW_ORDER.indexOf(a.kind) - AW_ORDER.indexOf(b.kind)) || b.items.length - a.items.length);
+    for (const g of [...tro, ...aw]) g.items.sort((a, b) => a.year - b.year);
+    const troGhost = ['league', 'cup', 'euro', 'intl'].filter(k => !tro.some(g => g.kind === k))
+      .map(k => ({ id: 'g:' + k, type: 't', name: TRO_KIND[k].ghost, kind: k, items: [], locked: true }));
+    const awGhost = ['ballon', 'boot', 'best', ...(s.p.age <= 21 ? ['young'] : [])].filter(k => !aw.some(g => g.kind === k))
+      .map(k => ({ id: 'h:' + k, type: 'a', name: AW_KIND[k].ghost, kind: k, items: [], locked: true }));
+    return { tro, aw, troGhost, awGhost };
+  }
+  const imgOf = g => g.type === 't' ? TRO_KIND[g.kind].img : AW_KIND[g.kind].img;
+  function shelfItem(g, sel, i) {
+    const n = g.items.length;
+    return `<button class="cxtr-item ${g.type} k-${g.kind}${g.locked ? ' locked' : ''}${g.id === sel ? ' sel' : ''}" style="--i:${i}" data-a="cxtrSel" data-id="${esc(g.id)}" aria-label="${esc(g.name)}${g.locked ? ' (kazanılmadı)' : ''}">
+      <span class="cxtr-stand">${troImg(imgOf(g))}${n > 1 ? `<i class="cxtr-x">×${n}</i>` : ''}${g.locked ? `<i class="cxtr-lock">${H.ic('lock', 14, 2.4)}</i>` : ''}</span>
+      <b>${esc(g.name)}</b><small>${g.locked ? 'Hedef' : n > 1 ? `${season(g.items[0].year)} → ${season(g.items[n - 1].year)}` : season(g.items[0].year)}</small></button>`;
+  }
+  function detail(g, s) {
+    const n = g.items.length, pts = g.type === 't' ? LEGEND_PTS.t : LEGEND_PTS.a;
+    const kindN = g.type === 't' ? TRO_KIND[g.kind].n : 'Bireysel ödül';
+    const hint = (g.type === 't' ? TRO_KIND[g.kind] : AW_KIND[g.kind]).hint;
+    const head = `<div class="cxtr-dh"><span class="cxtr-dimg">${troImg(imgOf(g))}</span><div><small>${esc(kindN)}</small><h3>${esc(g.name)}</h3>
+      ${g.locked ? '<span class="ka-tag">Henüz kazanılmadı</span>' : `<span class="ka-tag y">${n === 1 ? 'Bir kez kazandın' : n + ' kez kazandın'}</span>`}</div></div>`;
+    const legend = `<div class="cxtr-perk">${icon('rise')}<span><small>Efsane Yolu</small>${g.locked
+      ? `Kazanırsan statü puanına <b>+${pts}</b> eklenir.` : `Bu ${g.type === 't' ? 'kupa' : 'ödül'} statü puanına <b>+${pts * n}</b> kattı.`}</span>
+      <button class="ka-link" data-a="tab" data-t="legendPath">Yola bak →</button></div>`;
+    if (g.locked) return `<section class="ka-card cxtr-detail locked">${head}
+      <div class="cxtr-mh"><b>Nasıl kazanılır</b></div><div class="cxtr-how">${icon('target')}<span>${esc(hint)}</span></div>${legend}</section>`;
+    const row = it => `<li><span class="cxtr-sz">${season(it.year)}</span>
+      <span class="cxtr-who">${it.club ? H.badge(it.club, 'xs') : it.flag ? icon('flag-tr') : icon(g.type === 't' ? 'trophy' : 'medal')}<b>${esc(it.who || s.p.name)}</b></span>
+      ${it.detail ? `<small>${esc(it.detail)}</small>` : ''}</li>`;
+    const clubs = [...new Set(g.items.map(it => it.who).filter(Boolean))];
+    return `<section class="ka-card cxtr-detail">${head}
+      <div class="cxtr-facts"><div><small>İlk</small><b>${season(g.items[0].year)}</b></div><div><small>Son</small><b>${season(g.items[n - 1].year)}</b></div>
+        <div><small>${g.type === 't' ? 'Kulüp' : 'Lig'}</small><b>${clubs.length || 1}</b></div><div><small>Efsane puanı</small><b>+${pts * n}</b></div></div>
+      <div class="cxtr-mh"><b>Kazandığın sezonlar</b><small>${n} sezon</small></div><ol class="cxtr-tl">${g.items.slice().reverse().map(row).join('')}</ol>${legend}</section>`;
   }
   function tabTrophy() {
     const st = ensure(), s = S(); if (!st || !s) return H.empty('Kariyer yok.');
-    const tro = s.trophies || [], aw = s.awards || [];
-    // gruplar: aynı isimli kupalar tek vitrinde
-    const groups = []; const gi = {};
-    for (const t of tro) { const k = t.name; if (gi[k] == null) { gi[k] = groups.length; groups.push({ name: t.name, kind: trophyKind(t), years: [], clubs: [] }); } const gg = groups[gi[k]]; gg.years.push(t.year); if (!gg.clubs.includes(t.club)) gg.clubs.push(t.club); }
-    const order = { euro: 0, intl: 1, league: 2, cup: 3, promo: 4 };
-    groups.sort((a, b) => (order[a.kind] - order[b.kind]) || b.years.length - a.years.length);
-    const cab = groups.map(g => `<div class="cxstyle-tro"><canvas data-cxs="tro" data-kind="${g.kind}" data-v="${hashStr(g.name) % 7}"></canvas><b>${esc(g.name)}${g.years.length > 1 ? ` <span style="color:var(--ka-acc)">×${g.years.length}</span>` : ''}</b>
-      <div class="yrs">${g.years.map(y => `<span>${y - 1}-${String(y).slice(2)}</span>`).join('')}</div><small class="ka-muted">${esc(g.clubs.join(' · '))}</small></div>`).join('');
-    const wall = aw.map(a => `<div class="cxstyle-med"><canvas data-cxs="med" data-kind="${awardKind(a.name)}"></canvas><b>${esc(a.name)}</b><small>${a.year} · ${esc(a.detail || '')}</small></div>`).join('');
+    const { tro, aw, troGhost, awGhost } = cabinet(s);
+    const all = [...tro, ...aw, ...troGhost, ...awGhost];
+    if (!all.some(g => g.id === ui.troSel)) ui.troSel = all[0]?.id;
+    const sel = all.find(g => g.id === ui.troSel);
+    const nT = s.trophies.length, nA = s.awards.length;
+    const clubs = new Set(tro.flatMap(g => g.items.filter(i => !i.flag).map(i => i.who))).size;
+    const shelf = [...tro, ...troGhost].map((g, i) => shelfItem(g, ui.troSel, i)).join('');
+    const wall = [...aw, ...awGhost].map((g, i) => shelfItem(g, ui.troSel, i)).join('');
     const tabs = [['p', 'Kişisel'], ['c', 'Kulüp'], ['l', 'Lig']];
     let rec = '';
     if (ui.recTab === 'c') {
       const cid = s.club || (s.hist.length ? s.hist[s.hist.length - 1].club : null);
-      rec = cid ? `<div class="ka-muted" style="margin-bottom:6px">${esc(I().clubName(cid))} kulüp rekorları${st.tot[cid] ? ` · senin toplamın: ${st.tot[cid].goals} gol, ${st.tot[cid].apps} maç` : ''}</div>${recordTable(CREC, clubRecs(st, cid), 'c')}` : H.empty('Bir kulübe imza at; kulüp rekorları burada.');
+      rec = cid ? `<p class="cxtr-sub">${esc(I().clubName(cid))} kulüp rekorları${st.tot[cid] ? ` · senin toplamın: ${st.tot[cid].goals} gol, ${st.tot[cid].apps} maç` : ''}</p>${recTiles(CREC, clubRecs(st, cid), 'c')}` : H.empty('Bir kulübe imza at; kulüp rekorları burada.');
     } else if (ui.recTab === 'l') {
       const lid = s.club ? I().club(s.club).league : null;
-      rec = lid ? `<div class="ka-muted" style="margin-bottom:6px">${esc(I().leagueName(lid))} lig rekorları</div>${recordTable(LREC, leagueRecs(st, lid), 'l')}` : H.empty('Lig rekorları için bir kulübe imza at.');
-    } else rec = recordTable(PREC, st.rec.p, 'p');
+      rec = lid ? `<p class="cxtr-sub">${esc(I().leagueName(lid))} lig rekorları</p>${recTiles(LREC, leagueRecs(st, lid), 'l')}` : H.empty('Lig rekorları için bir kulübe imza at.');
+    } else rec = recTiles(PREC, st.rec.p, 'p');
     const mine = Object.values(st.rec.c).reduce((a, r) => a + Object.values(r).filter(x => x && x.me).length, 0) + Object.values(st.rec.l).reduce((a, r) => a + Object.values(r).filter(x => x && x.me).length, 0);
     const log = st.log.slice(0, 10);
+    const stat = (ic, v, l) => `<span>${icon(ic)}<b>${v}</b>${l}</span>`;
     return `<div class="ka-col">
-      <section class="ka-card ka-dark ka-stage"><div class="ka-profile-head"><h3>Kupa ve ödüller</h3></div>
-        ${!cab && !wall ? H.empty('Henüz kupa veya bireysel ödül kazanmadın.') : ''}
-        ${cab ? `<div class="cxstyle-cab">${cab}</div>` : ''}
-        ${wall ? `<div class="cxstyle-wall">${wall}</div>` : ''}
+      <section class="cxtr-hero"${trophyBg()}>
+        <div class="cxtr-head"><small>Kupa Odası</small><h2>${nT ? `${nT} kupa` : 'Vitrin boş'}</h2>
+          <p>${nT || nA ? `<b>${nA}</b> bireysel ödül${clubs ? ` · <b>${clubs}</b> kulüpte` : ''} · Efsane puanına <b>+${nT * LEGEND_PTS.t + nA * LEGEND_PTS.a}</b>` : 'Silüetler seni bekleyen kupalar. Birine dokun, nasıl kazanılacağını gör.'}</p>
+          <div class="cxtr-stats">${stat('trophy', nT, 'kupa')}${stat('medal', nA, 'ödül')}${stat('rise', mine, 'rekor')}</div></div>
+        <div class="cxtr-shelf">${shelf}</div>
       </section>
-      <section class="ka-card"><div class="ka-h">REKORLAR <div class="cxstyle-seg" style="margin-left:auto">${tabs.map(([k, n]) => `<button class="${ui.recTab === k ? 'on' : ''}" data-a="cxstyleRecTab" data-k="${k}">${n}</button>`).join('')}</div></div>
-        ${mine ? `<div class="ka-facts">${fact('Kulüp ve lig rekoru', mine)}</div>` : ''}${rec}</section>
-      ${log.length ? `<section class="ka-card"><div class="ka-h">REKOR GÜNLÜĞÜ</div><div class="cxstyle-log">${log.map(l => `<div><small>${l.year - 1}-${String(l.year).slice(2)}</small><span class="ka-pill ${l.scope === 'p' ? '' : l.scope === 'm' ? 'g' : 'y'}">${esc(SCOPE_N[l.scope])}</span><span>${esc(l.name)}${l.sub ? ` <small>· ${esc(l.sub)}</small>` : ''}</span><b>${esc(l.val)}</b></div>`).join('')}</div></section>` : ''}
+      <div class="cxtr-grid">${sel ? detail(sel, s) : ''}
+        <section class="ka-card cxtr-wallcard"><div class="ka-h">Bireysel ödüller <small class="ka-muted">${nA ? nA + ' ödül' : 'Henüz yok'}</small></div><div class="cxtr-wall">${wall}</div></section></div>
+      <section class="ka-card"><div class="ka-h">Rekorlar <div class="cxstyle-seg" style="margin-left:auto">${tabs.map(([k, n]) => `<button class="${ui.recTab === k ? 'on' : ''}" data-a="cxstyleRecTab" data-k="${k}">${n}</button>`).join('')}</div></div>${rec}</section>
+      ${log.length ? `<section class="ka-card"><div class="ka-h">Rekor günlüğü</div><ol class="cxtr-log">${log.map(l => `<li class="s-${l.scope}">${icon(LOG_IC[l.scope] || 'star')}<span><b>${esc(l.name)}</b><small>${esc(SCOPE_N[l.scope])}${l.sub ? ' · ' + esc(l.sub) : ''} · ${season(l.year)}</small></span><em>${esc(l.val)}</em></li>`).join('')}</ol></section>` : ''}
     </div>`;
+  }
+  // arka planın vitrin ışıkları kulüp renklerine boyanır (TP.Art: macenta → c1, camgöbeği → c2)
+  let trBg = { key: '', url: '' };
+  function trophyBg() {
+    const s = S(), club = s && s.club && I().club(s.club);
+    if (!club || !TP.Art?.url) return '';
+    const key = club.c1 + '|' + club.c2;
+    if (trBg.key !== key) {
+      trBg = { key, url: '' };
+      TP.Art.url('trophy-bg', club.c1, club.c2).then(url => {
+        if (trBg.key !== key || !url) return;
+        trBg.url = url;
+        if (TP.CareerUI._ui.tab === 'cxtrophy') rerender();
+      });
+    }
+    return trBg.url ? ` style="--tr-bg:url('${trBg.url}')"` : '';
   }
 
   // ================================================================ YUVALAR
-  function recBanner(list) {
-    if (!list || !list.length) return '';
-    const big = list.some(b => b.scope === 'c' || b.scope === 'l');
-    const title = big ? 'REKOR KIRILDI!' : list.every(b => b.scope === 'm') ? 'KİLOMETRE TAŞI!' : 'KİŞİSEL REKOR!';
-    return `<section class="cxstyle-recban ${big ? '' : 'p'}"><h2>${title}</h2>${list.map(b => `<div class="rr"><span class="ka-pill ${b.scope === 'p' ? '' : b.scope === 'm' ? 'g' : 'y'}">${esc(SCOPE_N[b.scope])}</span><span>${esc(b.name)}${b.subName ? ` <small>· ${esc(b.subName)}</small>` : ''}${b.prev != null ? `<br><small>Önceki: ${esc(fmtRec(b.def, b.prev))}${b.prevWho ? ' · ' + esc(b.prevWho) : ''}${b.prevYear && b.prevWho !== 'Sen' ? ' (' + b.prevYear + ')' : ''}</small>` : ''}</span><b>${esc(fmtRec(b.def, b.val))}</b></div>`).join('')}</section>`;
-  }
-  UIx.slot('post', (ctx) => {
-    const m = ctx && ctx.m; if (!m) return '';
-    let html = recBanner(m.cxRecords);
-    const extra = [];
-    if (m.cxCels && m.cxCels.length) { const c = CEL[m.cxCels[m.cxCels.length - 1]]; if (c) extra.push(`<span class="ka-pill">${c.icon} Sevinç: ${esc(c.name)}${m.cxCels.length > 1 ? ` · ${m.cxCels.length} gol` : ''}</span>`); }
-    if (m.cxSponsor && m.cxSponsor.length) for (const x of m.cxSponsor) extra.push(`<span class="ka-pill y">💰 ${esc(x.brand)} +${M(x.amount)}</span>`);
-    if (extra.length) html += `<div class="ka-chips" style="margin-bottom:14px">${extra.join('')}</div>`;
-    return html;
-  });
-  UIx.slot('prematchDetails', (ctx) => {
+  // maç önü: yalnızca giyilmemiş sponsor ürünü varsa uyar (sponsorluk şartı)
+  UIx.slot('prematchDetails', () => {
     const st = ensure(); if (!st) return '';
-    const c = CEL[celOpen(st.cel, st) ? st.cel : 'klasik'];
-    const duty = st.sp.active.filter(x => x.conds.some(k => k.k === 'wear'));
-    const warn = duty.filter(x => !wearing(st, x));
-    return `<section class="ka-card" style="margin:10px 0"><div class="cxstyle-pm"><span class="ic">${st.random ? '🎲' : c.icon}</span><div><div class="ka-lbl" style="margin:0">GOL SEVİNCİN</div><b>${st.random ? 'Rastgele' : esc(c.name)}</b></div>
-      <button class="btn ghost small" data-a="tab" data-t="cxstyle">Değiştir</button>
-      ${duty.length ? `<span class="sep"></span>${duty.map(x => `<span class="ka-pill ${wearing(st, x) ? 'g' : 'red'}">${esc(BRAND[x.brand].name)} ${wearing(st, x) ? '✓' : '⚠ giyili değil'}</span>`).join('')}` : ''}
-      ${warn.length ? warn.map(x => { const k = x.conds.find(q => q.k === 'wear'); return `<button class="btn small primary" data-a="cxstyleCos" data-slot="${k.slot}" data-id="${k.item}">Giy</button>`; }).join('') : ''}</div></section>`;
+    const warn = st.sp.active.filter(x => x.conds.some(k => k.k === 'wear') && !wearing(st, x));
+    if (!warn.length) return '';
+    return `<div class="ka-alert cxstyle-pm">${warn.map(x => { const k = x.conds.find(q => q.k === 'wear'); return `<span>⚠ ${esc(BRAND[x.brand].name)} sponsor ürünü giyili değil</span><button class="btn small primary" data-a="cxstyleCos" data-slot="${k.slot}" data-id="${k.item}">Giy</button>`; }).join('')}</div>`;
   });
   UIx.slot('home', () => {
     const st = ensure(), s = S(); if (!st || !s) return '';
@@ -2038,6 +2114,7 @@
     const r = CR.answer(c.post.mid, 0); API.sync(); toast(r.ok ? `📸 Paylaşıldı · ${r.msg}` : r.msg, 2400); sfx(r.ok); rerender();
   });
   UIx.action('cxstyleRecTab', (b) => { ui.recTab = b.dataset.k; sfx(); rerender(); });
+  UIx.action('cxtrSel', (b) => { ui.troSel = b.dataset.id; sfx(); rerender(); });
   // gelen kutusu cevabı → sponsor durumunu hemen eşitle (çekirdek eylemi zincirlenir)
   const prevAnswer = TP.CareerUI._act && TP.CareerUI._act.answer;
   UIx.action('answer', (b, e) => { if (prevAnswer) prevAnswer(b, e); try { if (API.sync()) rerender(); } catch (err) { console.error(err); } });

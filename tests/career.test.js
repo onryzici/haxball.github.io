@@ -79,6 +79,51 @@ test('archiving read mail preserves pending replies, unread mail and the news hi
   assert.equal(C.answer(pending.id, 0).ok, true);
 });
 
+test('reply previews cap stats at 100 and the answer applies exactly the previewed change', () => {
+  const { Career: C } = game();
+  const state = C.newCareer({ name: 'Test' });
+  Object.assign(state.p, { trust: 98, morale: 40, fame: 0, money: 100 });
+  const fx = { trust: 6, morale: 3, fame: -2 };
+  const message = C._int.msg('press', 'Basın soruyor', '', { choices: [{ t: 'Cevap', fx }, { t: 'Pahalı', fx: { money: -500 } }] });
+  const preview = C.choiceEffects(fx);
+  assert.deepEqual(Array.from(preview, e => [e.k, e.from, e.to, e.gain]), [['morale', 40, 43, 3], ['trust', 98, 100, 2], ['fame', 0, 0, 0]]);
+  assert.equal(C.choiceEffects({ money: -500 })[0].short, true);
+  assert.equal(C.answer(message.id, 1).ok, false);
+  const result = C.answer(message.id, 0);
+  assert.equal(result.msg, 'Moral +3 · Güven +2');
+  assert.deepEqual(Array.from(message.applied, a => [a.k, a.from, a.to]), [['morale', 40, 43], ['trust', 98, 100], ['fame', 0, 0]]);
+  assert.equal(state.p.trust, 100);
+});
+
+test('every press and event answer is a trade-off and none is worse than another in every way', () => {
+  const { CareerData: D } = game();
+  const keys = ['morale', 'trust', 'fame', 'fitness', 'wage'];
+  const value = (answer, key) => answer[key] || 0;
+  for (const question of [...D.PRESS, ...D.EVENTS]) {
+    const name = question.title || question.q;
+    for (const answer of question.a) {
+      assert.ok(keys.some(k => value(answer, k) > 0), `${name} / ${answer.t}: artısı yok`);
+      assert.ok(keys.some(k => value(answer, k) < 0), `${name} / ${answer.t}: bedeli yok`);
+      assert.equal(answer.money, undefined, `${name} / ${answer.t}: sabit para yerine wage kullan`);
+      const better = question.a.find(other => other !== answer
+        && keys.every(k => value(other, k) >= value(answer, k)) && keys.some(k => value(other, k) > value(answer, k)));
+      assert.equal(better, undefined, `${name} / ${answer.t}: "${better && better.t}" her yönden daha iyi`);
+    }
+  }
+});
+
+test('event money is scaled to the weekly wage', () => {
+  const { Career: C, CareerData: D } = game(0);
+  const state = signed(C);
+  D.EVENTS = [{ title: 'Test', body: '', a: [{ t: 'Öde', morale: 2, wage: -4 }, { t: 'Kazan', trust: -1, wage: 2 }] }];
+  state.contract.wage = 1000;
+  state.inbox = [];
+  for (let i = 0; i < 200 && !state.inbox.some(m => m.title === 'Test'); i++) C.finishWeek(null);
+  const message = state.inbox.find(m => m.title === 'Test');
+  assert.ok(message, 'olay mesajı gelmedi');
+  assert.deepEqual(Array.from(message.choices, c => c.fx.money), [-4000, 2000]);
+});
+
 test('routine notices share one unread entry per topic and week', () => {
   const { Career: C } = game();
   const state = signed(C);
@@ -97,18 +142,11 @@ test('routine notices share one unread entry per topic and week', () => {
   assert.equal(digests[0].body, 'Üçüncü kart hazır.');
 });
 
-test('week report exposes only new headlines and saves report notices to the inbox', () => {
+test('week report notices are saved to the inbox', () => {
   const { Career: C } = game();
   signed(C);
-  const old = C._int.msg('news', 'Eski manşet');
-  let current;
-  C.use({ id: 'report-fixture', week(rep) {
-    current = C._int.msg('news', 'Yeni manşet');
-    rep.news.push('Haftalık gelişme');
-  } });
-  const rep = C.finishWeek(null);
-  assert.ok(rep.headlines.includes(current.id));
-  assert.ok(!rep.headlines.includes(old.id));
+  C.use({ id: 'report-fixture', week(rep) { rep.news.push('Haftalık gelişme'); } });
+  C.finishWeek(null);
   C.close();
   assert.equal(C.load(1), true);
   assert.ok(C.inboxMessages().some(m => m.body === 'Haftalık gelişme' && !m.read));
@@ -154,6 +192,7 @@ test('skipping an empty deadline stops on the first new offer or at closing time
   J.advanceToOffer();
   assert.equal(J.deadline().hour, 21);
   assert.equal(C.offers()[0], pending);
+  assert.equal(pending.dh, 21);
   J.advanceToOffer();
   assert.equal(J.deadline().hour, 21);
   state.offers = [];
@@ -176,13 +215,43 @@ test('match duration preview matches the engine without generating a substitute 
   }
 });
 
-test('journey goals use existing career records and role evolution persists', () => {
+test('legend path scores career records into the same status the retirement summary uses', () => {
+  const { Career: C, CareerJourney: J, CareerTraits: T } = game();
+  const state = signed(C);
+  state.p.peak = 85;
+  state.nat.caps = 0;
+  state.cs.goals = 100;
+  state.trophies.push({ kind: 'euro' }, { kind: 'league' });
+  state.awards.push({ name: 'Altın Top' });
+  const path = J.legendPath();
+  assert.equal(path.score, 85 + 2 * 3 + 5 + 100 * 0.05);
+  assert.equal(path.tier, C.careerSummary().legend);
+  assert.equal(path.tier, 'Yıldız');
+  assert.equal(path.need, 20, 'needs to pass 120, not reach it');
+  assert.deepEqual([...path.tiers.map(t => t.state)], ['done', 'done', 'done', 'now', 'lock', 'lock']);
+  const stops = path.tiers.flatMap(t => t.stops.map(a => a.id));
+  assert.deepEqual([...stops].sort(), [...T.ACH.map(a => a.id)].sort());
+});
+
+test('reaching a new legend status shows a scene once and is saved', () => {
   const { Career: C, CareerJourney: J } = game();
   const state = signed(C);
-  state.cs.goals = 101;
-  state.trophies.push({ kind: 'euro' });
-  state.awards.push({ name: 'Altın Top' });
-  assert.ok(J.legend().every(goal => goal.value >= goal.target));
+  C.advanceToMatch();
+  while (J.scene()) J.dismissScene();
+  state.p.peak = 101;
+  C.finishWeek(null);
+  assert.equal(C.legendInfo().tier, 'Yıldız');
+  assert.ok(J.scene()?.headline.includes('Yıldız'));
+  assert.ok(C.inbox().some(m => m.title === 'Yeni statü: Yıldız'));
+  while (J.scene()) J.dismissScene();
+  C.finishWeek(null);
+  assert.ok(!J.scene()?.headline.includes('statü'));
+});
+
+test('journey role evolution persists', () => {
+  const { Career: C, CareerJourney: J } = game();
+  signed(C);
+  const state = C.state();
   assert.equal(J.evolve('creator'), false);
   state.p.age = 24;
   assert.equal(J.evolve('creator'), true);
@@ -329,4 +398,73 @@ test('cup and league headlines use the recorded final score and points', () => {
   s.cur = null;
   C.finishWeek(null);
   assert.ok(C.inbox().some(m => m.body.includes('50 puanla şampiyonluğa ulaştı.')));
+});
+
+test('league match reports show the table position before and after the week', () => {
+  const { Career: C } = game();
+  signed(C);
+  const reports = [];
+  for (let i = 0; i < 60 && reports.length < 2; i++) {
+    const rep = C.finishWeek(null);
+    if (rep.match && rep.match.fx.comp === 'league') reports.push(rep);
+    else if (rep.match) assert.equal(rep.leaguePos, undefined);
+  }
+  const [first, second] = reports;
+  assert.equal(first.leaguePos.from, null);
+  assert.ok(first.leaguePos.to >= 1);
+  assert.ok(second.leaguePos.from >= 1);
+  assert.ok(second.leaguePos.to >= 1);
+});
+
+test('negotiation asks are chosen by the player and settled by the mini game result', () => {
+  const { Career: C } = game();
+  const state = signed(C);
+  state.offers = [];
+  const offer = { id: 900, kind: 'transfer', club: state.club, role: 1, wage: 200, years: 3, fee: 0, interest: 0.85, negotiated: false };
+  state.offers.push(offer, { ...offer, id: 901 });
+  const small = C.dealTerms(900, 'wage', 1), big = C.dealTerms(900, 'wage', 3);
+  assert.ok(big.zone < small.zone && big.speed > small.speed && big.walk > small.walk);
+  assert.equal(small.tries, 3);
+  assert.equal(C.dealTerms(900, 'years', 3), null);
+  assert.equal(C.dealTerms(900, 'role', 4), null);
+  assert.equal(C.dealTerms(900, 'years', 5).years, 5);
+
+  assert.ok(C.openDeal(900, 'years', 5));
+  assert.equal(C.dealTerms(900, 'wage', 1), null);
+  assert.equal(C.closeDeal(900, true).ok, true);
+  assert.equal(offer.years, 5);
+  assert.equal(offer.wage, 200);
+  assert.equal(C.openDeal(900, 'wage', 1), null);
+
+  const other = state.offers.find(o => o.id === 901);
+  C.openDeal(901, 'role', 2);
+  const lost = C.closeDeal(901, false);
+  assert.equal(lost.ok, false);
+  assert.ok(lost.withdrawn || other.role === 1);
+});
+
+test('takvim haftaları sırayla gerçek günlere düşer ve etiketteki ayla eşleşir', () => {
+  const C = game().Career;
+  signed(C);
+  const cal = C.calendar();
+  const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  let prev = 0;
+  for (const it of cal) {
+    const t = new Date(it.date.y, it.date.m, it.date.d).getTime();
+    assert.ok(t > prev, `${it.label} bir önceki haftadan sonra olmalı`);
+    prev = t;
+    assert.ok(String(it.label).startsWith(AY[it.date.m]), `${it.label} ≠ ${AY[it.date.m]}`);
+    if (it.kind === 'L') assert.equal(it.date.dow, 6);
+  }
+});
+
+test('advanceTo seçilen haftaya kadar ilerler ve aradaki maçları oynatır', () => {
+  const C = game().Career;
+  signed(C);
+  const target = C.calendar().filter(it => it.fx && it.i > 2)[1].i + 1;
+  const reps = C.advanceTo(target);
+  const S = C.state();
+  assert.ok(reps.length > 0);
+  if (S.week === target) assert.ok(S.played.filter(p => p.i < target).length >= 2);
+  else assert.ok(S.week < target, 'hedefi geçmemeli');
 });

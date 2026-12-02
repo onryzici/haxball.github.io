@@ -23,11 +23,11 @@
     post: null,        // son maç raporu
     cer: null,         // sezon sonu töreni
     modal: null,       // { html }
-    inboxSel: null, inboxArchive: false, offerSel: null, tableSel: null, calSel: '', trialRes: null,
+    inboxSel: null, inboxArchive: false, offerSel: null, tableSel: null, calDay: null, calMonth: null, trialRes: null,
   };
   // ---------------------------------------------------------------- EKLENTİ UI API'si
-  // TP.CareerUI.ext.tab(id, name, renderFn, { before })   → hub'a yeni sekme (renderFn() html döner)
-  // TP.CareerUI.ext.slot(name, fn)   name: home | player | career | prematch | post | ceremony | retired | band  → fn(ctx) html (ilgili ekrana eklenir)
+  // TP.CareerUI.ext.tab(id, name, renderFn, { before, banner: false })   → hub'a yeni sekme (renderFn() html döner; banner:false kulüp bandını gizler)
+  // TP.CareerUI.ext.slot(name, fn)   name: home | player | career | prematch | postGoals | postReward | ceremony | retired | band  → fn(ctx) html (ilgili ekrana eklenir)
   // TP.CareerUI.ext.action(name, fn) → data-a="name" düğmelerine eylem (fn(button, event))
   // TP.CareerUI.ext.view(name, fn)   → tam ekran özel görünüm (go(name) ile açılır)
   // yardımcılar: TP.CareerUI.h = { esc, fact, bar, meter, badge, hero, avatar, topbar, empty, M, teamLine, cv }
@@ -45,7 +45,7 @@
   ];
 
   // ---------------------------------------------------------------- çizim yardımcıları
-  let kits = [], loopOn = false;
+  let kits = [], loopOn = false, modalOpen = false;
   function kitChar(c, num) {
     return { name: '', c1: c.c1 || '#888888', c2: c.c2 || '#ffffff', pattern: c.pattern || 'duz', number: num || 0, eyes: 'normal', hair: 'yok', hairColor: '#1b1b1b', acc: 'yok', ability: 'roket' };
   }
@@ -131,27 +131,17 @@
     return `<button type="button" class="ka-hint" popovertarget="ka-hint-${id}" aria-label="${esc(label)} hakkında">?</button>
       <div class="ka-hint-note" id="ka-hint-${id}" popover>${esc(note)}</div>`;
   }
-  function playerStatus(values, changes = false) {
-    return `<dl class="ka-status">${PLAYER_STATUS.map(([key, icon, label, note]) => {
-      const value = values[key] ?? 0;
-      const tone = changes && value !== 0 ? (value > 0 ? 'up' : 'down') : '';
-      return `<div class="${tone}"><img src="assets/icons/${icon}.webp" width="32" height="32" alt="">
-        <dt>${label}${changes ? '' : hint(key, label, note)}</dt>
-        <dd class="ka-status-value">${changes ? signedNumber(value) : Math.round(value) + '/100'}</dd></div>`;
-    }).join('')}</dl>`;
+  function statusChanges(p, changes) {
+    return `<ul class="ka-post-status">${PLAYER_STATUS.map(([key, icon, label]) => {
+      const now = p[key], change = changes[key] || 0, before = Math.round(now - change);
+      const low = Math.min(before, now), high = Math.max(before, now);
+      return `<li class="${change > 0 ? 'up' : change < 0 ? 'down' : ''}"><img src="assets/icons/${icon}.webp" width="22" height="22" alt="">
+        <span>${label}</span>
+        <span class="ka-post-status-bar" role="img" aria-label="${label} ${before} → ${now}"><i style="width:${low}%"></i><b style="left:${low}%;width:${high - low}%"></b></span>
+        <strong>${now}</strong><small>${signedNumber(change)}</small></li>`;
+    }).join('')}</ul>`;
   }
-  const signedNumber = value => (value > 0 ? '+' : '') + value.toLocaleString('tr-TR');
-  function matchDetailsButton(label) {
-    return `<button class="btn ghost" data-a="openMatchDetails" aria-haspopup="dialog" aria-controls="ka-match-details">${label}</button>`;
-  }
-  function matchDetails(title, body) {
-    return `<dialog class="ka-report" id="ka-match-details" aria-labelledby="ka-report-title">
-      <header class="ka-report-head"><h2 id="ka-report-title">${title}</h2>
-        <form method="dialog"><button class="btn ghost small" autofocus>Kapat</button></form>
-      </header>
-      <div class="ka-report-body">${body}</div>
-    </dialog>`;
-  }
+  const signedNumber = value => (value > 0 ? '+' : '') + (value || 0).toLocaleString('tr-TR');
   function roleBadge(p) {
     return `<span class="ka-pill ${p.contract && p.contract.role >= 3 ? 'g' : ''}">${TP.CareerJourney?.captain() ? '© ' : ''}${p.contract ? C().ROLES[p.contract.role] : 'Serbest Oyuncu'}</span>`;
   }
@@ -908,7 +898,9 @@
       console.error(err);
       html = topbar('Kariyer') + empty('Bir hata oluştu: ' + err.message);
     }
-    if (ui.modal) html += `<div class="ka-modal" data-a="modalBg"><div class="ka-mbox" role="dialog">${ui.modal}</div></div>`;
+    // modal açıkken yeniden çizilirse açılış animasyonu tekrar oynamasın
+    const modalStill = modalOpen; modalOpen = !!ui.modal;
+    if (ui.modal) html += `<div class="ka-modal" data-a="modalBg"><div class="ka-mbox${modalStill ? ' still' : ''}" role="dialog">${typeof ui.modal === 'function' ? ui.modal() : ui.modal}</div></div>`;
     const scene = !ui.modal && ['hub', 'post', 'transferDeadline'].includes(ui.view) ? TP.CareerJourney?.scene() : null;
     if (scene) {
       html += `<div class="ka-scene" role="status"><span aria-hidden="true">${scene.icon}</span><h2>${esc(scene.headline)}</h2>
@@ -1047,6 +1039,7 @@
     dot: '<circle cx="12" cy="12" r="3"/>',
     back: '<path d="M15 6l-6 6 6 6"/>',
     next: '<path d="M9 6l6 6-6 6"/>',
+    ff: '<path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/>',
     whistle: '<circle cx="9" cy="14" r="5"/><path d="M12 10l8-4v4l-6 2"/>',
     pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
@@ -1156,7 +1149,7 @@
     let body = extTab ? (() => { try { return extTab.render(); } catch (e) { console.error(e); return empty('Bu bölüm açılamadı.'); } })()
       : ({ player: tPlayer, train: tTrain, cal: tCal, table: tTable, inbox: tInbox, transfer: tTransfer, life: tLife, career: tCareer, settings: tSettings }[ui.tab] || tHome)(playerActions);
     if (!extTab && ui.tab === 'career') body += extSlot(ui.tab, { u });
-    const banner = ui.tab === 'player' ? playerBanner() : clubBanner(u);
+    const banner = extTab?.banner === false ? '' : ui.tab === 'player' ? playerBanner() : clubBanner(u);
     // rozetin sebebi: rozetli sekmede en üstte ne yapılacağını söyleyen şerit
     const todo = [];
     if (ui.tab === 'player' && gp) todo.push(`<div class="ka-todo-strip"><span class="tds-n">${gp}</span><span class="tds-tx"><b>${gp} gelişim puanın (GP) var</b><small>Aşağıdaki Statlar tablosunda bir statın yanındaki <em>+ GP</em> düğmesine basarak harca.</small></span><button class="btn primary small" data-a="openStatUpgrades">Statlara git</button></div>`);
@@ -1275,7 +1268,7 @@
       let res = '', cls = '';
       if (pl) { const f = side === 0 ? pl.gh : pl.ga, g = side === 0 ? pl.ga : pl.gh; cls = f > g ? 'G' : f < g ? 'M' : 'B'; res = `${cls} ${f}–${g}`; }
       const comp = pl ? pl.comp : it.fx ? it.fx.comp : '';
-      return `<button class="ka-cs ${it.now ? 'now' : ''} ${cls}" data-a="tab" data-t="cal">
+      return `<button class="ka-cs ${it.now ? 'now' : ''} ${cls}" data-a="calDay" data-i="${it.i}" data-jump="1">
         <small>${esc(mon)} ${esc(wk || '')} · ${side === 0 ? 'İç saha' : 'Dep.'}</small>${badge(opp, 'lg')}<span class="ka-cs-n">${esc(opp.short || opp.name)}</span>
         <b>${pl ? esc(res) : it.now ? 'Sıradaki' : esc(COMP[comp] || '')}</b></button>`;
     }).join('');
@@ -1410,25 +1403,27 @@
     cardio: 'Uzun koşu ve interval. Dayanıklılık gelişir: maçta daha geç yorulur, haftalık kondisyonun daha hızlı dolar.',
     rest: 'Yükü azaltırsın. Özellik gelişmez ama kondisyonun ekstra +10 toparlanır ve az da olsa XP (+8) kazanırsın.',
   };
+  // goal: oyunda ne yapacağın · pts: nasıl puan alacağın
   const MINI = {
-    shoot: { name: 'Şut Antrenmanı', icon: '🎯', short: 'Şut Antrenmanı (45 sn)',
-      desc: 'Karşında sadece kaleci var. Ne kadar gol atarsan o kadar fazla gelişirsin: her gol 1 puan.' },
-    pass: { name: 'Pas Antrenmanı', icon: '🔁', short: 'Pas Antrenmanı (45 sn)',
-      desc: 'Takım arkadaşınla birlikte kaleciye karşı oynarsın. Pasla gelen gol 2 puan, tek başına attığın gol 1 puan, arkadaşının senin pasınla attığı gol 1 puan.' },
-    billiards: { name: 'Duvar Bilardosu', icon: '🎱', short: 'Duvar Bilardosu (45 sn)',
-      desc: 'Topun arkasındaki halkaya hizalan, dur ve şutunu doldur. Topu sarı duvardan yeşil kale köşesine sektir. Her isabet 2 puan.' },
-    giveGo: { name: 'Boşa Kaç', icon: '↗️', short: 'Boşa Kaç (45 sn)',
-      desc: 'Arkadaşına pas ver, yeşil koridora koş ve orada kalıp dönüş pasını karşıla. Her duvar pası 2 puan.' },
-    corridor: { name: 'Daralan Koridor', icon: '🚧', short: 'Daralan Koridor (45 sn)',
-      desc: 'Topu ayağına yakın tutarak üç daralan kapıdan sırayla geç. Her kapı 2 puan, savunmacıdan topu kaptırmadan çıkmak 2 puan daha.' },
-    speed: { name: 'Sürat Antrenmanı', icon: '⚡', short: 'Sürat Antrenmanı (40 sn)',
-      desc: 'Sırayla çıkan turuncu konilere koş. Her koni puan getirir, 2 saniyenin altında vardığın koniler ekstra puan verir. Koşu barını bitirme!' },
-    power: { name: 'Kuvvet Antrenmanı', icon: '💪', short: 'Kuvvet Antrenmanı (40 sn): Topu Koru',
-      desc: 'Bir defansçı topu senden almaya çalışır. Topu ne kadar uzun ayağında tutarsan ve kaptırınca ne kadar çabuk geri alırsan o kadar çok puan alırsın.' },
-    cardio: { name: 'Dayanıklılık Antrenmanı', icon: '🫀', short: 'Dayanıklılık Antrenmanı (60 sn): Mekik',
-      desc: 'Sahanın iki ucundaki koniler arasında mekik koş. Her mekik puan getirir; koşu barın tükenirse puan kaybedersin.' },
+    shoot: { name: 'Şut Antrenmanı', icon: '🎯', sec: 45, goal: 'Karşında sadece kaleci var. Onu geçip olabildiğince çok gol at.', pts: 'Her gol 1 puan' },
+    pass: { name: 'Pas Antrenmanı', icon: '🔁', sec: 45, goal: 'Takım arkadaşınla kaleciye karşı oyna. Paslaşarak gol arayın.', pts: 'Pasla gelen gol 2 puan · diğer goller 1 puan' },
+    billiards: { name: 'Duvar Bilardosu', icon: '🎱', sec: 45, goal: 'Topun arkasındaki halkaya hizalan, dur ve şutunu doldur. Topu sarı duvardan sektirip yeşil köşeye sok.', pts: 'Her isabet 2 puan' },
+    giveGo: { name: 'Boşa Kaç', icon: '↗️', sec: 45, goal: 'Arkadaşına pas ver, yeşil koridora koş ve orada dönüş pasını karşıla.', pts: 'Her duvar pası 2 puan' },
+    corridor: { name: 'Daralan Koridor', icon: '🚧', sec: 45, goal: 'Topu ayağına yakın tut ve üç daralan kapıdan sırayla geç. Savunmacıya kaptırma.', pts: 'Her kapı 2 puan · temiz çıkış +2 puan' },
+    speed: { name: 'Sürat Antrenmanı', icon: '⚡', sec: 40, goal: 'Sırayla çıkan turuncu konilere en kısa sürede koş. Koşu barını bitirme.', pts: 'Her koni puan · 2 sn altı ekstra puan' },
+    power: { name: 'Topu Koru', icon: '💪', sec: 40, goal: 'Bir defansçı topu almaya çalışır. Topu ayağında tut, kaptırırsan hemen geri al.', pts: 'Topu ne kadar uzun tutarsan o kadar puan' },
+    cardio: { name: 'Mekik', icon: '🫀', sec: 60, goal: 'Sahanın iki ucundaki koniler arasında mekik koş. Koşu barını tüketme.', pts: 'Her mekik puan · bar biterse puan kaybı' },
   };
-  const miniOf = (tr) => tr && tr.drill ? (MINI[tr.drill] || { name: tr.name + ' Antrenmanı', icon: '🎮', short: tr.name + ' Antrenmanı', desc: 'Kısa bir beceri oyunu: ne kadar çok puan toplarsan o kadar fazla gelişirsin.' }) : null;
+  const miniOf = (tr) => tr && tr.drill ? (MINI[tr.drill] || { name: tr.name + ' Antrenmanı', icon: '🎮', sec: 45, goal: 'Kısa bir beceri oyunu.', pts: 'Ne kadar çok puan toplarsan o kadar gelişirsin' }) : null;
+  // odak kartının altında görünen kısa kazanç cümlesi
+  const TR_GAIN = {
+    shoot: 'Şutun gelişir: daha sert ve isabetli vuruşlar.',
+    pass: 'Pas ve Dripling birlikte gelişir.',
+    speed: 'Hızın gelişir: topa ve rakibe önce yetişirsin.',
+    gym: 'Fiziğin gelişir: ikili mücadelede kolay düşmezsin.',
+    cardio: 'Dayanıklılığın gelişir: maçta geç yorulursun.',
+    rest: 'Yükü azaltırsın. Stat artmaz, kondisyonun toparlanır.',
+  };
   const pctTxt = (v) => '%' + (Math.round(v * 10) / 10).toString().replace('.', ',');
   const xTxt = (v) => '×' + v.toFixed(2).replace('.', ',');
   function trainCalc(tr, bonus) {
@@ -1473,79 +1468,70 @@
   }
   function tTrain() {
     const Cr = C(), S = Cr.state(), p = Cr.player(), T = (TP.CareerData && TP.CareerData.TRAINING) || [];
-    const spec = Cr.trainingDrillSpec();
     const cur = Cr.training();
     const bonusNow = S.p.trainBonus || 1;
     const played = S.p.drillDone === S.week + S.season * 100;
     const q = trainCalc(cur, 1), best = trainCalc(cur, 2), now = trainCalc(cur, bonusNow);
-    const mini = miniOf(cur);
-    const forecast = played ? now : q;
-    const cards = T.map(t => `<button class="ka-tr ${p.training === t.id ? 'on' : ''}" data-a="setTrain" data-id="${t.id}" aria-pressed="${p.training === t.id}">
-        <span class="ic">${t.icon || '•'}</span><b>${esc(t.name)}</b>
-        <small>${t.attrs?.length ? t.attrs.map(k => Cr.ATTR_NAMES[k]).join(' + ') : 'Kondisyon toparlanır'}</small></button>`).join('');
-    const forecastText = p.injury ? 'Bu hafta sakatlık nedeniyle antrenman yapamayacaksın.'
-      : q.rest ? 'Dinlenme haftası · özellik artışı yok'
-      : forecast.per.map(x => {
-        const name = Cr.ATTR_NAMES[x.k];
-        if (!Cr.canRaise(x.k)) return name + ' · potansiyel sınırında';
-        return x.lvl ? name + ' bu hafta artar' : name + ' +1 · yaklaşık ' + x.weeks + ' hafta';
-      }).join(' / ');
-    // seçili odak: beklenen kazanç
-    let expect;
-    if (q.rest) expect = `<div class="ka-alert g">🛌 Dinlenme haftası: özellik gelişmez. Kondisyon normal toparlanmaya ek olarak +10 dolar, +8 XP kazanırsın.</div>`;
-    else expect = q.per.map(x => {
-      const b = best.per.find(y => y.k === x.k), n = now.per.find(y => y.k === x.k);
-      return `<div class="ka-exp"><div class="ka-exp-h"><b>${esc(Cr.ATTR_NAMES[x.k])} <span>${p.attr[x.k]}</span></b>
-          <small>${played ? `Bu hafta: <em>+${pctTxt(n.pct)}</em>` : `Hızlı: <em>+${pctTxt(x.pct)}</em> · Mini oyunla en fazla: <em>+${pctTxt(b.pct)}</em>`}</small></div>
-        ${projBar(x.from, played ? n.pct : x.pct, played ? n.pct : b.pct)}
-        <small class="ka-muted">Mevcut ilerleme ${pctTxt(x.from)} · Dolunca +1</small></div>`;
+    const shown = played ? now : q;
+    // odak kartları: her kartta ilgili stat ve ilerlemesi
+    const cards = T.map(t => {
+      const on = p.training === t.id;
+      const stats = t.attrs?.length
+        ? t.attrs.map(k => `<span class="ka-tr-stat"><em>${Cr.ATTR_SHORT[k]}</em><b>${p.attr[k]}</b>${bar(p.prog[k] || 0, p.need[k], 'y thin')}</span>`).join('')
+        : `<span class="ka-tr-stat"><em>KON</em><b>${p.fitness}</b>${bar(p.fitness, 100, 'g thin')}</span>`;
+      return `<button class="ka-tr ${on ? 'on' : ''}" data-a="setTrain" data-id="${t.id}" aria-pressed="${on}" title="${esc(TR_TXT[t.id] || t.desc || '')}">
+        <span class="ic">${t.icon || '•'}</span><b>${esc(t.name)}</b>${stats}</button>`;
     }).join('');
-    const projections = p.injury ? '' : `${expect}
-      ${!q.rest ? `<div class="ka-legend-row"><span><i class="c"></i>Şu anki ilerleme</span><span><i class="q"></i>${played ? 'Bu haftaki antrenman' : 'Hızlı antrenman'}</span>${mini && !played ? '<span><i class="b"></i>Mini oyunla ek</span>' : ''}</div>
-      <div class="ka-facts">${fact('Sakatlık riski', pctTxt(q.inj))}${fact('Verim', xTxt(played ? bonusNow : 1))}</div>` : ''}`;
-    const notes = [];
-    if (!q.rest) {
-      notes.push(`Yaş çarpanı ${xTxt(q.ageF)}${q.ageF > 1 ? ' (gençler daha hızlı gelişir)' : q.ageF < 1 ? ' (yaş ilerledikçe gelişim yavaşlar)' : ''}.`);
-      if (q.fitF < 1) notes.push('<b class="red">Kondisyonun 45\'in altında: verim yarıya düştü. Bir hafta Dinlenme seçmeyi düşün.</b>');
-      if (p.perkFx && p.perkFx.xpMult) notes.push(`Yaşam tarzı bonusu: +%${Math.round(p.perkFx.xpMult * 100)} verim.`);
-      notes.push('Özellikler potansiyelini aşamaz; sınıra gelince çubuk dolmaz.');
+    const chip = (icon, v, cls, title) => `<span class="ka-tchip ${cls || ''}"${title ? ` title="${esc(title)}"` : ''}>${icon}<b>${v}</b></span>`;
+    // bu hafta: stat başına beklenen ilerleme
+    let week;
+    if (p.injury) week = `<div class="ka-tweek-empty">🩺<b>Sakatsın</b><small>Bu hafta antrenman yok</small></div>`;
+    else if (q.rest) week = `<div class="ka-tchips">${chip('Kondisyon', '+' + q.fit, 'g', 'Ek kondisyon')}${chip('XP', '+' + q.xp, '', 'Deneyim')}</div>`;
+    else {
+      const rows = shown.per.map(x => {
+        const b = best.per.find(y => y.k === x.k);
+        const tag = !Cr.canRaise(x.k) ? '<span class="ka-ttag">Sınırda</span>'
+          : x.lvl ? `<span class="ka-ttag up">${p.attr[x.k]} → ${p.attr[x.k] + 1}</span>`
+          : `<span class="ka-ttag">+1 · ~${x.weeks} hf</span>`;
+        return `<div class="ka-trow2"><div class="ka-trow2-h"><b>${esc(Cr.ATTR_NAMES[x.k])} <span>${p.attr[x.k]}</span></b>${tag}</div>
+          ${projBar(x.from, x.pct, played ? x.pct : b.pct)}</div>`;
+      }).join('');
+      week = `${rows}
+        <div class="ka-legend-row"><span><i class="c"></i>Şimdi</span><span><i class="q"></i>Bu hafta</span>${played ? '' : '<span><i class="b"></i>Mini oyunla</span>'}</div>
+        <div class="ka-tchips">${chip('XP', '+' + shown.xp, '', 'Deneyim')}${chip('Kondisyon', '−' + Math.abs(shown.fit), q.fitF < 1 ? 'r' : '', 'Kondisyon: ' + p.fitness + '/100')}${q.fitF < 1 ? '<span class="ka-ttag warn">Yorgunsun: verim yarıda</span>' : ''}</div>`;
     }
-    const miniStatus = played ? `<p class="ka-muted">Bu hafta tamamlandı · ${xTxt(bonusNow)} verim</p>`
-      : p.injury ? '<p class="ka-muted">Sakatken mini oyun oynanamaz.</p>'
-      : spec ? `<button class="btn primary" data-a="drill">${mini.icon} Mini Oyunu Oyna</button>`
-      : '<p class="ka-muted">Bu hafta mini oyun oynanamıyor.</p>';
-    const variants = (cur.drillVariants || []).map(kind => {
-      const game = MINI[kind];
-      return `<div class="ka-tr-variant">
-        <b>${game.icon} ${esc(game.short)}</b>
-        <p class="ka-muted">${esc(game.desc)}</p>
-        <button class="btn" data-a="drill" data-id="${kind}" aria-label="${esc(game.name)} ${played ? 'dene' : 'oyna'}"${p.injury ? ' disabled' : ''}>${played ? 'Dene' : 'Oyna'}</button>
+    const notes = q.rest ? '' : ` Yaş çarpanı ${xTxt(q.ageF)}. Sakatlık riski ${pctTxt(q.inj)}. Statlar potansiyelini aşamaz.`;
+    // mini oyunlar: hepsi aynı haftalık verimi doldurur; oynandıysa yalnız deneme
+    const kinds = cur.drill ? [cur.drill, ...(cur.drillVariants || [])] : [];
+    const games = kinds.map((kind, i) => {
+      const g = MINI[kind] || miniOf(cur);
+      const done = played && i === 0, can = !p.injury && !done;
+      return `<div class="ka-tgame ${done ? 'done' : ''}">
+        <span class="ic">${g.icon}</span><span class="ka-tgame-t"><b>${esc(g.name)}</b><small>${g.sec} sn</small></span>
+        <p class="ka-tgame-d">${esc(g.goal)}<span>⭐ ${esc(g.pts)}</span></p>
+        ${done ? `<span class="ka-ttag up">✓ ${xTxt(bonusNow)}</span>`
+          : `<button class="btn ${i === 0 && !played ? 'primary' : ''} small" data-a="drill"${i ? ` data-id="${kind}"` : ''} aria-label="${esc(g.name)} ${played ? 'dene' : 'oyna'}"${can ? '' : ' disabled'}>▶ ${played ? 'Dene' : 'Oyna'}</button>`}
       </div>`;
     }).join('');
-    const miniBox = mini ? `<section class="ka-card ka-tr-mini">
-      <div class="ka-profile-head"><h3>${variants ? 'Mini oyunlar' : 'Mini oyun'}</h3>${hint('drill', mini.name, mini.desc)}</div>
-      <b>${esc(mini.short)}</b>${miniStatus}
-      ${variants}
+    const vPct = Math.max(0, Math.min(100, (bonusNow - 1) * 100));
+    const miniBox = kinds.length ? `<section class="ka-card ka-tr-mini">
+      <div class="ka-profile-head"><h3>Mini oyun</h3>${hint('drill', 'Mini oyun', 'Haftada bir mini oyun sayılır: ilk oynadığın oyunun puanı bu haftanın verimini belirler. 8 puan = ×2. Sonrakiler deneme olarak oynanır.')}</div>
+      <p class="ka-tmini-lead">${played ? 'Bu haftanın oyunu bitti. Diğerlerini deneme olarak oynayabilirsin.' : 'Birini seç ve puan topla: bu haftaki gelişimin ×2’ye kadar artar.'}</p>
+      <div class="ka-tverim"><span>Verim</span><div class="ka-bar y"><i style="width:${vPct.toFixed(1)}%"></i></div><b>${xTxt(bonusNow)}</b><small>/ ×2</small></div>
+      <div class="ka-tgames">${games}</div>
     </section>` : '';
     const last = ui.lastTrain && ui.lastTrain.diff && ui.lastTrain.diff.length
       ? details('Son antrenman', gainBars(ui.lastTrain.diff) + `<p class="ka-muted">+${ui.lastTrain.xp} XP</p>`) : '';
     return `<div class="ka-col ka-training">
-      <section class="ka-card"><div class="ka-profile-head"><h3>Antrenman odağı</h3>
-        ${hint('train-help', 'Antrenman', 'Takvim ilerleyince seçili odakta antrenman yaparsın. Mini oyun o haftanın verimini en fazla iki katına çıkarır.')}</div>
-        <div class="ka-train">${cards}</div></section>
+      <div class="ka-train" role="group" aria-label="Antrenman odağı">${cards}</div>
       <div class="ka-training-week">
-        <section class="ka-card"><div class="ka-profile-head"><h3>${esc(cur.name)} · Bu hafta</h3>
-          ${hint('train-focus', cur.name, TR_TXT[cur.id] || cur.desc || '')}</div>
-          <div class="ka-training-forecast">${esc(forecastText)}</div>
-          <div class="ka-facts">${fact('XP', p.injury ? '0' : '+' + forecast.xp)}
-            ${fact('Kondisyon etkisi', p.injury ? '0' : forecast.fit < 0 ? '−' + Math.abs(forecast.fit) : '+' + forecast.fit)}${fact('Kondisyon', p.fitness + '/100')}</div>
-          ${projections}
-          ${notes.length && !p.injury ? details('Antrenman ayrıntıları', `<p class="ka-muted">${notes.join(' ')}</p>`) : ''}
+        <section class="ka-card ka-tweek"><div class="ka-profile-head"><h3>${cur.icon || ''} ${esc(cur.name)} <small>· bu hafta</small></h3>
+          ${hint('train-focus', cur.name, (TR_TXT[cur.id] || cur.desc || '') + notes)}</div>
+          <p class="ka-tweek-lead">${esc(TR_GAIN[cur.id] || cur.desc || '')}</p>
+          ${week}
         </section>
         ${miniBox}
       </div>
-      ${details('Tüm statlarda ilerleme', Cr.ATTRS.map(k => `<div class="ka-meter ${(cur.attrs || []).includes(k) ? 'on' : ''}">
-        <span>${Cr.ATTR_NAMES[k]} <b>${p.attr[k]}</b></span>${bar(p.prog[k] || 0, p.need[k], 'y')}<b>${Math.floor((p.prog[k] || 0) / p.need[k] * 100)}%</b></div>`).join(''))}
       ${last}
     </div>`;
   }
@@ -1573,50 +1559,101 @@
       <div class="ka-row end"><button class="btn primary" data-a="closeModal" data-autofocus>Tamam</button></div>`);
   }
 
-  // ---------------- Takvim
+  // ---------------- Takvim (ay ızgarası + seçili gün + "bu tarihe ilerle")
   const COMP_CLS = { league: 'lg', cup: 'cup', euro: 'eu', nat: 'nat', tour: 'nat' };
+  const COMP_TAG = { league: 'Lig', cup: 'Kupa', euro: 'Avrupa', nat: 'Milli', tour: 'Turnuva' };
+  const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const EVT = { pre: ['transfer', 'Hazırlık kampı', 'Yaz transfer dönemi'], win: ['transfer', 'Devre arası', 'Kış transfer dönemi'], end: ['career', 'Sezon sonu', 'Ödül töreni'],
+    I: ['flag', 'Milli ara', 'Milli takım haftası'], E: ['shield', 'Avrupa', 'Avrupa haftası'], C: ['cxtrophy', 'Kupa', 'Kupa haftası'], L: ['table', 'Lig', 'Lig haftası'], T: ['flag', 'Turnuva', 'Turnuva maçı'] };
+  const mKey = (d) => d.y * 12 + d.m;
+  function calFx(it, S) {
+    if (!(it.h && it.a)) return null;
+    const Cr = C(), mine = [S.club, 'TR'], side = mine.includes(it.h) ? 0 : 1, pl = it.played;
+    const comp = pl ? pl.comp : it.fx ? it.fx.comp : '';
+    let res = '';
+    if (pl) { const f = side === 0 ? pl.gh : pl.ga, g = side === 0 ? pl.ga : pl.gh; res = f > g ? 'G' : f < g ? 'M' : 'B'; }
+    return { side, pl, comp, res, opp: Cr.club(side === 0 ? it.a : it.h), H: Cr.club(it.h), A: Cr.club(it.a) };
+  }
+  function calCell(it, S, sel) {
+    const d = it.date, x = calFx(it, S);
+    const cls = ['ka-cd', 'ev', x ? COMP_CLS[x.comp] || '' : 'evt', it.now ? 'now' : '', it.past ? 'past' : '', it.i === sel ? 'sel' : '', x && x.res ? 'r' + x.res : ''].join(' ');
+    const lbl = `${d.d} ${AYLAR[d.m]}, ${it.compName || ''}${x ? ` · ${x.side === 0 ? 'iç saha' : 'deplasman'} · ${x.opp.name}` : ''}`;
+    let body;
+    if (x) {
+      const score = x.pl ? `${x.side === 0 ? x.pl.gh : x.pl.ga}-${x.side === 0 ? x.pl.ga : x.pl.gh}` : '';
+      body = `<span class="ka-cd-tag">${esc(COMP_TAG[x.comp] || '')}</span>${badge(x.opp, 'lg')}
+        <span class="ka-cd-opp"><i class="ha ${x.side === 0 ? 'h' : 'a'}">${x.side === 0 ? 'İ' : 'D'}</i><b>${esc(x.opp.name)}</b></span>
+        ${x.pl ? `<span class="ka-cd-res">${x.res} ${score}</span>` : ''}`;
+    } else {
+      const ev = EVT[it.kind] || ['dot', it.compName || '', ''];
+      body = `<span class="ka-cd-ev">${ic(ev[0], 22)}<b>${esc(ev[1])}</b></span>`;
+    }
+    return `<button class="${cls}" data-a="calDay" data-i="${it.i}" aria-pressed="${it.i === sel}" aria-label="${esc(lbl)}"><span class="ka-cd-n">${d.d}</span>${it.now ? '<span class="ka-cd-now">Bugün</span>' : ''}${body}</button>`;
+  }
+  function calDetail(it, S, cal) {
+    const Cr = C(), d = it.date, x = calFx(it, S), [, wk] = String(it.label).split(' · ');
+    const head = `<div class="ka-cdt-date"><small>${esc(GUNLER[d.dow])}</small><b>${d.d} ${esc(AYLAR[d.m])} ${d.y}</b><span>${esc(wk || '')}${it.now ? ' · <em>Bugün</em>' : ''}</span></div>`;
+    let body = '';
+    if (x) {
+      const pl = x.pl, comp = it.compName || '';
+      const row = (c) => { const r = c.league && Cr.table(c.league).find(t => t.id === c.id); return `<div class="ka-cdt-team">${badge(c, 'xl')}<b>${esc(c.name)}</b><small>${r ? `${r.pos}. sıra · ` : ''}Güç ${c.rating || '-'}</small></div>`; };
+      body = `<div class="ka-cdt-comp ${COMP_CLS[x.comp] || ''}"><i></i>${esc(comp)}</div>
+        <div class="ka-cdt-vs">${row(x.H)}<div class="ka-cdt-sc ${x.res ? 'r' + x.res : ''}">${pl ? `${pl.gh}<i>-</i>${pl.ga}${pl.et ? '<sup>*</sup>' : ''}` : '<i>VS</i>'}</div>${row(x.A)}</div>
+        <div class="ka-cdt-meta"><span>${ic('home', 15)}${x.side === 0 ? 'İç saha' : 'Deplasman'}</span>${pl ? `<span>${esc(Cr.ROLE_TXT[pl.role] || '')}</span>` : it.now && S.cur ? `<span>${esc(Cr.ROLE_TXT[S.cur.role] || '')}</span>` : ''}</div>
+        ${pl && pl.rating != null ? `<div class="ka-facts">${fact('Notun', pl.rating.toFixed(1))}${fact('Gol', pl.goals || 0)}${fact('Asist', pl.assists || 0)}${pl.motm ? fact('Ödül', 'Maçın Adamı') : ''}</div>` : ''}`;
+    } else {
+      const ev = EVT[it.kind] || ['dot', '', ''];
+      body = `<div class="ka-cdt-evt">${ic(ev[0], 30)}<div><b>${esc(ev[2] || ev[1])}</b><small>${esc(it.compName || '')}</small></div></div>`;
+    }
+    let act = '';
+    if (it.now) act = `<button class="btn primary big-go" data-a="nextMatch">${x && !x.pl ? 'Maça hazırlan' : 'Devam et'} ${ic('next', 18)}</button>`;
+    else if (!it.past) {
+      const span = cal.filter(c => c.i >= S.week && c.i < it.i), nfx = span.filter(c => c.fx).length;
+      act = `<p class="ka-muted">${span.length} hafta ilerlenecek${nfx ? ` · aradaki <b>${nfx} maç</b> simüle edilir` : ''}. Sakatlık ya da yeni bir teklif gelirse ilerleme durur; yanıt bekleyen mesajlar gelen kutunda kalır.</p>
+        <button class="btn primary big-go" data-a="calGoAsk" data-i="${it.i}">Bu tarihe ilerle ${ic('ff', 18)}</button>`;
+    }
+    return `<aside class="ka-card ka-cdt">${head}${body}${act ? `<div class="ka-cdt-act">${act}</div>` : ''}</aside>`;
+  }
   function tCal() {
     const Cr = C(), cal = Cr.calendar(), S = Cr.state();
-    const monthOf = it => String(it.label).split(' · ')[0];
-    const months = [...new Set(cal.map(monthOf))];
-    const current = cal.findIndex(it => it.now);
-    const selected = months.includes(ui.calSel) ? ui.calSel : '';
-    const fixtures = selected ? cal.filter(it => monthOf(it) === selected)
-      : current >= 0 ? cal.slice(current, current + 4) : cal.slice(-4);
-    const monthSelect = `<label class="ka-select-label" for="ka-cal-select">Dönem</label>
-      <select class="ka-select" id="ka-cal-select" data-a="calSel">
-        <option value="">Sıradaki 4 hafta</option>${months.map(mon => `<option value="${esc(mon)}" ${mon === selected ? 'selected' : ''}>${esc(mon)}</option>`).join('')}
-      </select>`;
-    let month = '', html = '';
-    const fixComp = (it) => it.played ? it.played.comp : it.fx ? it.fx.comp : '';
-    for (const it of fixtures) {
-      const [mon, wk] = String(it.label).split(' · ');
-      if (mon !== month) { month = mon; html += `<div class="ka-cal-mon">${esc(mon)}</div>`; }
-      if (it.h && it.a) {
-        const H = Cr.club(it.h), A = Cr.club(it.a), pl = it.played;
-        const mine = [S.club, 'TR'];
-        const side = mine.includes(it.h) ? 0 : mine.includes(it.a) ? 1 : -1;
-        let res = '', resCls = '';
-        if (pl && side >= 0) { const f = side === 0 ? pl.gh : pl.ga, g = side === 0 ? pl.ga : pl.gh; resCls = f > g ? 'G' : f < g ? 'M' : 'B'; res = `<i class="fm ${resCls}">${resCls}</i>`; }
-        const right = pl ? (pl.rating != null ? `<span class="ka-rate ${rCls(pl.rating)}">${pl.rating.toFixed(1)}</span>${pl.goals ? `<span role="img" aria-label="${pl.goals} gol">⚽${pl.goals}</span>` : ''}${pl.assists ? `<span role="img" aria-label="${pl.assists} asist">🅰️${pl.assists}</span>` : ''}${pl.motm ? '<span role="img" aria-label="Maçın oyuncusu">⭐</span>' : ''}` : `<span class="ka-muted">${esc(Cr.ROLE_TXT[pl.role] || '')}</span>`)
-          : it.now ? '<span class="ka-pill y">SIRADAKİ</span>' : '';
-        html += `<div class="ka-fxc ${COMP_CLS[fixComp(it)] || ''} ${it.now ? 'now' : ''} ${it.past ? 'past' : ''} ${resCls}">
-          <span class="ka-fxc-w"><b>${esc(wk || '')}</b><small>${esc(it.compName || '')}</small></span>
-          <span class="ka-fxc-m"><span class="ka-fxc-t"><b>${esc(H.name)}</b>${badge(H, 'md')}</span>
-            <span class="ka-fxc-s">${pl ? `${pl.gh}<i>-</i>${pl.ga}${pl.et ? '<sup>*</sup>' : ''}` : '<i>vs</i>'}</span>
-            <span class="ka-fxc-t rt">${badge(A, 'md')}<b>${esc(A.name)}</b></span></span>
-          <span class="ka-fxc-r">${res}${right}</span></div>`;
-      } else {
-        html += `<div class="ka-fxc slim ${it.now ? 'now' : ''} ${it.past ? 'past' : ''}"><span class="ka-fxc-w"><b>${esc(wk || '')}</b></span><span class="ka-muted">${esc(it.compName || '')}</span><span class="ka-fxc-r">${it.now ? '<span class="ka-pill y">BU HAFTA</span>' : ''}</span></div>`;
-      }
-    }
+    if (!cal.length) return `<section class="ka-card">${empty('Takvim yok.')}</section>`;
+    const now = cal.find(it => it.now) || cal[cal.length - 1];
+    const sel = cal.find(it => it.i === ui.calDay) || now;
+    const months = [...new Set(cal.map(it => mKey(it.date)))];
+    const mk = months.includes(ui.calMonth) ? ui.calMonth : mKey(sel.date), mi = months.indexOf(mk);
+    const y = Math.floor(mk / 12), m = mk % 12, dim = new Date(y, m + 1, 0).getDate(), lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    const byDay = {}; for (const it of cal) if (mKey(it.date) === mk) byDay[it.date.d] = it;
+    let cells = '';
+    for (let i = 0; i < lead; i++) cells += '<span class="ka-cd off"></span>';
+    for (let d = 1; d <= dim; d++) cells += byDay[d] ? calCell(byDay[d], S, sel.i) : `<span class="ka-cd ${(lead + d - 1) % 7 >= 5 ? 'we' : ''}"><span class="ka-cd-n">${d}</span></span>`;
+    for (let i = (lead + dim) % 7; i && i < 7; i++) cells += '<span class="ka-cd off"></span>';
+    const chips = months.map((k, i) => {
+      const its = cal.filter(it => mKey(it.date) === k), n = its.filter(it => it.h && it.a).length;
+      return `<button class="ka-cm ${k === mk ? 'on' : ''} ${its.some(it => it.now) ? 'now' : ''} ${its.every(it => it.past) ? 'past' : ''}" data-a="calMonth" data-m="${k}" aria-pressed="${k === mk}">${esc(AYLAR[k % 12].slice(0, 3))}<small>${n ? n + ' maç' : '—'}</small></button>`;
+    }).join('');
     const pl = S.played.filter(x => x.rating != null);
     const w = S.played.filter(x => { const sd = [S.club, 'TR'].includes(x.h) ? 0 : 1; const f = sd === 0 ? x.gh : x.ga, g = sd === 0 ? x.ga : x.gh; return f > g; }).length;
-    return `<section class="ka-card"><div class="ka-profile-head"><h3>${Cr.START_YEAR + S.season - 1}-${String(Cr.START_YEAR + S.season).slice(2)} Fikstürü</h3>
-      <div class="ka-select-row">${monthSelect}</div></div>
-      <div class="ka-facts">${fact('Oynanan', S.played.length)}${fact('Galibiyet', w)}${fact('Sahaya Çıktın', pl.length)}${fact('Ort. Not', pl.length ? (pl.reduce((a, x) => a + x.rating, 0) / pl.length).toFixed(2) : '-')}</div>
-      <div class="ka-zlegend compact"><span><i class="zk lg"></i><b>Lig</b></span><span><i class="zk cup"></i><b>Kupa</b></span><span><i class="zk euro"></i><b>Avrupa</b></span><span><i class="zk nat"></i><b>Milli</b></span><span class="ka-muted">* uzatma/penaltı</span></div>
-      <div class="ka-callist">${html}</div></section>`;
+    const next = cal.filter(it => !it.past && it.fx && it.i !== sel.i).slice(0, 4).map(it => {
+      const x = calFx(it, S);
+      return `<button class="ka-cnx ${COMP_CLS[x.comp] || ''}" data-a="calDay" data-i="${it.i}" data-jump="1"><span class="d"><b>${it.date.d}</b>${esc(AYLAR[it.date.m].slice(0, 3))}</span>${badge(x.opp, 'md')}<span class="t"><b>${esc(x.opp.name)}</b><small>${esc(COMP_TAG[x.comp] || '')} · ${x.side === 0 ? 'İç saha' : 'Deplasman'}</small></span></button>`;
+    }).join('');
+    return `<div class="ka-calv">
+      <section class="ka-card ka-calm">
+        <div class="ka-cal-top"><div><small>${Cr.START_YEAR + S.season - 1}-${String(Cr.START_YEAR + S.season).slice(2)} Sezonu</small><h3>${esc(AYLAR[m])} ${y}</h3></div>
+          <div class="ka-cal-nav"><button class="ka-cal-arw" data-a="calMonth" data-m="${months[mi - 1]}" ${mi > 0 ? '' : 'disabled'} aria-label="Önceki ay">${ic('back', 18)}</button>
+            <button class="btn ghost small" data-a="calToday">Bugün</button>
+            <button class="ka-cal-arw" data-a="calMonth" data-m="${months[mi + 1]}" ${mi < months.length - 1 ? '' : 'disabled'} aria-label="Sonraki ay">${ic('next', 18)}</button></div></div>
+        <div class="ka-cms">${chips}</div>
+        <div class="ka-cgrid ka-cgh">${['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map(g => `<span>${g}</span>`).join('')}</div>
+        <div class="ka-cgrid">${cells}</div>
+        <div class="ka-zlegend compact"><span><i class="zk lg"></i><b>Lig</b></span><span><i class="zk cup"></i><b>Kupa</b></span><span><i class="zk euro"></i><b>Avrupa</b></span><span><i class="zk nat"></i><b>Milli</b></span><span class="ka-muted"><b class="ka-ha-k">İ</b> iç saha · <b class="ka-ha-k">D</b> deplasman · * uzatma/penaltı</span></div>
+      </section>
+      <div class="ka-col">
+        ${calDetail(sel, S, cal)}
+        <section class="ka-card ka-csum"><div class="ka-facts">${fact('Oynanan', S.played.length)}${fact('Galibiyet', w)}${fact('Sahaya çıktın', pl.length)}${fact('Ort. not', pl.length ? (pl.reduce((a, x) => a + x.rating, 0) / pl.length).toFixed(2) : '-')}</div>
+          ${next ? `<div class="ka-lbl">Sıradaki maçlar</div><div class="ka-cnxs">${next}</div>` : ''}</section>
+      </div></div>`;
   }
 
   // ---------------- Puan Durumu
@@ -1679,6 +1716,11 @@
     const Cr = C(), archived = ui.inboxArchive, list = Cr.inboxMessages(archived);
     const m = list.find(x => x.id === ui.inboxSel) || list[0];
     ui.inboxSel = m?.id ?? null;
+    const pend = list.filter(needsReply), rest = list.filter(x => !needsReply(x));
+    // cevap bekleyenlerde başlık hep aynı ("Basın soruyor"): alt satırda sorunun kendisi
+    const row = x => `<button class="ka-inrow ${x === m ? 'sel' : ''} ${x.read && !needsReply(x) ? '' : 'unread'}" data-a="selMsg" data-id="${x.id}">
+      ${artImg(x, 'th', 'ka-inthumb')}<span class="tx"><em>${esc(KIND_TAG[newsKind(x)] || 'HABER')}</em><b>${esc(x.title)}</b>${needsReply(x)
+        ? `<small class="q">${esc(String(x.body || '').split('\n')[0])}</small>` : `<small>${esc(fromName(x.type))} · ${x.season}. sezon</small>`}</span>${needsReply(x) ? '<i class="ka-dot y" role="img" aria-label="Cevap bekliyor">!</i>' : ''}</button>`;
     return `<div class="ka-inbox">
       <div class="ka-inlist">
         <div class="ka-in-tools">
@@ -1687,26 +1729,96 @@
           ${archived ? '' : `<details class="ka-in-menu"><summary>İşlemler</summary><div><button class="ka-link" data-a="readAll" ${list.some(x => !x.read && !needsReply(x)) ? '' : 'disabled'}>Tümünü okundu say</button>
             <button class="ka-link" data-a="archiveRead" ${list.some(x => x.read && !needsReply(x)) ? '' : 'disabled'}>Okunanları arşivle</button></div></details>`}
         </div>
-        <div class="ka-in-rows">
-          ${list.map(x => `<button class="ka-inrow ${x === m ? 'sel' : ''} ${x.read && !needsReply(x) ? '' : 'unread'}" data-a="selMsg" data-id="${x.id}">
-            ${artImg(x, 'th', 'ka-inthumb')}<span class="tx"><em>${esc(KIND_TAG[newsKind(x)] || 'HABER')}</em><b>${esc(x.title)}</b><small>${esc(fromName(x.type))} · ${x.season}. sezon</small></span>${needsReply(x) ? '<i class="ka-dot y" role="img" aria-label="Cevap bekliyor">!</i>' : ''}</button>`).join('')}
-        </div>
+        <div class="ka-in-rows">${pend.length ? `<div class="ka-in-sec y">Cevap bekleyen · ${pend.length}</div>${pend.map(row).join('')}${rest.length ? '<div class="ka-in-sec">Diğer mesajlar</div>' : ''}` : ''}${rest.map(row).join('')}</div>
       </div>
       ${m ? `<div class="ka-inmsg">${msgHtml(m)}</div>` : empty(archived ? 'Arşiv boş.' : 'Gelen kutun boş.')}
     </div>`;
   }
   const FROMN = { news: '📰 Haber', manager: '🧑‍💼 Teknik Direktör', agent: '🤝 Menajerlik Ajansı', press: '🎤 Basın', event: '📱 Kişisel', club: '🏟️ Kulüp', national: '🇹🇷 Milli Takım', offer: '✍️ Transfer', award: '🏆 Ödül', medical: '🩺 Sağlık Ekibi' };
   const fromName = (t) => FROMN[t] || '✉️ Mesaj';
-  // gazete düzeni: künye, tarih, büyük görsel, manşet, spot, gövde
+  // ---- cevaplı mesajlar: anlık değerler + her cevabın etkisi
+  const FX_META = {
+    morale: { label: 'Moral', img: 'morale', cls: 'm', marks: [50], note: '50 üstü sahada hız bonusu, altı ceza' },
+    trust: { label: 'Hoca güveni', img: 'trust', cls: 'b', marks: [25, 75], note: 'İlk 11 şansı · 75 üstü rolün büyüyebilir' },
+    fame: { label: 'Popülerlik', img: 'popularity', cls: 'p', marks: [45], note: 'Teklif ve sponsor · 45 üstü yurt dışı' },
+    fitness: { label: 'Kondisyon', icon: 'heart', cls: 'g' },
+    money: { label: 'Para', icon: 'money' },
+  };
+  const fxIcon = (k, s) => FX_META[k].img ? `<img src="assets/icons/${FX_META[k].img}.webp" width="${s}" height="${s}" alt="">` : ic(FX_META[k].icon, s - 2);
+  const fxNum = (k, v) => (v > 0 ? '+' : '−') + (k === 'money' ? M(Math.abs(v)) : Math.round(Math.abs(v)));
+  // e.gain: 0..100 sınırına göre gerçek etki (e.delta yazılı etki)
+  function fxChips(fx) {
+    const chips = fx.map(e => {
+      const title = `${FX_META[e.k].label} ${fxNum(e.k, e.delta)}` + (e.gain !== e.delta ? ` (sınıra dayandı, gerçek etki ${e.gain ? fxNum(e.k, e.gain) : 'yok'})` : '');
+      return `<i class="ka-fx ${e.delta > 0 ? 'up' : 'dn'}${e.gain ? '' : ' full'}" title="${esc(title)}">${fxIcon(e.k, 16)}${e.gain ? fxNum(e.k, e.gain) : 'dolu'}</i>`;
+    }).join('');
+    return chips || '<i class="ka-fx none">Etkisi yok</i>';
+  }
+  function fxGauges(fxs) {
+    const p = C().player();
+    const keys = ['morale', 'trust', 'fame'];   // kondisyon ve para üst bantta zaten görünüyor
+    return `<div class="ka-gauges">${keys.map(k => {
+      const f = FX_META[k], v = p[k];
+      const pv = fxs.map((fx, i) => {
+        const e = fx.find(x => x.k === k); if (!e) return '';
+        const dir = e.gain > 0 ? 'up' : e.gain < 0 ? 'dn' : 'full';
+        const txt = !e.gain ? 'zaten dolu' : `→ ${Math.round(e.to)}`;
+        const bar = !e.gain ? '' : `<i class="ka-pv ${dir}" data-i="${i}" style="left:${Math.min(e.from, e.to)}%;width:${Math.abs(e.gain)}%"></i>`;
+        return { txt: `<em class="ka-pv ${dir}" data-i="${i}">${txt}</em>`, bar };
+      }).filter(Boolean);
+      return `<div class="ka-gauge ${f.cls}">
+        <span class="ka-gauge-h">${fxIcon(k, 20)}<b>${f.label}</b></span>
+        <span class="ka-gauge-v"><strong>${v}</strong>${pv.map(x => x.txt).join('')}</span>
+        <span class="ka-gbar">${f.marks.map(x => `<s style="left:${x}%"></s>`).join('')}<i class="now" style="width:${v}%"></i>${pv.map(x => x.bar).join('')}</span>
+        <small>${esc(f.note)}</small>
+      </div>`;
+    }).join('')}</div>`;
+  }
+  function fxResult(m) {
+    if (!m.applied) return m.reply ? `<div class="ka-alert g">${esc(m.reply)}</div>` : '';
+    const list = m.applied.map(a => ({ ...a, gain: a.to - a.from })).filter(a => a.gain);
+    const own = C().effectText(list);
+    return `<div class="ka-fxres"><div class="ka-lbl">SONUÇ</div>${list.length ? list.map(a => `<div class="ka-fxres-r ${a.gain > 0 ? 'up' : 'dn'}">
+        <span>${fxIcon(a.k, 18)}${FX_META[a.k].label}</span>
+        ${a.k === 'money' ? '<span></span>' : `<span class="ka-bar anim ${FX_META[a.k].cls}" style="--a:${a.from}%;--b:${a.to}%"><i></i></span>`}
+        <b>${a.k === 'money' ? M(a.from) : Math.round(a.from)} → ${a.k === 'money' ? M(a.to) : Math.round(a.to)}</b><em>${fxNum(a.k, a.gain)}</em></div>`).join('') : '<p class="ka-muted">Bu cevabın bir etkisi olmadı.</p>'}
+      ${m.reply && m.reply !== own ? `<div class="ka-alert">${esc(m.reply)}</div>` : ''}</div>`;
+  }
+  function decisionHtml(m) {
+    const Cr = C();
+    if (!needsReply(m)) {
+      // cevaplandı: yalnız seçilen cevap + sonuç
+      const c = m.choices[m.done];
+      return `<div class="ka-paper-response ka-dec">
+        ${c ? `<div class="ka-lbl">VERDİĞİN CEVAP</div><div class="ka-choices"><button class="ka-choice on" disabled><span class="t">${esc(c.t)}</span></button></div>` : ''}
+        ${fxResult(m)}
+      </div>`;
+    }
+    const fxs = m.choices.map(c => Cr.choiceEffects(c.fx));
+    return `<div class="ka-paper-response ka-dec">
+      ${fxGauges(fxs)}
+      <div class="ka-lbl">CEVABIN</div>
+      <div class="ka-choices">${m.choices.map((c, i) => {
+        const short = fxs[i].some(e => e.short);
+        return `<button class="ka-choice" data-a="answer" data-id="${m.id}" data-i="${i}" ${short ? 'disabled' : ''}>
+          <span class="t">${esc(c.t)}</span><span class="fx">${short ? '<i class="ka-fx dn">Paran yetmiyor</i>' : ''}${fxChips(fxs[i])}</span></button>`;
+      }).join('')}</div>
+    </div>`;
+  }
+  // gazete düzeni: künye, tarih, büyük görsel, manşet, spot, gövde. Cevaplı mesajlar sıkı düzende (cevaplar kaydırmadan görünsün)
   function msgHtml(m) {
     const Cr = C();
-    const ch = m.choices ? `<div class="ka-paper-response"><div class="ka-lbl">CEVABIN</div><div class="ka-choices">${m.choices.map((c, i) => `<button class="ka-choice ${m.done === i ? 'on' : ''}" data-a="answer" data-id="${m.id}" data-i="${i}" ${m.done != null ? 'disabled' : ''}>${esc(c.t)}</button>`).join('')}</div>${m.reply ? `<div class="ka-alert g">${esc(m.reply)}</div>` : ''}</div>` : '';
     const y = Cr.START_YEAR + (m.season || 1) - 1;
     const lines = String(m.body || '').split('\n').map(x => x.trim()).filter(Boolean);
-    const deck = lines.length > 1 ? lines[0] : '';
-    const rest = lines.length > 1 ? lines.slice(1) : lines;
     const src = FROMSRC[m.type] || 'Kariyer Postası';
     const date = Cr.weekLabel(m.wk).replace(/\d{4}/, '').replace(/\s+·/, ' ·').trim();
+    if (m.choices) return `<article class="ka-paper ka-paper-q">
+      <header class="ka-q-h">${artImg(m, 'th', 'ka-q-thumb')}<span><em>${m.icon || '📰'} ${esc(KIND_TAG[newsKind(m)] || 'HABER')}</em><h2>${esc(m.title)}</h2><small>${esc(src)} · ${esc(date)}</small></span></header>
+      <div class="ka-q-b">${lines.map(l => `<p>${esc(l)}</p>`).join('')}</div>
+      ${decisionHtml(m)}
+    </article>`;
+    const deck = lines.length > 1 ? lines[0] : '';
+    const rest = lines.length > 1 ? lines.slice(1) : lines;
     return `<article class="ka-paper">
       <div class="ka-paper-content">
         <header class="ka-paper-mast"><b>${m.type === 'news' ? 'ROUNDIES SPOR GAZETESİ' : esc(src.toLocaleUpperCase('tr'))}</b><small>${esc(date)} · ${y}-${String(y + 1).slice(2)} sezonu · Kariyerinin ${m.season}. sezonu</small></header>
@@ -1717,7 +1829,6 @@
         <div class="ka-paper-by">${esc(src)}${m.type === 'news' ? ' · Spor Servisi' : ''}</div>
         <div class="ka-paper-b ${rest.join(' ').length > 260 ? 'cols' : ''}">${rest.map(l => `<p>${esc(l)}</p>`).join('')}</div>
       </div>
-      ${ch}
       ${m.type === 'offer' ? '<div class="ka-row"><button class="btn small" data-a="tab" data-t="transfer">Tekliflere Git →</button></div>' : ''}
     </article>`;
   }
@@ -1837,37 +1948,76 @@
     const minutes = Math.floor(seconds / 60);
     const duration = [minutes && minutes + ' dk', seconds % 60 && seconds % 60 + ' sn'].filter(Boolean).join(' ');
     const momentLength = u.role === 'sub' ? '2–3' : '2–4';
-    const deck = p.deck.slice(0, p.slots).map(k => TP.ABILITIES && TP.ABILITIES[k] ? `<span class="ka-dk">${TP.Icons.markup(k)} ${esc(TP.ABILITIES[k].name)}</span>` : '').join('');
+    const mine = u.meSide === 0 ? u.home : u.away;
     const goals = extSlot('matchGoals', { u, plays, expanded: true });
+    const mode = (act, art, title, sub, primary, extra) => `<button class="btn ka-pmx-mode ${primary ? 'primary' : 'ghost'}" data-a="${act}"${extra || ''}${primary ? ' data-autofocus' : ''}>
+      <img src="assets/art/${art}.webp" alt="" draggable="false"><span><b>${title}</b><small>${sub}</small></span>${primary ? '<em>Önerilen</em>' : ''}</button>`;
+    const modes = plays ? [
+      moments ? mode('cxMomentsPlay', 'mode-moments', session?.idx > 0 ? 'Önemli Anlara Devam Et' : 'Önemli Anları Oyna',
+        session?.idx > 0 ? `${session.idx}/${session.moments.length} an tamamlandı` : `${momentLength} pozisyon · Her biri 30–55 sn`, preferMoments, ' data-preview') : '',
+      mode('playFullMatch', 'mode-full', 'Tam Maç Oyna', `Yaklaşık ${duration}${u.role === 'sub' ? ' · 60. dakikadan' : ''}`, !moments || !preferMoments),
+      mode('simMatch', 'mode-sim', 'Simüle Et', 'Doğrudan maç sonucuna geç', false),
+    ].join('') : '';
+    // rol: başlık, açıklama ve sahada olacağın dakikalar
+    const ROLE = {
+      start: ['İlk 11', 'İlk düdükten son düdüğe kadar sahadasın.', 0],
+      sub: ['Yedek', '60. dakikada oyuna gireceksin.', 60],
+      out: ['Kadro dışı', 'Hoca seni bu maçın kadrosuna almadı.', null],
+      inj: ['Sakat', p.injury ? `${p.injury.name} · ${p.injury.weeks} hafta yoksun.` : 'Bu maçta oynayamazsın.', null],
+    }[u.role] || [u.roleText, '', null];
+    const [roleTitle, roleLine, from] = ROLE;
+    const timeline = from == null ? '' : `<div class="ka-pmx-tl${from ? '' : ' full'}" style="--from:${(from / 90 * 100).toFixed(1)}%" aria-label="Sahada ${from}'–90'">
+        <div class="ka-pmx-tl-bar"><i></i><span class="ka-pmx-tl-in">${TP.Icons.markup('ball')}</span></div>
+        <div class="ka-pmx-tl-n"><span>0'</span><span>45'</span><span>90'</span></div>
+        <b>${from ? `${from}' oyuna giriş` : 'Başlama düdüğü'}</b></div>`;
+    const rival = extSlot('prematch', { u, plays });
+    const side = (c, t, i) => `<div class="ka-pmx-side">${badge(c, 'ka-pmx-crest')}<b>${esc(c.name)}</b>
+        <small>${t ? t.row.pos + '. sıra · ' : ''}Güç ${c.rating}${u.meSide === i ? ' · <em>Senin takımın</em>' : ''}</small></div>`;
     return topbar(first ? 'İlk Maç Hazırlığı' : 'Maç Önü', u.compName + ' · ' + u.round) + `<main class="ka-main">
-      <div class="ka-post">
-        <div class="ka-post-score ka-fixture" style="--hc:${esc(u.home.c1)};--ac:${esc(u.away.c1)}">
-          ${teamLine(u.home)}<div class="ka-fixture-format"><b>${u.fmt}v${u.fmt}</b>${u.allowDraw ? '' : '<small>Altın gol</small>'}</div>${teamLine(u.away, true)}
-        </div>
-        <div class="ka-prep-grid">
-          <section class="ka-card">
-            <h2 class="ka-h">Maç modu</h2>
-            ${plays ? `<div class="ka-match-options">
-              ${moments ? `<button class="btn ${preferMoments ? 'primary' : 'ghost'}" data-a="cxMomentsPlay" data-preview ${preferMoments ? 'data-autofocus' : ''}>
-                <b>${session?.idx > 0 ? 'Önemli Anlara Devam Et' : 'Önemli Anları Oyna'}</b><small>${session?.idx > 0 ? `${session.idx}/${session.moments.length} an tamamlandı` : `${momentLength} pozisyon · Her biri 30–55 sn`}</small></button>` : ''}
-              <button class="btn ${preferMoments ? 'ghost' : 'primary'}" data-a="playFullMatch" ${preferMoments ? '' : 'data-autofocus'}><b>Tam Maç Oyna</b><small>Yaklaşık ${duration}${u.role === 'sub' ? ' · 60. dakikadan itibaren' : ''}</small></button>
-              <button class="btn ghost" data-a="simMatch"><b>Simüle Et</b><small>Doğrudan maç sonucuna geç</small></button>
-            </div>` : '<button class="btn primary" data-a="weekGo" data-autofocus>Maç Sonucuna Geç →</button>'}
-          </section>
-          <section class="ka-card">
-            <h2 class="ka-h">Maçtaki rolün</h2>
-            <p class="ka-prep-role">${esc(u.roleText)}</p>
-            ${extSlot('prematch', { u, plays })}
-            ${goals ? `<h3 class="ka-h">Hocanın hedefleri</h3>${goals}` : ''}
-            <div class="ka-row">${matchDetailsButton('Kadro ve hazırlık')}</div>
-          </section>
-        </div>
+      <div class="ka-pmx">
+        <section class="ka-pmx-hero" style="--hc:${esc(u.home.c1)};--ac:${esc(u.away.c1)}${prematchArt(u)}">
+          <div class="ka-pmx-meta"><span>${esc(u.compName)} · ${esc(u.round)}</span><span>${u.meSide === 0 ? 'İç saha' : 'Deplasman'}</span>${u.derby ? '<span class="red">Derbi</span>' : ''}${u.allowDraw === false ? '<span class="y">Eleme</span>' : ''}</div>
+          <div class="ka-pmx-vs">${side(u.home, tableRowOf(u.home.id), 0)}
+            <div class="ka-pmx-fmt"><b>${u.fmt}v${u.fmt}</b>${u.allowDraw ? '' : '<small>Altın gol</small>'}</div>
+            ${side(u.away, tableRowOf(u.away.id), 1)}</div>
+        </section>
+        <section class="ka-pmx-brief">
+          <div class="ka-pmx-role ${u.role}">
+            <div class="ka-pmx-me" style="--mc:${esc(mine.c1)}">${hero(meChar(), 'ka-pmx-av')}<span class="ka-pmx-num">${esc(POS_SHORT[p.pos] || p.pos)} · ${p.ovr}</span></div>
+            <div class="ka-pmx-role-b">
+              <small class="ka-pmx-eye">Maçtaki rolün</small>
+              <h2>${esc(roleTitle)}</h2>
+              ${roleLine ? `<p>${esc(roleLine)}</p>` : ''}
+              ${timeline}
+              ${rival}
+            </div>
+            <div class="ka-pmx-fit ${p.fitness < 60 ? 'low' : ''}">${TP.Icons.markup('battery')}<small>Kondisyon</small><b>${Math.round(p.fitness)}</b>${bar(p.fitness, 100, 'g')}</div>
+          </div>
+          ${goals ? `<div class="ka-pmx-goals">${goals}</div>` : ''}
+          <div class="ka-pmx-play">
+            <small class="ka-pmx-eye">Nasıl oynamak istersin?</small>
+            ${plays ? `<div class="ka-pmx-modes">${modes}</div>` : '<button class="btn primary big-go" data-a="weekGo" data-autofocus>Maç Sonucuna Geç →</button>'}
+          </div>
+        </section>
+        <div class="ka-pmx-extra">${extSlot('prematchDetails', { u, plays })}</div>
       </div>
-    </main>` + matchDetails('Kadro ve hazırlık', `<section class="ka-card">
-      <div class="ka-facts">${fact(u.home.name, u.home.rating)}${fact(u.away.name, u.away.rating)}</div>
-      ${meter('Kondisyon', p.fitness, 'g')}
-      ${deck ? `<div class="ka-lbl">Yetenek kartların</div><div class="ka-pm-deck">${deck}</div>` : ''}
-    </section>${extSlot('prematchDetails', { u, plays })}`);
+    </main>`;
+  }
+  // maç önü afişi: stadyum görseli ev sahibi (macenta) ve deplasman (camgöbeği) renklerine boyanır
+  let pmArt = { key: '', url: '' };
+  function prematchArt(u) {
+    if (!TP.Art?.url) return '';
+    const key = u.home.c1 + '|' + u.away.c1;
+    if (pmArt.key !== key) {
+      pmArt = { key, url: '' };
+      TP.Art.url('matchday-bg', u.home.c1, u.away.c1).then(url => {
+        if (pmArt.key !== key || !url) return;
+        pmArt.url = url;
+        const el = document.querySelector('#careerScreen .ka-pmx-hero');
+        if (el) el.style.setProperty('--pm-bg', `url('${url}')`);
+      });
+    }
+    return pmArt.url ? `;--pm-bg:url('${pmArt.url}')` : '';
   }
 
   // ================================================================ MAÇ SONU
@@ -1880,59 +2030,54 @@
     const st = [['Gol', m.goals], ['Asist', m.assists], ['Şut', me.shots | 0], ['Pas', me.passes | 0], ['Top Kapma', me.tackles | 0], ['Topla Buluşma', me.touches | 0]];
     if (me.ownGoals) st.push(['Kendi Kalesine', me.ownGoals]);
     const tr = rep.training;
-    const gains = tr && tr.gains ? Object.keys(tr.gains).map(k => `${Cr.ATTR_NAMES[k]} +${tr.gains[k]}`).join(', ') : '';
-    const prior = rep.xpBefore || { level: p.level, xp: 0, need: p.xpNeed };
+    const gains = tr && tr.gains ? Object.keys(tr.gains).map(k => `${Cr.ATTR_NAMES[k]} +${tr.gains[k]}`).join(' · ') : '';
     const earned = rep.xpEarned ?? m.xp + (tr?.xp || 0);
     const objectiveXP = m.cxobj?.xp || 0;
     const goalXP = objectiveXP + (m.challenge?.xp || 0) + (rep.seasonGoalXP || 0);
-    const oldPct = prior.level === p.level ? Math.round(prior.xp / prior.need * 100) : 0;
-    const stats = `<section class="ka-card"><div class="ka-statgrid">${st.map(([l, v]) => `<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
-      ${gains ? `<p>🏋️ ${esc(gains)}</p>` : ''}<div class="ka-lbl">Son maçlardaki formun</div><div class="ka-formrow">${formChips(p.form)}</div></section>`;
-    const overview = `<div class="ka-post-summary">
-      <section class="ka-card ka-post-performance">
-        <h2 class="ka-h">Maç notun</h2>
-        <strong class="ka-post-rate ${rCls(m.rating)}">${m.rating.toFixed(1)}</strong>
-        <small>${m.motm ? 'Maçın oyuncusu' : esc(Cr.ROLE_TXT[m.role] || '')}</small>
-        <div class="ka-post-contribution"><span><b>${m.goals}</b> Gol</span><span><b>${m.assists}</b> Asist</span></div>
-      </section>
-      <section class="ka-card ka-xp-reward">
-        <h2 class="ka-h">Kazanılan XP</h2>
-        <strong>${signedNumber(earned)} <small>XP</small></strong>
-        <div class="ka-row between"><b>Seviye ${p.level}</b><small>${p.xp} / ${p.xpNeed}</small></div>
-        <div class="ka-bar y ka-earned" style="--xp-before:${oldPct}%" role="progressbar" aria-label="Seviye deneyimi" aria-valuenow="${p.xp}" aria-valuemax="${p.xpNeed}"><i style="width:${p.xp / p.xpNeed * 100}%"></i></div>
-        ${rep.levelUps ? '<span class="ka-pill g">Seviye atladın</span>' : ''}
-      </section>
-      <section class="ka-card ka-post-impact">
-        <h2 class="ka-h">Haftalık etki</h2>
-        ${playerStatus({ morale: rep.moraleChange, trust: rep.trustChange, fame: rep.fameChange }, true)}
-      </section>
-    </div>${m.injury ? `<p class="ka-alert red">${esc(m.injury.name)} · ${m.injury.weeks} hafta</p>` : ''}`;
-    const updates = `<section class="ka-card">
-      <h2 class="ka-h">XP dökümü</h2>
-      <div class="ka-facts ka-reward-facts">
-        ${fact('Maç XP’si', signedNumber(m.xp - objectiveXP) + ' XP')}
-        ${fact('Hedef ödülü', signedNumber(goalXP) + ' XP')}
-        ${tr?.xp ? fact('Antrenman', signedNumber(tr.xp) + ' XP') : ''}
-      </div>
-      ${extSlot('postReward', { rep, m })}
-    </section>${extSlot('post', { rep, m })}`;
-    const headlines = Cr.inbox().filter(x => rep.headlines?.includes(x.id));
-    const sections = [['Özet', overview], ['İstatistikler', stats], ['Gelişmeler', updates]];
-    if (headlines.length || rep.news.length) sections.push(['Haberler', `<section class="ka-card ka-post-headlines">
-      ${headlines.length ? `<div class="ka-heads">${headlines.map(x => `<button class="ka-headl" data-a="openMsgPost" data-id="${x.id}">${artImg(x, 'th')}<span><b>${esc(x.title)}</b></span><span aria-hidden="true">→</span></button>`).join('')}</div>` : ''}
-      ${rep.news.length ? `<ul>${rep.news.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-    </section><div class="ka-post-article" hidden></div>`]);
+    const xpParts = [['Maç', m.xp - objectiveXP], ['Hedefler', goalXP], ['Antrenman', tr?.xp || 0]].filter(([, v]) => v);
+    const live = m.cxobj?.played && m.cxobj.live != null ? `Canlı not ${m.cxobj.live.toFixed(1)} · Formül ${m.cxobj.core.toFixed(1)}` : '';
+    const goals = extSlot('postGoals', { rep, m }) + extSlot('postReward', { rep, m });
+    const lp = rep.leaguePos;
+    const table = !lp ? '' : lp.from && lp.from !== lp.to
+      ? `Lig sırası ${lp.from}. → <b>${lp.to}.</b> <span class="${lp.to < lp.from ? 'up' : 'down'}">${lp.to < lp.from ? '▲' : '▼'}</span>`
+      : `Lig sırası <b>${lp.to}.</b>`;
+    const next = Cr.upcoming();
+    const nextText = !next ? '' : next.fx
+      ? `${esc(next.opp.name)} <small>${next.meSide === 0 ? 'İç saha' : 'Deplasman'} · ${esc(next.compName)} · ${esc(next.round)}</small>`
+      : `${esc(next.kindName || next.label)}`;
     return topbar('Maç Sonu', m.compName + ' · ' + m.round) + `<main class="ka-main"><div class="ka-post">
       <div class="ka-post-score ${m.outcome > 0 ? 'w' : m.outcome < 0 ? 'l' : 'd'}">
         ${teamLine(m.home)}<div class="ka-post-num">${m.score[0]}<i>–</i>${m.score[1]}</div>${teamLine(m.away, true)}
         <div class="ka-post-outcome">${res}${m.et ? ' · Uzatma' : ''}${m.simulated ? ' · Simüle' : ''}</div>
+        ${table ? `<div class="ka-post-table">${table}</div>` : ''}
       </div>
-      <div class="ka-post-nav" role="tablist" aria-label="Maç raporu">
-        ${sections.map(([label], i) => `<button role="tab" id="ka-post-tab-${i}" aria-controls="ka-post-panel-${i}" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}" data-a="postSection"${i ? '' : ' data-autofocus'}>${label}</button>`).join('')}
+      <div class="ka-post-summary">
+        <section class="ka-card ka-post-performance">
+          <h2 class="ka-h">Performansın</h2>
+          <div class="ka-post-me">
+            <strong class="ka-post-rate ${rCls(m.rating)}"${live ? ` title="${live}"` : ''}>${m.rating.toFixed(1)}</strong>
+            <div>${m.motm ? '<span class="ka-motm">Maçın oyuncusu</span>' : `<small>${esc(Cr.ROLE_TXT[m.role] || '')}</small>`}</div>
+          </div>
+          <div class="ka-post-stats">${st.map(([l, v]) => `<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+          <div class="ka-lbl">Son maçlar</div><div class="ka-formrow">${formChips(p.form)}</div>
+        </section>
+        ${goals ? `<section class="ka-card ka-post-goals"><h2 class="ka-h">Hocanın hedefleri</h2>${goals}</section>` : ''}
+        <section class="ka-card ka-xp-reward">
+          <h2 class="ka-h">İlerleme</h2>
+          <strong>${signedNumber(earned)} <small>XP</small></strong>
+          <div class="ka-row between"><b>Seviye ${p.level}${rep.levelUps ? ' <span class="ka-pill g">Seviye atladın</span>' : ''}</b><small>${p.xp} / ${p.xpNeed}</small></div>
+          <div class="ka-bar y ka-earned" role="progressbar" aria-label="Seviye deneyimi" aria-valuenow="${p.xp}" aria-valuemax="${p.xpNeed}"><i style="width:${p.xp / p.xpNeed * 100}%"></i></div>
+          ${xpParts.length > 1 ? `<p class="ka-post-xpparts">${xpParts.map(([l, v]) => `${l} <b>${signedNumber(v)}</b>`).join(' · ')}</p>` : ''}
+          ${gains ? `<p class="ka-post-gains">Antrenman: <b>${esc(gains)}</b></p>` : ''}
+          ${statusChanges(p, { morale: rep.moraleChange, trust: rep.trustChange, fame: rep.fameChange })}
+        </section>
       </div>
-      ${sections.map(([, body], i) => `<div class="ka-post-panel" role="tabpanel" id="ka-post-panel-${i}" aria-labelledby="ka-post-tab-${i}" tabindex="0"${i ? ' hidden' : ''}>${body}</div>`).join('')}
+      ${m.injury ? `<p class="ka-alert red">Sakatlandın: ${esc(m.injury.name)} · ${m.injury.weeks} hafta</p>` : ''}
     </div></main>
-      <footer class="ka-post-footer"><div><button class="btn primary" data-a="postDone">Devam →</button></div></footer>`;
+      <footer class="ka-post-footer"><div>
+        ${nextText ? `<p class="ka-post-next"><span>Sıradaki</span>${nextText}</p>` : ''}
+        <button class="btn primary" data-a="postDone" data-autofocus>Devam →</button>
+      </div></footer>`;
   }
 
   // ================================================================ SEZON SONU
@@ -1994,7 +2139,7 @@
   }
 
   // ================================================================ OLAYLAR
-  function weekModal(reps) {
+  function weekModal(reps, note) {
     if (!Array.isArray(reps)) reps = [reps];
     reps = reps.filter(Boolean);
     if (!reps.length) return;
@@ -2003,12 +2148,14 @@
     const res = [];
     for (const r of reps) {
       if (r.training) { xp += r.training.xp || 0; for (const k in (r.training.gains || {})) gains[k] = (gains[k] || 0) + r.training.gains[k]; }
+      if (r.match) { const x = r.match; res.push(`<div class="ka-kom"><span>${esc(x.home.name)}</span><b>${x.score[0]}-${x.score[1]}</b><span>${esc(x.away.name)}</span><small>${x.rating != null ? 'Not ' + x.rating.toFixed(1) : ''}${x.goals ? ' · ⚽' + x.goals : ''}</small></div>`); }
       if (r.clubResult) { const x = r.clubResult; res.push(`<div class="ka-kom"><span>${esc(Cr.clubName(x.h))}</span><b>${x.score[0]}-${x.score[1]}</b><span>${esc(Cr.clubName(x.a))}</span><small>${esc(Cr.ROLE_TXT[x.role] || '')}</small></div>`); }
     }
     const lu = reps.reduce((a, r) => a + (r.levelUps || 0), 0);
     const g = Object.keys(gains).map(k => `${Cr.ATTR_NAMES[k]} +${gains[k]}`).join(', ');
     const last = reps[reps.length - 1];
     modal(`<h3>${reps.length > 1 ? reps.length + ' hafta geçti' : esc(reps[0].label)}</h3>
+      ${note ? `<div class="ka-alert">${esc(note)}</div>` : ''}
       ${res.length ? `<div class="ka-lbl">KULÜBÜNÜN MAÇLARI</div>${res.join('')}` : ''}
       <div class="ka-lbl">ANTRENMAN${reps[reps.length - 1].training ? ' · ' + esc(reps[reps.length - 1].training.name) : ''}</div>
       ${ui.lastTrain && ui.lastTrain.diff.length ? gainBars(ui.lastTrain.diff) : `<p>${g ? esc(g) : 'Bu hafta özellik gelişimi yok.'}</p>`}<p class="ka-muted">+${xp} XP</p>
@@ -2035,32 +2182,11 @@
     back: () => { sfx(); if (!back()) { const A = APP(); if (A && A.toMenu) A.toMenu(); } },
     modalBg: (b, e) => { if (e.target === b) closeModal(); },
     closeModal: () => closeModal(),
-    openMatchDetails: (b) => {
-      b.focus({ preventScroll: true });
-      const dialog = document.getElementById(b.getAttribute('aria-controls'));
-      dialog.showModal();
-      dialog.querySelectorAll('canvas[data-k]').forEach(drawOne);
-    },
-    postSection: (b) => {
-      if (b.getAttribute('aria-selected') === 'true') return;
-      sfx();
-      const report = b.closest('.ka-post');
-      const previous = report.querySelector('[aria-selected="true"]');
-      previous.setAttribute('aria-selected', 'false');
-      previous.tabIndex = -1;
-      document.getElementById(previous.getAttribute('aria-controls')).hidden = true;
-      b.setAttribute('aria-selected', 'true');
-      b.tabIndex = 0;
-      const panel = document.getElementById(b.getAttribute('aria-controls'));
-      panel.hidden = false;
-      b.focus({ preventScroll: true });
-      report.closest('.ka-main').scrollTop = 0;
-      panel.querySelectorAll('canvas[data-k]').forEach(drawOne);
-    },
     tab: (b) => {
       sfx();
       const inNav = !!b.closest('.ka-hub-nav, .ka-side');
       if (b.dataset.t === 'inbox') { ui.inboxArchive = false; ui.inboxSel = null; }
+      if (b.dataset.t === 'cal') { ui.calDay = null; ui.calMonth = null; }
       go('hub', { tab: b.dataset.t });
       if (inNav) $root().querySelector('.ka-side [aria-current]')?.focus({ preventScroll: true });
     },
@@ -2133,6 +2259,38 @@
       }
       go('hub');
     },
+    calDay: (b) => {
+      sfx(); ui.calDay = +b.dataset.i;
+      if (b.dataset.jump) ui.calMonth = null;
+      go('hub', { tab: 'cal' });
+      $root().querySelector(`.ka-cd[data-i="${ui.calDay}"]`)?.focus({ preventScroll: true });
+    },
+    calMonth: (b) => { if (b.dataset.m === 'undefined') return; sfx(); ui.calMonth = +b.dataset.m; render(); },
+    calToday: () => { sfx(); ui.calDay = null; ui.calMonth = null; render(); },
+    calGoAsk: (b) => {
+      const Cr = C(), i = +b.dataset.i, S = Cr.state(), it = Cr.calendar().find(c => c.i === i);
+      if (!it) return;
+      const n = Cr.calendar().filter(c => c.i >= S.week && c.i < i && c.fx).length;
+      if (!n) { ACT.calGo(b); return; }
+      confirmBox(`${it.date.d} ${AYLAR[it.date.m]} tarihine ilerle?`, `Aradaki ${n} maç simüle edilecek; sahadaysan performansın otomatik hesaplanır. Bu geri alınamaz.`, 'calGo', 'İlerle', `data-i="${i}"`);
+    },
+    calGo: (b) => {
+      sfx();
+      ui.modal = null;
+      if (TP.CareerJourney?.deadline()) { go('transferDeadline'); return; }
+      const Cr = C(), target = +b.dataset.i, mid0 = Cr.state().mid;
+      const reps = Cr.advanceTo(target);
+      const S = Cr.state(), last = reps[reps.length - 1];
+      ui.calDay = null; ui.calMonth = null; ui.tab = 'cal';
+      if (!reps.length) { render(); return; }
+      noteTrain(reps);
+      if (last.ceremony) { ui.cer = last.ceremony; go('ceremony'); return; }
+      const deadline = !!TP.CareerJourney?.deadline();
+      ui.view = deadline ? 'transferDeadline' : 'hub';
+      const why = S.week >= target || last.newSeason ? '' : deadline ? 'Transfer son günü geldi.' : last.recovered ? 'Sakatlığın iyileşti.' : (last.training?.injury || last.match?.injury) ? 'Sakatlandın.' : 'Yeni bir teklif var.';
+      const wait = Cr.inbox().filter(m => m.id > mid0 && m.choices && m.done == null).length;
+      weekModal(reps, [why && `İlerleme durdu: ${why}`, wait && `Gelen kutunda yanıtını bekleyen ${wait} mesaj var.`].filter(Boolean).join(' '));
+    },
     postDone: () => { sfx(); ui.post = null; ui.tab = 'home'; go('hub'); },
     cerDone: () => { sfx(true); C().continueAfterCeremony(); ui.cer = null; if (C().state().phase === 'retired') go('retired'); else { ui.tab = 'home'; go('hub'); } },
     retireNow: () => confirmBox('Futbolu bırak?', 'Kariyerin sona erecek ve özet ekranına geçeceksin. Bu geri alınamaz.', 'retireYes', 'Bırak'),
@@ -2170,6 +2328,7 @@
     drill: (b) => {
       const spec = C().trainingDrillSpec(b.dataset.id);
       if (!spec) return;
+      spec.drill.pts = (MINI[spec.drill.kind] || {}).pts || '';
       const tr = C().training();
       playSpec(spec, (res) => {
         if (!spec.drill.practice) C().submitTrainingDrill(res);
@@ -2195,30 +2354,6 @@
       sfx();
       go('hub', { tab: 'inbox', inboxSel: message.id, inboxArchive: !!message.archived });
     },
-    openMsgPost: (b) => {
-      const message = C().inbox().find(m => m.id === +b.dataset.id);
-      if (!message) return;
-      const panel = b.closest('.ka-post-panel');
-      const article = panel.querySelector('.ka-post-article');
-      article.innerHTML = '<button class="btn ghost small" data-a="closeMsgPost">← Haberlere dön</button>' + msgHtml(message);
-      TP.Icons.paint(article);
-      fillArts();
-      article.dataset.id = b.dataset.id;
-      panel.querySelector('.ka-post-headlines').hidden = true;
-      article.hidden = false;
-      if (!message.read) C().markRead(message.id);
-      article.querySelector('button').focus();
-      sfx();
-    },
-    closeMsgPost: (b) => {
-      const article = b.parentElement;
-      const panel = article.parentElement;
-      panel.querySelector('.ka-post-headlines').hidden = false;
-      panel.querySelector(`.ka-headl[data-id="${article.dataset.id}"]`).focus();
-      article.hidden = true;
-      article.replaceChildren();
-      sfx();
-    },
     readAll: () => {
       C().markAllRead();
       render();
@@ -2239,20 +2374,19 @@
       render();
       $root().querySelector('[data-a="toggleInboxArchive"]')?.focus({ preventScroll: true });
     },
+    // cevaptan sonra sıradaki cevap bekleyen mesaja geçilir (sonuç bildirimde); kalmadıysa sonuç bu mesajda görünür
     answer: (b) => {
       const Cr = C(), id = +b.dataset.id;
       const inInbox = ui.view === 'hub' && ui.tab === 'inbox' && !ui.inboxArchive;
       const pending = inInbox ? Cr.inboxMessages().filter(needsReply) : [];
-      const next = pending[pending.findIndex(m => m.id === id) + 1] || pending[0];
+      const next = pending[pending.findIndex(m => m.id === id) + 1] || pending.find(m => m.id !== id);
       const r = Cr.answer(id, +b.dataset.i);
       sfx(r.ok);
       if (!r.ok) { toast(r.msg); return; }
       toast(r.msg, 2600);
-      if (next && next.id !== id) {
-        ui.inboxSel = next.id;
-        queueMicrotask(() => $root().querySelector('.ka-inmsg .ka-choice:enabled')?.focus());
-      }
+      if (next) { ui.inboxSel = next.id; Cr.markRead(next.id); }
       render();
+      queueMicrotask(() => ($root().querySelector('.ka-inmsg .ka-choice:enabled') || $root().querySelector('.ka-inrow.sel'))?.focus({ preventScroll: true }));
     },
     optTime: (b) => { C().setOption('matchTime', +b.dataset.v); sfx(); render(); },
   };
@@ -2266,7 +2400,7 @@
   function onChange(e) {
     const select = e.target;
     const key = select.dataset.a;
-    if ((key !== 'tableSel' && key !== 'calSel') || currentScene) return;
+    if (key !== 'tableSel' || currentScene) return;
     ui[key] = select.value;
     sfx();
     render();
@@ -2283,26 +2417,12 @@
         return;
       }
     }
-    if (e.key === 'Escape' && e.target.closest('.ka-report[open]')) {
-      e.stopPropagation();
-      return;
-    }
-    const tab = e.target.closest('.ka-post-nav [role="tab"]');
-    if (tab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
-      e.preventDefault();
-      const tabs = [...tab.parentElement.children];
-      const index = tabs.indexOf(tab);
-      const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1
-        : (index + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-      ACT.postSection(tabs[next]);
-      return;
-    }
     if (e.key === 'Enter' && e.target && e.target.id === 'crName') { e.preventDefault(); ACT.wizStart(); }
   }
 
   function enterCareer() {
     const S = C().state(); if (!S) { go('slots'); return; }
-    ui.tab = 'home'; ui.modal = null; ui.post = null; ui.tableSel = null; ui.calSel = ''; ui.inboxSel = null; ui.inboxArchive = false; ui.offerSel = null; ui.lastTrain = null; takeSnap();
+    ui.tab = 'home'; ui.modal = null; ui.post = null; ui.tableSel = null; ui.calDay = null; ui.calMonth = null; ui.inboxSel = null; ui.inboxArchive = false; ui.offerSel = null; ui.lastTrain = null; takeSnap();
     if (S.ceremony) { ui.cer = S.ceremony; return go('ceremony'); }
     if (S.phase === 'retired') return go('retired');
     if (S.phase === 'trials') return go('trials');
@@ -2313,8 +2433,6 @@
   // ---------------------------------------------------------------- GERİ (Esc / ← Geri)
   function back() {
     if (currentScene) { ACT.dismissScene(); return true; }
-    const dialog = $root().querySelector('.ka-report[open]');
-    if (dialog) { dialog.close(); return true; }
     if (ui.modal) { closeModal(); return true; }
     switch (ui.view) {
       case 'slots': return false;
@@ -2322,12 +2440,7 @@
       case 'trials': case 'signing': case 'retired': case 'ceremony':
         ui.cer = null; C().save(); C().close(); go('slots'); return true;
       case 'prematch': go('hub'); return true;
-      case 'post': {
-        const articleBack = $root().querySelector('.ka-post-panel:not([hidden]) .ka-post-article:not([hidden]) [data-a="closeMsgPost"]');
-        if (articleBack) ACT.closeMsgPost(articleBack);
-        else ACT.postDone();
-        return true;
-      }
+      case 'post': ACT.postDone(); return true;
       case 'hub':
         if (ui.tab !== 'home') { ui.tab = 'home'; render(); return true; }
         C().save(); C().close(); go('slots'); return true;

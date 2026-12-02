@@ -5,8 +5,11 @@
   const C = TP.C;
   const fmtT = (ticks) => { const s = Math.max(0, Math.ceil(ticks / 60)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   function hud(ctx, title, rows) {
-    ctx.hud.innerHTML = `<div class="dr-hud"><b>${title}</b>${rows.map(([k, v]) => `<div><span>${k}</span><em>${v}</em></div>`).join('')}</div>`;
-    TP.Icons.paint(ctx.hud);
+    // HUD'un tamamını ezme: main.js verim göstergesi de aynı kutuda
+    let el = ctx.hud.querySelector('.dr-hud');
+    if (!el) { el = document.createElement('div'); el.className = 'dr-hud'; ctx.hud.appendChild(el); }
+    el.innerHTML = `<b>${title}</b>${rows.map(([k, v]) => `<div><span>${k}</span><em>${v}</em></div>`).join('')}`;
+    TP.Icons.paint(el);
   }
   function freePitch(sim) {
     sim.phase = 'play'; sim.freeze = 0; sim.pickTimer = -1e9; sim.pickups = [];
@@ -41,7 +44,7 @@
     o.addHook(spec, 'onTick', (ctx) => {
       const st = ctx.data.sp; if (!st || ctx.sim.tick % 10) return;
       ctx.data.drillScore = Math.round((st.n * 0.55 + st.fast * 0.25) * 10) / 10;
-      hud(ctx, '⚡ SÜRAT', [['Koni', st.n], ['Hızlı varış', st.fast], ['Süre', fmtT(ctx.sim.timeLeft)], ['Puan', ctx.data.drillScore]]);
+      hud(ctx, '⚡ SÜRAT', [['Koni', st.n], ['Hızlı varış', st.fast], ['Süre', fmtT(ctx.sim.timeLeft)]]);
     });
     return spec;
   }
@@ -68,7 +71,7 @@
       const st = ctx.data.cd; if (!st || ctx.sim.tick % 10) return;
       ctx.data.drillScore = Math.max(0, Math.round((st.n * 0.75 - st.exh * 0.6) * 10) / 10);
       const me = ctx.sim.players[ctx.meIdx];
-      hud(ctx, '🫀 DAYANIKLILIK', [['Mekik', st.n], ['Tükenme', st.exh], ['Koşu barı', Math.round(me.stamina * 100) + '%'], ['Süre', fmtT(ctx.sim.timeLeft)], ['Puan', ctx.data.drillScore]]);
+      hud(ctx, '🫀 DAYANIKLILIK', [['Mekik', st.n], ['Tükenme', st.exh], ['Koşu barı', Math.round(me.stamina * 100) + '%'], ['Süre', fmtT(ctx.sim.timeLeft)]]);
     });
     return spec;
   }
@@ -106,7 +109,7 @@
       st.had = has;
       if (sim.tick % 10) return;
       ctx.data.drillScore = Math.max(0, Math.round((st.own / 60 / 3.2 + st.tk * 0.6 - st.lost * 0.25) * 10) / 10);
-      hud(ctx, '💪 KUVVET', [['Topla geçen', Math.round(st.own / 60) + ' sn'], ['Geri kazanma', st.tk], ['Kaptırma', st.lost], ['Süre', fmtT(sim.timeLeft)], ['Puan', ctx.data.drillScore]]);
+      hud(ctx, '💪 KUVVET', [['Topla geçen', Math.round(st.own / 60) + ' sn'], ['Geri kazanma', st.tk], ['Kaptırma', st.lost], ['Süre', fmtT(sim.timeLeft)]]);
     });
     return spec;
   }
@@ -143,7 +146,7 @@
   }
 
   const challengeHud = (ctx, name, task) =>
-    hud(ctx, name, [['Hedef', task], ['Süre', fmtT(ctx.sim.timeLeft)], ['Puan', ctx.data.drillScore + ' / 8']]);
+    hud(ctx, name, [['Hedef', task], ['Süre', fmtT(ctx.sim.timeLeft)]]);
 
   function billiards(spec, o) {
     let state;

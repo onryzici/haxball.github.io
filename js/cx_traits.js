@@ -1007,28 +1007,6 @@
       <button class="ka-link" data-a="cxtrGo" data-s="tree">Özellik ağacı →</button></div>
       <div class="cxtraits-chips">${chipsOf(st) || '<span class="ka-muted">Takılı özellik yok</span>'}</div></div>`;
   });
-  X.slot('prematchDetails', (ctx) => {
-    const s = S(), st = ST(); if (!s || !st || !ctx || !ctx.plays) return '';
-    const legs = s.p.deck.slice(0, s.p.slots).filter(k => isLeg(st, k)).map(k => `<span class="cxtraits-chip g">${TP.ABILITIES[k].icon} ${esc(LEGENDS[k].n)}</span>`).join('');
-    const lv = s.p.deck.slice(0, s.p.slots).filter(k => st.cards[k] && st.cards[k].lv > 1 && !isLeg(st, k)).map(k => `<span class="cxtraits-chip">${TP.ABILITIES[k].icon} Sv ${st.cards[k].lv}</span>`).join('');
-    if (!st.eq.length && !legs && !lv) return '';
-    return `<div class="cxtraits-chips" style="justify-content:center;margin:6px 0">${chipsOf(st)}${legs}${lv}</div>`;
-  });
-  X.slot('post', (ctx) => {
-    const m = ctx && ctx.m, x = m && m.cxtr; if (!x) return '';
-    const st = ST(); const parts = [];
-    if (x.trig && Object.keys(x.trig).length) {
-      const t = Object.keys(x.trig).filter(id => TRAITS[id] || id === 'legroket').map(id => id === 'legroket' ? `<span class="cxtraits-chip g">🚀 Altın Roket <i>×${x.trig[id]}</i></span>` : `<span class="cxtraits-chip">${TRAITS[id].ic} ${esc(TRAITS[id].n)} <i>×${x.trig[id]}</i></span>`).join('');
-      if (t) parts.push(`<div class="ka-lbl">MAÇTA DEVREYE GİREN ÖZELLİKLER</div><div class="cxtraits-chips">${t}</div>`);
-    } else if (!m.simulated && st && st.eq.length) parts.push(`<div class="ka-lbl">ÖZELLİKLER</div><p class="ka-muted" style="margin:0">Bu maçta özelliklerin pasif olarak çalıştı (hız, güç, nişan çarpanları).</p>`);
-    if (x.sim) parts.push(`<div class="ka-lbl">ÖZELLİK KATKISI (SİMÜLASYON)</div><div class="cxtraits-chips"><span class="cxtraits-chip">Not +${String(x.sim.dr).replace('.', ',')}</span>${x.sim.dg ? `<span class="cxtraits-chip g">+${x.sim.dg} gol</span>` : ''}${x.sim.da ? `<span class="cxtraits-chip g">+${x.sim.da} asist</span>` : ''}</div>`);
-    if (x.mastery && x.mastery.length) parts.push(`<div class="ka-lbl">KART USTALIĞI</div><div class="cxtraits-chips">${x.mastery.map(q => { const c = st && st.cards[q.k]; return `<span class="cxtraits-chip ${x.ready.includes(q.k) ? 'g' : ''}">${TP.ABILITIES[q.k].icon} +${q.g}${c ? ` <i>Sv ${c.lv}${c.lv < 3 ? ` · ${Math.floor(c.m)}/${CARD_LV[c.lv + 1].need}` : ''}</i>` : ''}${x.ready.includes(q.k) ? ' · SEVİYE HAZIR' : ''}</span>`; }).join('')}</div>`);
-    if (x.pts) parts.push(`<div class="ka-alert g">🧬 +${x.pts} Özellik Puanı kazandın</div>`);
-    const un = (x.unlocks || []).map(id => ACHMAP[id]).filter(Boolean);
-    if (un.length) parts.push(`<div class="ka-lbl">YENİ BAŞARIM</div>` + un.map(a => `<div class="cxtraits-un"><span class="ic">${a.ic}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)} · +${a.pts} ÖP</small>${a.leg && LEGENDS[a.leg] ? `<div class="lg">🌟 Efsane kart: ${TP.ABILITIES[a.leg].icon} ${esc(LEGENDS[a.leg].n)}</div>` : ''}</div></div>`).join(''));
-    if (!parts.length) return '';
-    return `<section class="ka-card" style="margin-bottom:14px"><div class="ka-h">ÖZELLİKLER & KARTLAR <button class="ka-link" data-a="cxtrGo" data-s="${un.length ? 'ach' : 'tree'}">Özellikler →</button></div>${parts.join('')}</section>`;
-  });
   X.slot('ceremony', (ctx) => {
     const c = ctx && ctx.cer; const ids = (c && c.cxtraits) || []; if (!ids.length) return '';
     const un = ids.map(id => ACHMAP[id]).filter(Boolean);

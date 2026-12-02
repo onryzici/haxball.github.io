@@ -205,7 +205,7 @@
     });
     if (mode === 'host') hostIns = inputs;
     sim.step(inputs);
-    if (mode === 'career' && career) careerHook('onTick');
+    if (mode === 'career' && career) { careerHook('onTick'); if (career && career.meterEl && sim.tick % 6 === 0) drillMeter(); }
     const evs = sim.events; sim.events = [];
     for (const e of evs) { e.tk = sim.tick; handleEvent(e, mode === 'attract'); }
     if (mode === 'host' && net) {
@@ -1911,6 +1911,21 @@
     const c = career; if (!c || !c.spec.hooks || typeof c.spec.hooks[name] !== 'function') return;
     try { c.spec.hooks[name](c.ctx, a); } catch (err) { console.error('[kariyer maç kancası ' + name + ']', err); }
   }
+  // mini oyun: puan / 8 ve ×2 verime kalan puan (career.js submitTrainingDrill: verim = 1 + puan/8)
+  function drillMeter() {
+    const c = career, d = c.spec.drill, raw = c.ctx.data.drillScore != null ? c.ctx.data.drillScore : c.drillScore;
+    const sc = Math.max(0, Math.round((+raw || 0) * 10) / 10);
+    if (c.meterSc === sc) return;
+    c.meterSc = sc;
+    const ok = sc >= 8, pct = Math.min(1, sc / 8), n = (v) => String(v).replace('.', ',');
+    if (ok && !c.meterDone) { c.meterDone = true; if (!d.practice) centerText('×2 VERİM!', 1400, true); }
+    const el = c.meterEl;
+    el.className = 'dr-meter' + (ok ? ' ok' : '') + (d.practice ? ' practice' : '');
+    el.innerHTML = `<div class="dr-m-h"><b>${d.practice ? 'Deneme' : 'Verim'}</b><em>×${(1 + pct).toFixed(2).replace('.', ',')}</em></div>
+      <div class="dr-m-bar"><i style="width:${(pct * 100).toFixed(1)}%"></i></div>
+      <div class="dr-m-s"><span>${n(sc)} / 8 puan</span><b>${ok ? '×2 tamam!' : '×2 için ' + n(Math.round((8 - sc) * 10) / 10) + ' puan'}</b></div>
+      ${d.pts ? `<small>⭐ ${d.pts}</small>` : ''}${d.practice ? '<small>Bu haftanın oyunu oynandı: verim değişmez.</small>' : ''}`;
+  }
   function finishCareer(abandoned) {
     if (!career) return;
     const c = career; career = null;
@@ -1967,10 +1982,11 @@
     c.ctx = { get sim() { return sim; }, R, A, meIdx, meIdx2, side: spec.meSide, hud: careerHud, data: {}, spec,
       centerText: (t, ms, pop) => centerText(t, ms, pop), spiker: (t, ms, f) => spiker(t, ms, f), toast,
       end: () => { if (sim && sim.phase !== 'over') sim.endMatch(); } };
-    careerHud.innerHTML = ''; careerHud.classList.toggle('hidden', !spec.hooks);
+    careerHud.innerHTML = ''; careerHud.classList.toggle('hidden', !spec.hooks && !drill);
+    if (drill) { c.meterEl = document.createElement('div'); careerHud.appendChild(c.meterEl); drillMeter(); }
     if (typeof spec.setup === 'function') { try { spec.setup(sim, c.ctx); } catch (err) { console.error(err); } }
     careerHook('onStart');
-    bots = cs.map((_, i) => botIdx.includes(i) ? new TP.Bot(ratings[i]) : null);
+    bots = cs.map((_, i) => { if (!botIdx.includes(i)) return null; const b = new TP.Bot(ratings[i]); b.noAbility = true; return b; });
     if (drill) bots.forEach((b, i) => { if (b && teams[i] !== spec.meSide) b.forceKeeper = true; });
     if (spec.botTweak) try { spec.botTweak(bots, sim, c.ctx); } catch (err) { console.error(err); }
     if (spec.title) setTimeout(() => { if (mode === 'career') centerText(spec.title, 1800, true); }, 250);

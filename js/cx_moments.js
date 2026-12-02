@@ -601,15 +601,6 @@
         <div class="ka-grid two"><section class="ka-card"><div class="ka-h">MAÇIN AKIŞI</div><div class="cxmom-tl">${tl}</div></section>${card}</div>
       </div></main>`;
     });
-    // ---- maç sonu: anların dökümü
-    X.slot('post', (ctx) => {
-      const m = ctx.m, c = m && m.cxmom; if (!c || !c.list) return '';
-      injectCss();
-      return `<section class="ka-card"><div class="ka-h">ÖNEMLİ ANLAR · ${c.list.length}</div><div class="cxmom-tl">${c.list.map(x => {
-        const o = OUT[x.out] || ['—', ''];
-        return `<div class="cxmom-ev"><b>${x.min}'</b><span>⚡</span><div><b>${esc(x.title || '')}</b> · <span class="${o[1] === 'g' ? 'r-hi' : o[1] === 'red' ? 'r-bad' : ''}">${esc(o[0])}</span><small>${x.played ? 'oynandı' : 'simüle'}${x.scorer === 'me' ? ' · golü sen attın' : x.scorer === 'ast' ? ' · asist senden' : ''}</small></div></div>`;
-      }).join('')}</div>${c.bgGoals || c.bgAssists ? `<p class="ka-muted">Simüle edilen dakikalarda: ${c.bgGoals ? c.bgGoals + ' gol' : ''}${c.bgGoals && c.bgAssists ? ', ' : ''}${c.bgAssists ? c.bgAssists + ' asist' : ''}.</p>` : ''}</section>`;
-    });
   }
 
   TP.CxMoments = { mode, setMode, build, session, autoResolveAll, result, momentSpec, applyMoment };

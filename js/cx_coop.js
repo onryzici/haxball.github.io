@@ -600,11 +600,6 @@
 #careerScreen .cxcoop-wiz-av { width: 230px; height: 300px; margin: 0 auto; display: block; }
 #careerScreen .cxcoop-hero { width: 240px; height: 310px; justify-self: center; }
 #careerScreen .cxcoop-postav { width: 120px; height: 150px; flex: none; }
-#careerScreen .cxcoop-post { display: grid; grid-template-columns: auto auto 1fr; gap: 18px; align-items: center; }
-#careerScreen .cxcoop-post .ka-statgrid { grid-template-columns: repeat(6, 1fr); }
-#careerScreen .cxcoop-post .ka-statgrid b { font-size: 22px; }
-#careerScreen .cxcoop-big { font-size: 54px; font-weight: 900; line-height: 1; }
-#careerScreen .cxcoop-combo { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; font-size: 13px; letter-spacing: 1px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(var(--e-acc-rgb, 239,127,26),0.7); color: var(--ka-acc-t); margin-top: 6px; }
 #careerScreen .cxcoop-home { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
 #careerScreen .cxcoop-home b { font-size: 16px; font-weight: 900; text-transform: uppercase; }
 #careerScreen .cxcoop-home small { display: block; color: var(--ka-dim); font-size: 12px; margin-top: 2px; }
@@ -618,8 +613,6 @@
 #careerScreen .cxcoop-online b { color: var(--ka-ink); }
 @media (max-width: 900px) {
   #careerScreen .cxcoop-wiz { grid-template-columns: 1fr; }
-  #careerScreen .cxcoop-post { grid-template-columns: auto 1fr; }
-  #careerScreen .cxcoop-post .ka-statgrid { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
   #careerScreen .cxcoop-hero { width: 170px; height: 220px; }
   #careerScreen .cxcoop-duo { grid-template-columns: 1fr; }
   #careerScreen .cxcoop-duo > div + div { border-left: 0; border-top: 1px solid var(--ka-line); }
@@ -819,25 +812,6 @@
     </section>`;
   });
 
-  UI.ext.slot('post', (ctx) => {
-    const m = ctx.m; if (!m || !m.coop) return '';
-    const c = m.coop, v = CC.view(); if (!v) return '';
-    if (!c.played) return `<section class="ka-card"><div class="ka-h">👥 ARKADAŞIN · ${esc(v.name)}</div><div class="ka-alert">Bu maçta oynamadı · ${esc(c.reason || '')}</div></section>`;
-    const me = c.me || {};
-    const st = [['Gol', c.goals], ['Asist', c.assists], ['Şut', me.shots | 0], ['Pas', me.passes | 0], ['Top Kapma', me.tackles | 0], ['Topla Buluşma', me.touches | 0]];
-    return `<section class="ka-card"><div class="ka-h">👥 ARKADAŞIN · ${esc(v.name)} <span class="cxcoop-tag p2">P2</span>${c.live ? '<span class="ka-pill">🎮 canlı oynandı</span>' : '<span class="ka-pill">simüle</span>'}</div>
-      <div class="cxcoop-post">
-        ${H.hero(friendChar(v), 'cxcoop-postav')}
-        <div><div class="ka-lbl" style="margin-top:0">MAÇ NOTU</div><div class="cxcoop-big ${rCls(c.rating)}">${c.rating.toFixed(1)}</div>${c.motm ? '<div class="ka-motm">⭐ MAÇIN ADAMI</div>' : ''}
-          ${c.combos ? `<div class="cxcoop-combo">🤝 ${c.combos} İKİLİ GOL</div>` : ''}</div>
-        <div class="ka-statgrid">${st.map(([l, x]) => `<div><b>${x}</b><small>${l}</small></div>`).join('')}</div>
-      </div>
-      <div class="ka-xp"><span>Sv ${v.level}</span>${bar(v.xp, v.xpNeed, 'y')}<small>+${c.xp} XP</small></div>
-      ${c.levelUps ? `<div class="ka-alert g">⭐ ${esc(v.name)} seviye atladı! Seviye ${v.level} · +${c.levelUps * 3} gelişim puanı</div>` : ''}
-      ${c.injury ? `<div class="ka-alert red">🩺 ${esc(v.name)} sakatlandı: ${esc(c.injury.name)} · ${c.injury.weeks} hafta</div>` : ''}
-      <div class="ka-formrow"><span class="ka-lbl">FORM</span>${formChips(v.form)}</div>
-    </section>`;
-  });
 
   UI.ext.slot('ceremony', (ctx) => {
     const cer = ctx.cer; if (!cer || !cer.coop) return '';
