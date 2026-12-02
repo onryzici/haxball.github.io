@@ -414,8 +414,9 @@
         const dx = mate.x - b.x, dy = mate.y - b.y, dist = Math.hypot(dx, dy);
         if (dist < 1 || dist > 400) continue;
         const alignment = (p.faceX * dx + p.faceY * dy) / dist;
-        if (alignment < 0.5) continue;
-        const score = alignment - dist / 1000;
+        const caller = this.passCall && this.passCall.pi === mate.i && this.passCall.team === p.team && this.tick - this.passCall.t < 160;
+        if (alignment < (caller ? 0.2 : 0.5)) continue;
+        const score = alignment - dist / 1000 + (caller ? 0.6 : 0);
         if (score <= best) continue;
         best = score;
         const lead = Math.min(14, dist / 9);
