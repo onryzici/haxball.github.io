@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/scoreboard.css?v=6">
 <link rel="stylesheet" href="css/online-e.css?v=6">
 <link rel="stylesheet" href="css/lobby-e.css?v=3">
+<link rel="stylesheet" href="css/ready-e.css?v=1">
 <link rel="stylesheet" href="css/menu-e.css?v=7">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23e63946' stroke='%23111' stroke-width='8'/><circle cx='38' cy='44' r='9' fill='white'/><circle cx='62' cy='44' r='9' fill='white'/><circle cx='40' cy='45' r='4'/><circle cx='64' cy='45' r='4'/></svg>">
 </head>
@@ -280,6 +281,20 @@
     <button class="btn primary" id="draftOk" disabled>Hazır ✔</button>
   </div>
   <div class="draft-wait hidden" id="draftWait"><div class="spinner"></div>Diğer oyuncular kartlarını seçiyor…</div>
+  <div class="dready hidden" id="draftReady">
+    <div class="dq-me">
+      <div class="dq-tag">HAZIR</div>
+      <canvas id="drMeCv" width="380" height="500"></canvas>
+      <div class="dq-name" id="drMeName"></div>
+      <div class="dq-cards" id="drCards"></div>
+    </div>
+    <div class="dq-others">
+      <h2 id="drTitle">Diğerleri bekleniyor</h2>
+      <div class="dq-list" id="drList"></div>
+      <p class="dq-note" id="drNote">Herkes hazır olunca maç kendiliğinden başlar.</p>
+      <div class="dq-btns"><button class="btn ghost" id="drChange" type="button">Kartları değiştir</button><button class="btn ghost" id="drLeave" type="button">Lobiye dön</button></div>
+    </div>
+  </div>
 </div>
 
 <!-- LAFLAR -->
@@ -360,7 +375,7 @@
 <script src="js/career_real.js?v=55"></script>
 <script src="js/career.js?v=62"></script>
 <script src="js/ability-demo.js?v=3"></script>
-<script src="js/main.js?v=76"></script>
+<script src="js/main.js?v=77"></script>
 <script src="js/careerui.js?v=72"></script>
 <script src="js/drills.js?v=58"></script>
 <script src="js/cx_moments.js?v=60"></script>

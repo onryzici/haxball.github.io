@@ -639,7 +639,7 @@
     else if (t === 'online') $('onlineBack').click();
     else if (t === 'lobbyScreen') $('lbLeave').click();
     else if (t === 'endScreen') $('endMenuBtn').click();
-    else if (t === 'draft') { if (draft && draft.online) return false; clearInterval(draft && draft.timer); draft = null; kupa = null; quitToMenu(); }
+    else if (t === 'draft') { if (draft && draft.online) { if ($('draftReady') && !$('draftReady').classList.contains('hidden')) draftUnready(); else draftLeave(); return true; } clearInterval(draft && draft.timer); draft = null; kupa = null; quitToMenu(); }
     else if (t === 'careerScreen') { if (TP.CareerUI && TP.CareerUI.back) { if (!TP.CareerUI.back()) quitToMenu(); } else quitToMenu(); }
     else { I.cancelCapture(); show('menu'); }
     renderBack(); return true;
@@ -647,7 +647,7 @@
   function renderBack() {
     const t = backTarget();
     // kendi geri düğmesi olan ekranlarda (lobi, kariyer, maç sonu) gösterme
-    backFab.classList.toggle('hidden', !!(!t || t === 'menuHome' || t === 'lobbyScreen' || t === 'endScreen' || t === 'careerScreen' || (t === 'draft' && draft && draft.online)));
+    backFab.classList.toggle('hidden', !!(!t || t === 'menuHome' || t === 'lobbyScreen' || t === 'endScreen' || t === 'careerScreen' || false));
   }
   backFab.onclick = goBack;
   setInterval(renderBack, 250);
@@ -871,7 +871,55 @@
     draft = { players, k: 0, decks: [null, null], onDone, online, sel: [] };
     draftFor(0);
   }
+  // ---- online: HAZIR bekleme ekranı (FC tarzı) ----
+  let readyList = null;
+  function showReady(deck) {
+    const r = $('draftReady'); if (!r) return;
+    $('drMeName').textContent = chars[0].name;
+    $('drCards').innerHTML = (deck || []).map(a => TP.ABILITIES[a] ? `<span class="dq-card">${icons.markup(a)}<b>${esc(TP.ABILITIES[a].name)}</b></span>` : '').join('');
+    $('drLeave').textContent = mode === 'guest' || (net && net.role !== 'host' && !lobby) ? 'Odadan çık' : 'Lobiye dön';
+    r.classList.remove('hidden'); $('draft').classList.add('is-ready');
+    renderReadyList();
+  }
+  function hideReady() { const r = $('draftReady'); if (r) r.classList.add('hidden'); $('draft').classList.remove('is-ready'); }
+  function renderReadyList() {
+    const el = $('drList'); if (!el) return;
+    const list = readyList || [];
+    const others = list.filter(x => !x.me);
+    el.innerHTML = others.length ? others.map(x => `<div class="dq-row ${x.ready ? 'ok' : ''}"><i class="dq-dot" style="background:${esc(x.c1 || '#888')}"></i><b>${esc(x.name)}</b><span>${x.ready ? 'HAZIR' : 'Kart seçiyor…'}</span></div>`).join('')
+      : '<div class="dq-row"><b>Rakipler</b><span>Bekleniyor…</span></div>';
+    const waiting = others.filter(x => !x.ready).length;
+    $('drTitle').textContent = waiting ? `${waiting} oyuncu bekleniyor` : 'Herkes hazır · maç başlıyor';
+  }
+  // oda sahibi: kim hazır? → herkese yayınla
+  function hostDraftStatus() {
+    if (!playing || !lobby) return;
+    const L = playing.lineup;
+    const list = L.ids.map((id, i) => L.botIdx.includes(i) ? null : { id, name: L.cs[i].name, c1: L.cs[i].c1, ready: !!onlineDecks[i] }).filter(Boolean);
+    readyList = list.map(x => Object.assign({}, x, { me: x.id === 'host' }));
+    renderReadyList();
+    for (const m of lobby.members) if (m.kind === 'guest') net.send(m.id, { t: 'dstat', gen: lobby.gen, list: list.map(x => Object.assign({}, x, { me: x.id === m.id })) });
+  }
+  // HAZIR'dan geri: kart seçimine dön (maç başlamadıysa)
+  function draftUnready() {
+    if (!draft || !draft.online) return;
+    if (mode === 'guest' || (net && !lobby)) { net && net.send({ t: 'unready' }); }
+    else if (playing && !playing.msg) { onlineDecks[idxOf.get('host')] = null; hostDraftStatus(); }
+    else return;
+    hideReady(); $('draftOk').disabled = false;
+    draftFor(0);
+  }
+  // seçimden/beklemeden çık: oda sahibi herkesi lobiye döndürür, misafir odadan ayrılır
+  function draftLeave() {
+    hideReady();
+    if (lobby && net && playing && !playing.msg) { clearTimeout(hostBeginDraft.t); clearInterval(draft && draft.timer); hostBackToLobby(); return; }
+    clearInterval(draft && draft.timer);
+    toast('Odadan ayrıldın.', 2200); quitToMenu();
+  }
+  $('drChange').onclick = () => { A.ui(); draftUnready(); };
+  $('drLeave').onclick = () => { A.ui(); draftLeave(); };
   function draftFor(k) {
+    hideReady();
     const pl = draft.players[k];
     draft.k = k;
     const prev = load('tp_deck' + pl.slot, []);
@@ -1063,8 +1111,8 @@
     if (draft.k + 1 < draft.players.length) { draftFor(draft.k + 1); return; }
     const d = draft; draft = d.online ? d : null;
     if (d.online) {
-      $('draftCards').classList.add('hidden'); $('draftWait').classList.remove('hidden');
       $('draftOk').disabled = true; $('draftRandom').disabled = true; draftPick.disabled = true; $('draftTimer').classList.add('hidden');
+      showReady(d.decks[pl.idx] || d.sel);
     }
     d.onDone(d.decks);
   }
@@ -1278,6 +1326,7 @@
       const i = idxOf.get(gid); idxOf.delete(gid); remotes.delete(i);
       if (mode === 'host' && sim && sim.players[i]) bots[i] = new TP.Bot(settings.bot); // yerine bot geçer
       if (draft && draft.online && onlineDecks[i] == null) { onlineDecks[i] = TP.randomDeck(); tryHostStart(); }
+      if (playing && !playing.msg) hostDraftStatus();
     }
     pushLobby();
   }
@@ -1312,7 +1361,15 @@
         const i = idxOf.get(gid);
         let d = m.deck.filter(a => TP.ABILITIES[a]).slice(0, TP.DECK_SIZE);
         if (d.length < 1) d = TP.randomDeck();
-        onlineDecks[i] = d; tryHostStart(); return;
+        onlineDecks[i] = d; hostDraftStatus(); tryHostStart(); return;
+      }
+      case 'unready': {
+        if (!idxOf.has(gid) || !playing || playing.msg) return;
+        onlineDecks[idxOf.get(gid)] = null; hostDraftStatus();
+        // geri dönen seçici için süreyi yenile
+        clearTimeout(hostBeginDraft.t); const gen = lobby.gen;
+        hostBeginDraft.t = setTimeout(() => { if (lobby && lobby.gen === gen && playing && !playing.msg) { onlineDecks = onlineDecks.map(d => d || TP.randomDeck()); tryHostStart(); } }, 40000);
+        return;
       }
       case 'say':
         if (!idxOf.has(gid) || typeof m.text !== 'string') return;
@@ -1359,7 +1416,9 @@
     mode = 'attract'; startAttract();
     for (const m of lobby.members) if (m.kind === 'guest') net.send(m.id, idxOf.has(m.id) ? { t: 'draft', gen: lobby.gen } : { t: 'wait', gen: lobby.gen });
     pushLobby();
-    openDraft([{ idx: idxOf.get('host'), ch: chars[0], slot: 0 }], (decks) => { onlineDecks[idxOf.get('host')] = decks[idxOf.get('host')]; tryHostStart(); }, true);
+    readyList = null;
+    openDraft([{ idx: idxOf.get('host'), ch: chars[0], slot: 0 }], (decks) => { onlineDecks[idxOf.get('host')] = decks[idxOf.get('host')]; hostDraftStatus(); tryHostStart(); }, true);
+    setTimeout(hostDraftStatus, 300);
     // bir misafir kartını hiç yollamazsa 40 sn sonra rastgele kart verilir
     clearTimeout(hostBeginDraft.t);
     const gen = lobby.gen;
@@ -1381,6 +1440,7 @@
     pushLobby();
   }
   function hostBackToLobby() {
+    clearInterval(draft && draft.timer); hideReady(); clearTimeout(hostBeginDraft.t);
     playing = null; draft = null;
     for (const m of lobby.members) if (m.team < 0 && m.kind === 'guest') { const t = freeTeam(); if (t >= 0) m.team = t; }
     mode = 'attract'; startAttract();
@@ -1430,7 +1490,12 @@
         if (m.gen && m.gen < myGen) return;
         myGen = m.gen || myGen;
         mode = 'attract'; startAttract();
+        readyList = null;
         openDraft([{ idx: 0, ch: chars[0], slot: 0 }], (decks) => net && net.send({ t: 'deck', deck: decks[0] }), true);
+        break;
+      case 'dstat':
+        if (m.gen && m.gen < myGen) return;
+        if (Array.isArray(m.list)) { readyList = m.list.slice(0, 8).map(x => ({ name: String(x.name || '').slice(0, 20), c1: /^#[0-9a-f]{3,8}$/i.test(x.c1) ? x.c1 : '#888', ready: !!x.ready, me: !!x.me })); renderReadyList(); }
         break;
       case 'wait':
         myGen = m.gen || myGen;
@@ -1462,6 +1527,7 @@
     }
   }
   function guestToLobby() {
+    clearInterval(draft && draft.timer); hideReady();
     draft = null; netPaused = false; hideNetBanner();
     mode = 'attract'; startAttract();
     if (guestLobby) renderLobby(guestLobby.st, guestLobby.you, false);
@@ -1774,6 +1840,7 @@
     if (visible('menu') && $('menuShow')) TP.drawHero($('menuShow'), chars[0]);
     if (visible('creator')) TP.drawHero($('bigPreview'), chars[editIdx], { flip: true, zoom: 1.18 });
     if (visible('draft') && draft && draft.ch) drawChar($('draftChar'), draft.ch, { scale: 0.28 });
+    if (visible('draft') && $('draftReady') && !$('draftReady').classList.contains('hidden')) TP.drawHero($('drMeCv'), chars[0]);
     if (visible('lobbyScreen')) for (const [cv, ch, t] of lobbyCanvases) drawChar(cv, ch, { look: t === 0 ? 0 : Math.PI, scale: 0.3 });
     if (visible('endScreen') && endWinnerChar) drawChar($('endWinner'), endWinnerChar, { mood: 'happy' });
   }
