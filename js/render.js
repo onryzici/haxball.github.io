@@ -596,7 +596,7 @@
     }
 
     resize() {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(2, (window.devicePixelRatio || 1) * (this.cv.currentCSSZoom || 1));
       const w = this.cv.clientWidth || window.innerWidth, h = this.cv.clientHeight || window.innerHeight;
       this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr);
       this.dpr = dpr; this.w = w; this.h = h;

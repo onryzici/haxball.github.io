@@ -1571,3 +1571,11 @@ body:has(#careerScreen:not(.hidden)) #version { display: none; }
 #careerScreen .ka-xp-reward strong { color: var(--e-green-ink); }
 #careerScreen .ka-bar.m i { background: #E39B12; }
 #careerScreen .zk.nat, #careerScreen .ka-fxc.nat .ka-fxc-w small::before { background: var(--ka-purple); }
+
+/* Özellikler: ÖP ve kart şeritleri tek satırda */
+#careerScreen .ka-todo-strip.multi { flex-wrap: wrap; gap: 8px 0; padding: 8px 12px; margin-bottom: 0; }
+#careerScreen .ka-todo-strip .tds-it { display: flex; align-items: center; gap: 10px; padding-right: 22px; }
+#careerScreen .ka-todo-strip .tds-it + .tds-it { padding-left: 22px; border-left: 1px solid var(--e-acc-line, var(--e-line)); }
+#careerScreen .ka-todo-strip.multi .tds-n { width: 32px; height: 32px; border-radius: 10px; font-size: 18px; }
+#careerScreen .ka-todo-strip.multi b { display: inline; font-size: 15px; }
+#careerScreen .ka-todo-strip.multi .btn { margin-left: 4px; }

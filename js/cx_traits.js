@@ -75,9 +75,9 @@
       ['Oyun Kurma', 'maestro', 'uzuntop', 'libero'], ['Liderlik', 'lider', 'sogukkanli', 'kaptan'], ['Hız', 'cevik', 'kacak', 'ruzgar']],
   };
   const TIERS = [
-    { n: 'Bronz', key: 'b', cost: 1, lvl: 1, col: '#d08a4a' },
-    { n: 'Gümüş', key: 's', cost: 2, lvl: 8, col: '#cfd6df' },
-    { n: 'Altın', key: 'g', cost: 4, lvl: 18, col: '#ffd23f' },
+    { n: 'Bronz', key: 'b', cost: 1, lvl: 1, col: '#d08a4a', ink: '#A55F24' },
+    { n: 'Gümüş', key: 's', cost: 2, lvl: 8, col: '#cfd6df', ink: '#66727F' },
+    { n: 'Altın', key: 'g', cost: 4, lvl: 18, col: '#ffd23f', ink: '#A37800' },
   ];
   const SLOT_LV = [1, 6, 14, 24, 36];   // özellik yuvası açılış seviyeleri (en fazla 5)
   const slotsFor = (lv) => SLOT_LV.filter(x => lv >= x).length;
@@ -593,7 +593,7 @@
   if (!TP.CareerUI || !TP.CareerUI.ext || typeof document === 'undefined') return;
   const UI = TP.CareerUI, X = UI.ext, h = UI.h;
   const esc = h.esc;
-  const ui = { sub: 'tree', sel: null, card: null, cardFilter: 'open' };
+  const ui = { sub: 'tree', sel: null, card: null, cardFilter: 'all' };
 
   (function css() {
     if (document.getElementById('cxtraits-css')) return;
@@ -602,7 +602,7 @@
 #careerScreen .cxtraits-subs { display: flex; gap: 0; margin-bottom: 14px; border-bottom: 1px solid var(--ka-line); overflow-x: auto; scrollbar-width: none; }
 #careerScreen .cxtraits-sub { background: none; border: 0; color: var(--ka-dim); font: inherit; font-size: 13px; font-weight: 900; letter-spacing: 1.6px; text-transform: uppercase; padding: 10px 16px; cursor: pointer; position: relative; white-space: nowrap; flex: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 #careerScreen .cxtraits-sub + .cxtraits-sub::before { content: ''; position: absolute; left: 0; top: 30%; height: 40%; border-left: 1px solid var(--ka-line); }
-#careerScreen .cxtraits-sub.on { color: var(--ka-ink); border-bottom-color: #fff; }
+#careerScreen .cxtraits-sub.on { color: var(--ka-ink); border-bottom-color: var(--ka-ink); }
 #careerScreen .cxtraits-sub i { font-style: normal; color: var(--ka-acc-t); margin-left: 6px; }
 #careerScreen .cxtraits-facts { display: flex; flex-wrap: wrap; margin: 0 0 12px -16px; }
 #careerScreen .cxtraits-treewrap { overflow-x: auto; scrollbar-width: thin; }
@@ -649,7 +649,10 @@
 #careerScreen .cxtraits-card .ic { font-size: 24px; }
 #careerScreen .cxtraits-card b { font-size: 14px; font-weight: 800; line-height: 1.15; }
 #careerScreen .cxtraits-card small { font-size: 12px; color: var(--ka-dim); font-weight: 700; }
-#careerScreen #careerScreen .cxtraits-card.lock .ic { filter: grayscale(1); }
+#careerScreen .cxtraits-card.lock { background: var(--ka-sunk); border-color: transparent; }
+#careerScreen .cxtraits-card.lock .ic { filter: grayscale(1); opacity: .5; }
+#careerScreen .cxtraits-card.lock b { color: var(--ka-dim); }
+#careerScreen .cxtraits-card small svg { vertical-align: -1px; margin-right: 4px; }
 #careerScreen .cxtraits-card.leg { border-color: rgba(var(--e-acc-rgb, 239,127,26),0.75); background: linear-gradient(180deg, rgba(var(--e-acc-rgb, 239,127,26),0.16), var(--ka-sunk) 70%); }
 #careerScreen .cxtraits-card.leg b { color: var(--ka-acc-t); }
 #careerScreen .cxtraits-card.sel { background: rgba(var(--ka-wrgb),0.14); border: 1px solid rgba(var(--ka-wrgb),0.5); }
@@ -657,7 +660,7 @@
 #careerScreen .cxtraits-filters { margin-bottom: 12px; }
 #careerScreen .cxtraits-pips { display: inline-flex; gap: 3px; margin: 2px 0; }
 #careerScreen .cxtraits-pips i { width: 14px; height: 4px; border-radius: 2px; background: rgba(var(--ka-wrgb),0.16); }
-#careerScreen .cxtraits-pips i.on { background: #fff; }
+#careerScreen .cxtraits-pips i.on { background: var(--ka-ink); }
 #careerScreen .cxtraits-card.leg .cxtraits-pips i.on, #careerScreen .cxtraits-legbox .cxtraits-pips i.on { background: var(--ka-acc); }
 #careerScreen .cxtraits-legbox { margin-top: 12px; padding: 12px; border-radius: 10px; border: 1px solid rgba(var(--e-acc-rgb, 239,127,26),0.55); background: rgba(var(--e-acc-rgb, 239,127,26),0.06); }
 #careerScreen .cxtraits-legbox.off { border-color: var(--ka-line); background: var(--ka-sunk); }
@@ -717,11 +720,50 @@
   #careerScreen .cxtraits-det h3 { text-transform: none; letter-spacing: 0; }
   #careerScreen .cxtraits-eff, #careerScreen .cxtraits-panel [data-a="cxtrBuy"] { font-size: 16px; }
 }
+/* ağaç: dar alanda tam genişlik (sütunlar ~130px, kelimeler bölünmez); detay ve yuvalar altta yan yana */
+#careerScreen .cxtraits-panel { container: cxtraits / inline-size; }
+@container cxtraits (max-width: 1199px) {
+  #careerScreen .ka-grid.cxtraits-tree-layout { grid-template-columns: minmax(0, 1fr); }
+  #careerScreen .cxtraits-side { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+}
+@container cxtraits (max-width: 760px) { #careerScreen .cxtraits-side { grid-template-columns: minmax(0, 1fr); } }
+#careerScreen .cxtraits-thead { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 14px; }
+#careerScreen .cxtraits-thead .ka-h { margin: 0; }
+#careerScreen .cxtraits-meta { display: flex; gap: 18px; font-size: 14px; color: var(--ka-dim); }
+#careerScreen .cxtraits-meta b { color: var(--ka-ink); font-weight: 800; }
+#careerScreen .cxtraits-bh, #careerScreen .cxtraits-tl, #careerScreen .cxtraits-node b { overflow-wrap: break-word; }
+/* durumlar: açılabilir = vurgu çerçeveli beyaz, kilitli = sönük, açık = yeşil, seçili = koyu halka */
+#careerScreen .cxtraits-node { min-height: 80px; }
+#careerScreen .cxtraits-node.lock { background: var(--ka-sunk); border-color: transparent; }
+#careerScreen .cxtraits-node.lock .ic { opacity: .45; }
+#careerScreen .cxtraits-node.lock small { color: var(--ka-dim2); }
+#careerScreen .cxtraits-node small svg { vertical-align: -1px; margin-right: 4px; }
+#careerScreen .cxtraits-node.avail { background: var(--ka-surface); border: 1.5px solid var(--ka-acc); }
+#careerScreen .cxtraits-node.avail small { color: var(--ka-acc-t); font-weight: 800; }
+#careerScreen .cxtraits-node.own { background: var(--e-green-soft); border-color: transparent; }
+#careerScreen .cxtraits-node.own small, #careerScreen .cxtraits-node.eq small { color: var(--e-green-ink); }
+#careerScreen .cxtraits-node.sel { box-shadow: 0 0 0 2px var(--ka-surface), 0 0 0 4px var(--ka-ink); }
+#careerScreen .cxtraits-node.lock.sel { background: var(--ka-sunk); }
+#careerScreen .cxtraits-node.own.sel { background: var(--e-green-soft); }
+/* kart önizleme penceresi (body'de, kariyer ekranının dışında) */
+.cxtraits-demo-pop { position: fixed; left: 0; top: 0; z-index: 60; width: 360px; padding: 12px; border-radius: 14px; background: var(--e-card); border: 1px solid var(--e-line); box-shadow: 0 18px 40px rgba(13,28,56,.22); color: var(--e-ink); font-family: var(--e-font); pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .12s, transform .12s, visibility 0s .12s; }
+.cxtraits-demo-pop.on { opacity: 1; visibility: visible; transform: none; transition: opacity .12s, transform .12s; }
+.cxtraits-demo-pop .cdp-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cxtraits-demo-pop .cdp-head .ic { font-size: 20px; line-height: 1; }
+.cxtraits-demo-pop .cdp-head b { font-size: 16px; font-weight: 800; }
+.cxtraits-demo-pop .cdp-head small { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--e-mute); }
+.cxtraits-demo-pop .cdp-video { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #0D1C38; }
+.cxtraits-demo-pop canvas { display: block; width: 100%; height: 100%; }
+.cxtraits-demo-pop .cdp-live { position: absolute; left: 8px; top: 8px; padding: 2px 6px; border-radius: 6px; background: rgba(13,28,56,.6); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 1px; }
+.cxtraits-demo-pop .cdp-desc { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--e-mute); }
+/* başarımlar: yeni kazanılan yeşil tonlu, kazanılmış olanın ödülü yeşil */
+#careerScreen .cxtraits-ach.fresh { background: var(--e-green-soft); }
+#careerScreen .cxtraits-ach.done .rw { color: var(--e-green-ink); }
 `;
     document.head.appendChild(el);
   })();
 
-  const tierVar = (t) => `--cxt-c:${TIERS[t].col}`;
+  const tierVar = (t) => `--cxt-c:${TIERS[t].ink}`;
   const pct = (v) => `%${Math.round(v * 100)}`;
   const secs = (t) => (Math.round(t * 10) / 10).toString().replace('.', ',');
   function cdLine(k, st) { const base = TP.ABILITIES[k].cd; const r = cardRate(st, k) + mergedFx(st.eq).cdRate; return { base, eff: base / (1 + r), r }; }
@@ -733,12 +775,13 @@
     if (!ui.sel || !nodeInfo(ui.sel)) ui.sel = st.eq[0] || tree[0][1];
     const head = `<div class="cxtraits-tree">
       <div></div>${tree.map(b => `<div class="cxtraits-bh" title="${esc(b[0])}">${esc(b[0])}</div>`).join('')}
-      ${TIERS.map((T, ti) => `<div class="cxtraits-tl" style="color:${T.col}">${T.n}<small>${T.cost} ÖP</small><small>Sv ${T.lvl}+</small></div>` + tree.map(b => {
+      ${TIERS.map((T, ti) => `<div class="cxtraits-tl" style="color:${T.ink}">${T.n}<small>${T.cost} ÖP</small><small>Sv ${T.lvl}+</small></div>` + tree.map(b => {
         const id = b[ti + 1], t = TRAITS[id], own = !!st.owned[id], eq = st.eq.includes(id);
         const prevOk = ti === 0 || !!st.owned[b[ti]];
         const lock = !own && (!prevOk || s.p.level < T.lvl);
         const cls = [own ? 'own' : '', eq ? 'eq' : '', lock ? 'lock' : '', !own && !lock ? 'avail' : '', ui.sel === id ? 'sel' : ''].join(' ');
-        const lbl = eq ? 'Takılı' : own ? 'Açık' : lock ? '🔒 Kilitli' : `${T.cost} ÖP`;
+        const why = !prevOk && s.p.level >= T.lvl ? `Önce ${TIERS[ti - 1].n}` : `Sv ${T.lvl}`;
+        const lbl = eq ? 'Takılı' : own ? 'Açık' : lock ? `${h.ic('lock', 12, 2.4)}${why}` : `${T.cost} ÖP`;
         return `<div class="cxtraits-cell ${ti < 2 ? 'link' : ''} ${ti < 2 && own ? 'lit' : ''}"><button class="cxtraits-node ${cls}" style="${tierVar(ti)}" data-a="cxtrSel" data-id="${id}" aria-pressed="${ui.sel === id}"><span class="ic">${t.ic}</span><b>${esc(t.n)}</b><small>${lbl}</small></button></div>`;
       }).join('')).join('')}
     </div>`;
@@ -756,7 +799,7 @@
     let btn = '';
     if (own) btn = `<button class="btn ${eq ? 'ghost' : 'primary'}" data-a="cxtrEq" data-id="${id}">${eq ? 'Yuvadan Çıkar' : (st.eq.length >= n ? 'Yuvalar dolu' : 'Tak')}</button>`;
     else btn = `<button class="btn primary" data-a="cxtrBuy" data-id="${id}" ${prevOk && lvOk && ptOk ? '' : 'disabled'}>Aç · ${T.cost} ÖP</button>`;
-    const det = `<section class="ka-card"><div class="ka-h">Seçili özellik</div>
+    const det = `<section class="ka-card cxtraits-detcard"><div class="ka-h">Seçili özellik</div>
       <div class="cxtraits-det" style="${tierVar(ni.tier)}"><div class="big">${t.ic}</div><div style="min-width:0"><span class="cxtraits-tierpill" style="${tierVar(ni.tier)}">${T.n} · ${esc(ni.bname)}</span><h3>${esc(t.n)}</h3></div></div>
       <p class="cxtraits-eff"><b>Maçta:</b> ${esc(t.d)}</p>
       <div class="cxtraits-lines">
@@ -770,12 +813,12 @@
       <div class="ka-row">${btn}</div></section>`;
     const posName = ({ FW: 'Forvet', MF: 'Orta saha', DF: 'Defans' })[P];
     return `<div class="ka-grid two cxtraits-tree-layout">
-      <section class="ka-card"><div class="ka-h">${posName} özellik ağacı</div>
-        <div class="cxtraits-facts">${h.fact('Özellik puanı', st.pts + ' ÖP')}${h.fact('Sonraki yuva', next ? 'Sv ' + next : 'Tamam')}</div>
+      <section class="ka-card"><div class="cxtraits-thead"><div class="ka-h">${posName} özellik ağacı</div>
+        <div class="cxtraits-meta"><span><b>${st.pts} ÖP</b> harcanabilir</span><span>Sonraki yuva <b>${next ? 'Sv ' + next : 'Tamam'}</b></span></div></div>
         <div class="cxtraits-treewrap">${head}</div>
         <details class="ka-details"><summary>Özellik puanı nasıl kazanılır?</summary><div>Her 3 seviyede ve belirli başarımlarda ÖP kazanırsın.</div></details>
       </section>
-      <div class="ka-col">
+      <div class="ka-col cxtraits-side">
         ${det}
         <section class="ka-card"><div class="ka-h">Takılı özellikler · ${st.eq.length}/${n}</div><div class="cxtraits-slots">${slots}</div></section>
       </div>
@@ -797,7 +840,7 @@
       const A = TP.ABILITIES[k], o = own(k), c = st.cards[k] || { lv: 1, m: 0 }, leg = isLeg(st, k);
       const nm = leg ? LEGENDS[k].n : A.name;
       return `<button class="cxtraits-card ${o ? '' : 'lock'} ${leg ? 'leg' : ''} ${ui.card === k ? 'sel' : ''}" data-a="cxtrCard" data-k="${k}" aria-pressed="${ui.card === k}">
-        <span class="ic">${TP.Icons.markup(k)}</span><b>${esc(nm)}</b>${o ? pips(c.lv) : ''}<small>${o ? `Sv ${c.lv}${s.p.deck.includes(k) ? ' · Destede' : ''}${ready.includes(k) ? ' · Hazır' : ''}` : (st.legends[k] ? '🌟 Efsane hazır' : '🔒 Kilitli')}</small></button>`;
+        <span class="ic">${TP.Icons.markup(k)}</span><b>${esc(nm)}</b>${o ? pips(c.lv) : ''}<small>${o ? `Sv ${c.lv}${s.p.deck.includes(k) ? ' · Destede' : ''}${ready.includes(k) ? ' · Hazır' : ''}` : (st.legends[k] ? '🌟 Efsane hazır' : h.ic('lock', 12, 2.4) + 'Kilitli')}</small></button>`;
     }).join('');
     const controls = `<section class="ka-card"><div class="ka-profile-head"><h3>Kart koleksiyonu</h3><span>${s.p.tokens} kart hakkı</span></div>
       <div class="seg cxtraits-filters">${filters.map(([id, label]) => `<button class="${ui.cardFilter === id ? 'on' : ''}" data-a="cxtrCardFilter" data-s="${id}" aria-pressed="${ui.cardFilter === id}">${label}</button>`).join('')}</div>
@@ -823,9 +866,9 @@
         : `<div class="cxtraits-line"><span>Açılış: ${la ? esc(la.ic + ' ' + la.n) + ' — ' + esc(la.d) : '—'}</span><b>${pr[0]}/${pr[1]}</b></div>${h.bar(pr[0], pr[1], 'y')}`}</div>`;
     } else legHtml = `<div class="cxtraits-legbox off"><h4>Efsane varyant yok</h4><p class="ka-muted" style="margin:0">Bu kartın efsane bir sürümü henüz yok; seviye atlayarak güçlendir.</p></div>`;
     const det = `<section class="ka-card"><div class="ka-h">Kart detayı</div>
-      <div class="cxtraits-det" style="--cxt-c:${isLeg(st, k) ? '#ffd23f' : 'rgba(255,255,255,0.35)'}"><div class="big">${TP.Icons.markup(k)}</div><div style="min-width:0">
+      <div class="cxtraits-det" style="--cxt-c:${isLeg(st, k) ? '#ffd23f' : 'var(--ka-line2)'}"><div class="big">${TP.Icons.markup(k)}</div><div style="min-width:0">
         ${o ? pips(c.lv) : '<span class="ka-pill">Kilitli</span>'}<h3 style="${isLeg(st, k) ? 'color:var(--ka-acc)' : ''}">${esc(isLeg(st, k) ? L.n : A.name)}</h3>
-        <small class="ka-muted">Bekleme ${secs(cl.base)} sn${o && cl.r > 0 ? ` → <b style="color:#fff">${secs(cl.eff)} sn</b>` : ''}</small></div></div>
+        <small class="ka-muted">Bekleme ${secs(cl.base)} sn${o && cl.r > 0 ? ` → <b style="color:var(--ka-ink)">${secs(cl.eff)} sn</b>` : ''}</small></div></div>
       ${upgrade}
       <p class="cxtraits-eff">${esc(A.desc)}</p>
       <div class="ka-row">${o
@@ -874,7 +917,11 @@
     document.querySelector(`#careerScreen [data-a="${b.dataset.a}"][data-${key}="${b.dataset[key]}"]`)?.focus({ preventScroll: true });
   };
   X.action('cxtrSub', select('s', b => { ui.sub = b.dataset.s; }));
-  X.action('cxtrSel', select('id', b => { ui.sel = b.dataset.id; }));
+  X.action('cxtrSel', (b) => {
+    select('id', x => { ui.sel = x.dataset.id; })(b);
+    const L = document.querySelector('#careerScreen .cxtraits-tree-layout'), d = L && L.querySelector('.cxtraits-detcard');
+    if (d && getComputedStyle(L).gridTemplateColumns.trim().split(/\s+/).length === 1 && d.getBoundingClientRect().top > innerHeight - 140) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
   X.action('cxtrBuy', act((b) => { ui.sel = b.dataset.id; return buy(b.dataset.id); }));
   X.action('cxtrEq', act((b) => equip(b.dataset.id)));
   X.action('cxtrCardFilter', select('s', b => { ui.cardFilter = b.dataset.s; ui.card = null; }));
@@ -886,13 +933,63 @@
     ui.sub = s || 'tree';
     if (id) ui.sel = id;
     if (k) {
-      ui.cardFilter = 'open';
+      ui.cardFilter = 'all';
       ui.card = k;
     }
     UI.go('hub', { tab: 'cxtraits' });
     if (id || k) document.querySelector(`#careerScreen [data-a="${id ? 'cxtrBuy' : 'cxtrCardUp'}"]:enabled`)?.focus();
     try { TP.Audio?.ui(); } catch (e) {}
   });
+
+  // ---------------------------------------------------------------- kart önizlemesi
+  // Fare bir kartın üzerine gelince yanında açılan pencerede hızlı maçtaki yetenek demosu (TP.AbilityDemo) oynar.
+  // Pencere kariyer ekranının dışında (body) durur: tıklamayla yeniden çizim olunca kapanıp açılmasın diye.
+  const demoPop = { el: null, k: null, hide: 0 };
+  function popEl() {
+    if (demoPop.el) return demoPop.el;
+    const el = document.createElement('div');
+    el.className = 'cxtraits-demo-pop'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<div class="cdp-head"></div><div class="cdp-video"><canvas width="640" height="360"></canvas><span class="cdp-live">● ÖRNEK</span></div><p class="cdp-desc"></p>';
+    document.body.appendChild(el);
+    return (demoPop.el = el);
+  }
+  function popHide() {
+    clearTimeout(demoPop.hide); demoPop.k = null;
+    demoPop.el?.classList.remove('on');
+  }
+  // kart hâlâ ekranda mı (sekme değişti, kariyerden çıkıldı...): değilse pencere kapanır, demo döngüsü durur
+  const popAlive = (k) => {
+    const ok = demoPop.k === k && !!document.querySelector(`#careerScreen:not(.hidden) .cxtraits-card[data-k="${k}"]`);
+    if (!ok && demoPop.k === k) popHide();
+    return ok;
+  };
+  function popShow(card) {
+    clearTimeout(demoPop.hide);
+    const k = card.dataset.k, A = TP.ABILITIES?.[k];
+    if (!A || !TP.AbilityDemo) return;
+    const el = popEl(), z = card.currentCSSZoom || 1;
+    if (demoPop.k !== k) {
+      demoPop.k = k;
+      el.querySelector('.cdp-head').innerHTML = `<span class="ic">${TP.Icons.markup(k)}</span><b>${esc(A.name)}</b><small>Bekleme ${secs(A.cd)} sn</small>`;
+      el.querySelector('.cdp-desc').textContent = A.desc;
+      TP.Icons.paint(el);
+      el.style.zoom = z;
+      TP.AbilityDemo.play(el.querySelector('canvas'), k, { me: h.meChar(), show: () => popAlive(k) });
+    }
+    // kartın sağına; sığmazsa soluna. Dikeyde kartla ortalı, ekrandan taşmaz. (zoom'lu öğede left/top zoom ile çarpılır)
+    const r = card.getBoundingClientRect(), W = el.offsetWidth * z, H = el.offsetHeight * z, gap = 12;
+    let x = r.right + gap; if (x + W > innerWidth - gap) x = r.left - gap - W;
+    const y = Math.max(gap, Math.min(innerHeight - H - gap, r.top + r.height / 2 - H / 2));
+    el.style.left = Math.max(gap, x) / z + 'px'; el.style.top = y / z + 'px';
+    el.classList.add('on');
+  }
+  const cardAt = (n) => n?.closest?.('#careerScreen .cxtraits-card[data-k]');
+  document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') { const c = cardAt(e.target); if (c) popShow(c); } });
+  document.addEventListener('pointerout', (e) => {
+    if (e.pointerType !== 'mouse' || !demoPop.k || !cardAt(e.target) || cardAt(e.relatedTarget)) return;
+    clearTimeout(demoPop.hide); demoPop.hide = setTimeout(popHide, 120);
+  });
+  document.addEventListener('scroll', () => { if (demoPop.k) popHide(); }, true);
 
   // ---------------------------------------------------------------- yuvalar
   const chipsOf = (st) => st.eq.map(id => `<span class="cxtraits-chip" title="${esc(TRAITS[id].d)}">${TRAITS[id].ic} ${esc(TRAITS[id].n)}</span>`).join('');

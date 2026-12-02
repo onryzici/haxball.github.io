@@ -1059,6 +1059,7 @@
     shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
     heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
     money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   };
   const ic = (k, s, sw) => svgI(ICP[k] || ICP.dot, s, sw);
   const POS_SHORT = { FW: 'FOR', MF: 'OS', DF: 'DEF' };
@@ -1159,8 +1160,12 @@
     // rozetin sebebi: rozetli sekmede en üstte ne yapılacağını söyleyen şerit
     const todo = [];
     if (ui.tab === 'player' && gp) todo.push(`<div class="ka-todo-strip"><span class="tds-n">${gp}</span><span class="tds-tx"><b>${gp} gelişim puanın (GP) var</b><small>Aşağıdaki Statlar tablosunda bir statın yanındaki <em>+ GP</em> düğmesine basarak harca.</small></span><button class="btn primary small" data-a="openStatUpgrades">Statlara git</button></div>`);
-    if (ui.tab === 'cxtraits' && op) todo.push(`<div class="ka-todo-strip"><span class="tds-n">${op}</span><span class="tds-tx"><b>${op} özellik puanın (ÖP) var</b><small>Özellik ağacında yeni bir özellik açabilirsin.</small></span><button class="btn primary small" data-a="cxtrGo" data-s="tree" data-id="${esc(unlock)}">Özellik aç</button></div>`);
-    if (ui.tab === 'cxtraits' && ready.length) todo.push(`<div class="ka-todo-strip"><span class="tds-n">${ready.length}</span><span class="tds-tx"><b>${ready.length} yetenek kartın yükseltmeye hazır</b><small>Kartlar bölümünde yükselt.</small></span><button class="btn primary small" data-a="cxtrGo" data-s="cards" data-k="${esc(ready[0])}">Kartlara git</button></div>`);
+    // Özellikler: ÖP ve kart işi tek ince şeritte; düğmeler sekmeye gitmekle kalmaz, ilgili öğeyi seçip eylem düğmesine odaklar
+    const tdItem = (n, b, btn) => `<span class="tds-it"><span class="tds-n">${n}</span><b>${b}</b>${btn}</span>`;
+    if (ui.tab === 'cxtraits' && (op || ready.length)) todo.push(`<div class="ka-todo-strip multi">${[
+      op ? tdItem(op, 'özellik puanın (ÖP) var', `<button class="btn primary small" data-a="cxtrGo" data-s="tree" data-id="${esc(unlock)}">Özellik aç</button>`) : '',
+      ready.length ? tdItem(ready.length, `yetenek kartı yükseltmeye hazır`, `<button class="btn primary small" data-a="cxtrGo" data-s="cards" data-k="${esc(ready[0])}">Kartı yükselt</button>`) : '',
+    ].join('')}</div>`);
     return `<div class="ka-shell">${side}<main class="ka-main ka-hub-main ka-t-${esc(ui.tab)}">${banner}${extSlot('band', { u })}${todo.join('')}<div class="ka-hub-body">${body}</div></main></div>`;
   }
 
@@ -2348,6 +2353,6 @@
       action(name, fn) { ACT[name] = fn; },
       view(name, fn) { UIX.views[name] = fn; },
     },
-    h: { esc, fact, bar, meter, badge, hero, avatar, topbar, empty, M, teamLine, cv, kitChar, meChar },
+    h: { esc, fact, bar, meter, badge, hero, avatar, topbar, empty, M, teamLine, cv, kitChar, meChar, ic },
   };
 })();

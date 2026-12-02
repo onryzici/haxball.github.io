@@ -946,7 +946,7 @@
   let demo = null;
   function demoBuild() {
     const d = demo;
-    const player = TP.sanitizeChar(draft?.ch || chars[0], 0);
+    const player = TP.sanitizeChar(d.me || draft?.ch || chars[0], 0);
     const opponent = { ...TP.defaultChar(1), name: 'Rakip' };
     const cs = teamKits([player, opponent], [0, 1]);
     d.scene = TP.createAbilityDemo(d.a, cs);
@@ -967,8 +967,9 @@
     cam.x += (Math.max(-vx, Math.min(vx, tx)) - cam.x) * blend;
     cam.y += (Math.max(-vy, Math.min(vy, ty)) - cam.y) * blend;
   }
-  function demoStart(a, cvId) {
-    const cv = $(cvId || 'ddVideo'); if (!cv) return;
+  // opts (kariyer gibi dış ekranlar): me = oynayan karakter, show = her karede "hâlâ görünür mü"
+  function demoStart(a, cvId, opts) {
+    const cv = cvId instanceof HTMLCanvasElement ? cvId : $(cvId || 'ddVideo'); if (!cv) return;
     const field = C.FIELD_N;
     TP.setField(1);
     try {
@@ -982,6 +983,7 @@
       demo.needsResize = false;
       demo.last = performance.now();
       demo.acc = 0;
+      demo.me = opts?.me || null; demo.show = opts?.show || null;
       demo.a = a; demoBuild();
       if (!demo.raf) demo.raf = requestAnimationFrame(demoLoop);
     } finally {
@@ -990,8 +992,8 @@
   }
   function demoLoop(now) {
     const d = demo;
-    const showingDemo = d.R.cv.id === 'ddVideo'
-      ? visible('draft') && draft
+    const showingDemo = d.show ? d.show()
+      : d.R.cv.id === 'ddVideo' ? visible('draft') && draft
       : visible('help') && d.R.cv.clientWidth;
     if (!showingDemo) { d.raf = 0; return; }
     d.raf = requestAnimationFrame(demoLoop);
@@ -1015,6 +1017,7 @@
       TP.setField(field);
     }
   }
+  TP.AbilityDemo = { play: (cv, a, opts) => demoStart(a, cv, opts) };
   function refreshDraft(a = $('draftDetail').dataset.a) {
     const sel = draft.sel;
     $('draftCards').querySelectorAll('.acard').forEach(el => {
