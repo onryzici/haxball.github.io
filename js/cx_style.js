@@ -1016,8 +1016,8 @@
 #careerScreen .cxstyle-cond em.g { color: var(--ka-green-t); } #careerScreen .cxstyle-cond em.r { color: var(--ka-red); }
 #careerScreen .cxstyle-offer { display: grid; grid-template-columns: 34px minmax(0,1.4fr) 90px 90px 60px; gap: 10px; align-items: center; }
 #careerScreen .cxstyle-logo { position: relative; }
-#careerScreen .cxstyle-logo img { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: contain; opacity: 0; }
-#careerScreen .cxstyle-logo.img { background: none !important; border-color: transparent; color: transparent; }
+#careerScreen .cxstyle-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
+#careerScreen .cxstyle-logo.img { background: none !important; border-color: transparent; color: transparent; overflow: visible; border-radius: 0; }
 #careerScreen .cxstyle-logo.img::after { display: none; }
 #careerScreen .cxstyle-logo.img img { opacity: 1; filter: drop-shadow(0 3px 6px rgba(13,27,58,.2)); }
 #careerScreen .cxstyle-cond .tp-icon { width: 18px; height: 18px; }
