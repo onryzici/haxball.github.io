@@ -134,6 +134,7 @@
       mods: opts.mods, startScore: opts.startScore, allowDraw: !!opts.allowDraw, drill: !!opts.drill, goalPause: opts.goalPause, kickoff: opts.kickoff });
     if (opts.kupa) setTimeout(() => centerText('🏆 ' + opts.kupa.name, 1800, true), 300);
     if (!opts.theme) opts.theme = pickTheme();
+    R.setVenue(opts.venue || null);
     R.setTheme(opts.theme);
     recBuf = []; replay = null; setReplayUI(false);
     bots = cs.map((_, i) => (ex.botIdx || []).includes(i) ? new TP.Bot(ex.botLevel || settings.bot) : null);
@@ -1971,7 +1972,8 @@
       }
     }
     const field = spec.fmt;
-    const opts = { time: drill ? (drill.time || 45) : spec.time, goals: 0, theme: pickTheme(), map: 'klasik', chaos: false, field,
+    const venue = spec.comp === 'euro' ? { kind: 'euro', name: spec.compName, final: spec.round === 'Final' } : null;
+    const opts = { time: drill ? (drill.time || 45) : spec.time, goals: 0, theme: venue ? 'gece' : pickTheme(), venue, map: 'klasik', chaos: false, field,
       mods, startScore: spec.startScore, allowDraw: drill ? true : !!spec.allowDraw, drill: !!drill, goalPause: drill ? 70 : undefined,
       teamNames: [spec.home.name, spec.away.name], kickoff: drill ? 0 : undefined };
     const blank = () => ({ goals: 0, assists: 0, shots: 0, passes: 0, tackles: 0, touches: 0, ownGoals: 0, dizzied: 0 });

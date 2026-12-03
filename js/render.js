@@ -364,7 +364,25 @@
   // =====================================================================
   const PEN_D = 112, BOX_D = 38, SPOT_D = 80, ARC_R = 58, CORNER_R = 11;
 
-  function makePitch(scale, theme) {
+  // Avrupa gecesi: kıta kupasına özel stat. venue = { kind: 'euro', name, final }
+  const EURO = {
+    grass: ['#2f8b3c', '#379441', '#2b8237', '#338d3d'],
+    ground: '#060b1d', rowA: '#0e1c47', rowB: '#132459', wall: '#081131', stair: '#1d3474', roof: '#040919',
+    trim: '#9db8f0', lamp: '#e8f1ff', bench: '#0a1330', boardBg: '#071233', boardFg: ['#ffffff', '#8fb8ff'],
+  };
+  const EURO_FINAL = Object.assign({}, EURO, { trim: '#f0c55a', boardFg: ['#ffd76a', '#ffffff'] });
+  const venuePal = (v) => v && v.kind === 'euro' ? (v.final ? EURO_FINAL : EURO) : null;
+  function starPath(g, x, y, r, rot = -Math.PI / 2) {
+    g.moveTo(x + Math.cos(rot) * r, y + Math.sin(rot) * r);
+    for (let i = 1; i < 10; i++) {
+      const a = rot + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r;
+      g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    g.closePath();
+  }
+
+  function makePitch(scale, theme, venue) {
+    const vp = venuePal(venue);
     const PEN_H = Math.min(C.FH - 40, C.GH + 76), BOX_H = C.GH + 26;
     const { FW, FH, OW, OH, GH, GD, CENTER_R } = C;
     const W = 2 * OW, H = 2 * OH;
@@ -378,7 +396,7 @@
     // Biçilmiş çim: dikey şeritler x yatay bantlar (dama)
     const cols = 16, rows = 8;
     const sw = 2 * FW / cols * 1, sh = 2 * FH / rows;
-    const base = theme === 'kar' ? ['#7fae86', '#88b78e', '#78a67f', '#83b289'] : ['#3e9a3f', '#459f45', '#3a9139', '#41983f'];
+    const base = theme === 'kar' ? ['#7fae86', '#88b78e', '#78a67f', '#83b289'] : vp ? vp.grass : ['#3e9a3f', '#459f45', '#3a9139', '#41983f'];
     g.fillStyle = base[0]; g.fillRect(-OW, -OH, W, H);
     for (let i = -Math.ceil(OW / sw) - 1; i < Math.ceil(OW / sw) + 1; i++) {
       for (let j = -Math.ceil(OH / sh) - 1; j < Math.ceil(OH / sh) + 1; j++) {
@@ -454,6 +472,20 @@
         line(() => g.arc(gx, sy * FH, CORNER_R, a0 - Math.PI / 4, a0 + Math.PI / 4), 2.5);
       }
     }
+    // yıldızlı top: orta yuvarlağa boyanmış sekiz yıldız
+    if (vp) {
+      g.save();
+      g.fillStyle = venue.final ? 'rgba(255,226,140,0.5)' : 'rgba(255,255,255,0.42)';
+      g.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = i * TAU / 8 - Math.PI / 2;
+        starPath(g, Math.cos(a) * CENTER_R * 0.56, Math.sin(a) * CENTER_R * 0.56, CENTER_R * 0.2, a + Math.PI / 2);
+      }
+      g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(0, 0, CENTER_R * 0.82, 0, TAU); g.stroke();
+      g.restore();
+    }
     // boya pürüzü
     g.globalCompositeOperation = 'destination-out';
     for (let i = 0; i < 2600; i++) {
@@ -479,8 +511,9 @@
 
   // Stadyum (tribün iskeleti, koltuklar, ışık kuleleri) — statik
   const BOARD_IN = 8, BOARD_W = 13, TRACK = 4, STAND_IN = BOARD_IN + BOARD_W + TRACK + 4, ROWS = 7, ROW_H = 11;
-  function makeStadium(scale) {
+  function makeStadium(scale, venue) {
     const { OW, OH } = C;
+    const vp = venuePal(venue) || { ground: '#1a2029', rowA: '#262e3a', rowB: '#2c3542', wall: '#141920', stair: '#3b4655', roof: '#0c1015', trim: '#3b4655', lamp: '#f4f1de', bench: '#0e1218' };
     const ext = STAND_IN + ROWS * ROW_H + 60;
     const W = 2 * (OW + ext), H = 2 * (OH + ext);
     const cv = document.createElement('canvas');
@@ -488,26 +521,26 @@
     const g = cv.getContext('2d');
     g.scale(scale, scale); g.translate(W / 2, H / 2);
     // beton zemin
-    g.fillStyle = '#1a2029'; g.fillRect(-W / 2, -H / 2, W, H);
+    g.fillStyle = vp.ground; g.fillRect(-W / 2, -H / 2, W, H);
     // pist (saha ile pano arası)
     g.fillStyle = '#2a4d2c'; g.fillRect(-OW - BOARD_IN, -OH - BOARD_IN, 2 * (OW + BOARD_IN), 2 * (OH + BOARD_IN));
     // tribün basamakları
     for (let r = ROWS - 1; r >= 0; r--) {
       const o = STAND_IN + r * ROW_H;
-      g.fillStyle = r % 2 ? '#262e3a' : '#2c3542';
+      g.fillStyle = r % 2 ? vp.rowA : vp.rowB;
       g.beginPath(); g.roundRect(-OW - o - ROW_H, -OH - o - ROW_H, 2 * (OW + o + ROW_H), 2 * (OH + o + ROW_H), 14 + r * 3); g.fill();
       // basamak ön kenarı
       g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = 1.2;
       g.beginPath(); g.roundRect(-OW - o, -OH - o, 2 * (OW + o), 2 * (OH + o), 12 + r * 3); g.stroke();
     }
     // iç duvar
-    g.fillStyle = '#141920';
+    g.fillStyle = vp.wall;
     g.beginPath(); g.roundRect(-OW - STAND_IN, -OH - STAND_IN, 2 * (OW + STAND_IN), 2 * (OH + STAND_IN), 12); g.fill();
     g.fillStyle = '#2a4d2c';
     g.fillRect(-OW - STAND_IN + 3, -OH - STAND_IN + 3, 2 * (OW + STAND_IN - 3), 2 * (OH + STAND_IN - 3));
     // koridor merdivenleri
     const o1 = STAND_IN, o2 = STAND_IN + ROWS * ROW_H;
-    g.fillStyle = '#3b4655';
+    g.fillStyle = vp.stair;
     for (let x = -OW + 60; x < OW - 40; x += 150) {
       g.fillRect(x, -OH - o2, 8, o2 - o1); g.fillRect(x, OH + o1, 8, o2 - o1);
     }
@@ -515,23 +548,31 @@
       g.fillRect(-OW - o2, y, o2 - o1, 8); g.fillRect(OW + o1, y, o2 - o1, 8);
     }
     // çatı kenarı
-    g.strokeStyle = '#0c1015'; g.lineWidth = 18;
+    g.strokeStyle = vp.roof; g.lineWidth = 18;
     g.beginPath(); g.roundRect(-OW - o2 - 12, -OH - o2 - 12, 2 * (OW + o2 + 12), 2 * (OH + o2 + 12), 34); g.stroke();
-    g.strokeStyle = '#3b4655'; g.lineWidth = 2;
+    g.strokeStyle = vp.trim; g.lineWidth = 2;
     g.beginPath(); g.roundRect(-OW - o2 - 3, -OH - o2 - 3, 2 * (OW + o2 + 3), 2 * (OH + o2 + 3), 28); g.stroke();
+    // çatı saçağında yıldız dizisi
+    if (venue) {
+      const ro = o2 + 12;
+      g.fillStyle = vp.trim; g.beginPath();
+      for (let x = -OW + 40; x <= OW - 40; x += 46) { starPath(g, x, -OH - ro, 4.5); starPath(g, x, OH + ro, 4.5); }
+      for (let y = -OH + 50; y <= OH - 50; y += 46) { starPath(g, -OW - ro, y, 4.5); starPath(g, OW + ro, y, 4.5); }
+      g.fill();
+    }
     // ışık kuleleri (köşelerde)
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
       const x = sx * (OW + o2 - 6), y = sy * (OH + o2 - 6);
       g.save(); g.translate(x, y); g.rotate(Math.atan2(sy, sx) + Math.PI / 2);
       g.fillStyle = '#0b0e12'; g.fillRect(-26, -10, 52, 20);
       g.fillStyle = '#3a4250'; g.fillRect(-24, -8, 48, 16);
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { g.fillStyle = '#f4f1de'; g.fillRect(-22 + i * 7.6, -6 + j * 7, 6, 5); }
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { g.fillStyle = vp.lamp; g.fillRect(-22 + i * 7.6, -6 + j * 7, 6, 5); }
       g.restore();
     }
     // yedek kulübeleri (alt kenar ortası)
     for (const sx of [-1, 1]) {
       const x = sx * 90 - 45, y = OH + BOARD_IN + BOARD_W + TRACK;
-      g.fillStyle = '#0e1218'; g.beginPath(); g.roundRect(x, y, 90, 26, 8); g.fill();
+      g.fillStyle = vp.bench; g.beginPath(); g.roundRect(x, y, 90, 26, 8); g.fill();
       g.fillStyle = 'rgba(160,200,230,0.25)'; g.beginPath(); g.roundRect(x + 3, y + 3, 84, 20, 6); g.fill();
       g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x + 3, y + 3, 84, 20, 6); g.stroke();
     }
@@ -557,7 +598,7 @@
       this.ghosts = []; this.celebrate = null;
       this.crowd = null; this.teamColors = ['#e63946', '#3a86ff'];
       this.pitch = null; this.stadium = null; this.bakedScale = 0;
-      this.boardOffset = 0; this.theme = 'gunduz'; this.emotes = [null, null]; this.taunts = [null, null]; this.flyAng = [0, 0]; this.viewer = 'shared'; this.ballTrail = []; this.bumperFlash = [0, 0, 0, 0];
+      this.boardOffset = 0; this.theme = 'gunduz'; this.venue = null; this.venueKey = ''; this.emotes = [null, null]; this.taunts = [null, null]; this.flyAng = [0, 0]; this.viewer = 'shared'; this.ballTrail = []; this.bumperFlash = [0, 0, 0, 0];
       this.resize();
     }
 
@@ -570,8 +611,15 @@
     setMe(i) { this.me = i; }
 
     setTheme(t) {
-      if (t === this.theme && this.pitch && this.bakedFW === C.FW) return;
+      if (t === this.theme && this.pitch && this.bakedFW === C.FW && this.bakedScale) return;
       this.theme = t; this.bakedScale = 0; this.resize();
+    }
+
+    // stat kimliği; setTheme'den önce çağrılır, yeniden çizimi o yapar
+    setVenue(v) {
+      const key = v ? [v.kind, v.name, v.final ? 1 : 0].join('|') : '';
+      if (key === this.venueKey) return;
+      this.venue = v || null; this.venueKey = key; this.bakedScale = 0;
     }
 
     reset() {
@@ -605,8 +653,8 @@
       const gs = Math.min(3, Math.max(1, this.scale * dpr * (this.cam ? this.cam.z : 1)));
       if (!this.pitch || Math.abs(gs - this.bakedScale) > 0.2 || this.bakedFW !== C.FW) {
         this.bakedScale = gs; this.bakedFW = C.FW;
-        this.pitch = makePitch(gs, this.theme);
-        this.stadium = makeStadium(Math.min(2, gs));
+        this.pitch = makePitch(gs, this.theme, this.venue);
+        this.stadium = makeStadium(Math.min(2, gs), this.venue);
       }
     }
 
@@ -630,9 +678,11 @@
             let team = sideTeam < 0 ? (x < 0 ? 0 : 1) : sideTeam;
             if (rnd() < 0.12) team = 1 - team;
             const fan = rnd() < 0.7;
-            const col = fan ? (rnd() < 0.72 ? this.teamColors[team] : this.teamChars[team].c2) : neutrals[(rnd() * neutrals.length) | 0];
+            let col = fan ? (rnd() < 0.72 ? this.teamColors[team] : this.teamChars[team].c2) : neutrals[(rnd() * neutrals.length) | 0];
+            // Avrupa gecesi: kale arkası tribünler kulüp renklerinde şerit koreografi
+            if (this.venue && vertical) col = Math.floor((y + OH + o) / 34) % 2 ? this.teamColors[team] : this.teamChars[team].c2;
             out.push({ x: x + (rnd() - 0.5) * 2, y: y + (rnd() - 0.5) * 2, c: col, skin: skins[(rnd() * skins.length) | 0], team, ph: rnd() * TAU, sp: 0.8 + rnd() * 0.6,
-              flag: fan && rnd() < 0.04, vertical });
+              flag: fan && rnd() < 0.04, vertical, lamp: !!this.venue && !vertical && rnd() < 0.05 });
           }
         };
         pushLine(-OW - o + 14, -OH - o, OW + o - 14, -OH - o, -1, false);
@@ -1367,6 +1417,10 @@
             ctx.fillRect(x - 1, y - 12, 1, 10);
             ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x + 9, y - 10 + w); ctx.lineTo(x, y - 7); ctx.fill();
           }
+          if (c.lamp && Math.sin(t * 0.05 * c.sp + c.ph) > 0.55) {
+            ctx.fillStyle = 'rgba(255,255,240,0.9)';
+            ctx.beginPath(); ctx.arc(x + 2.5, y - 4, 1.3, 0, TAU); ctx.fill();
+          }
         }
       }
       // reklam panoları (her kenar ayrı, taşma yok)
@@ -1378,16 +1432,18 @@
         { x: -OW - o - bw, y: -OH - o, w: bw, h: 2 * (OH + o), horiz: false },
         { x: OW + o, y: -OH - o, w: bw, h: 2 * (OH + o), horiz: false },
       ];
-      const msg = '  ROUNDIES   ●   SERT ŞUT   ●   1v1 • 2v2 • 3v3   ●  ';
+      const vp = venuePal(this.venue), vname = this.venue ? String(this.venue.name || '').toLocaleUpperCase('tr') : '';
+      const msg = vp ? `  ${vname}   ★   ${this.venue.final ? 'FİNAL' : 'AVRUPA GECESİ'}   ★  ` : '  ROUNDIES   ●   SERT ŞUT   ●   1v1 • 2v2 • 3v3   ●  ';
       ctx.font = '900 9px Rubik, system-ui, sans-serif'; ctx.textBaseline = 'middle';
       const mw = ctx.measureText(msg).width;
-      const cols = ['#ffd23f', '#ffffff', this.teamColors[0], this.teamColors[1]];
+      const cols = vp ? vp.boardFg : ['#ffd23f', '#ffffff', this.teamColors[0], this.teamColors[1]];
+      const side = vp ? '★ ' + vname + ' ★' : 'ROUNDIES', sideGap = vp ? ctx.measureText(side).width + 34 : 110;
       for (let k = 0; k < boards.length; k++) {
         const B = boards[k];
         ctx.save();
         ctx.fillStyle = '#0a0d12'; ctx.fillRect(B.x, B.y, B.w, B.h);
         ctx.beginPath(); ctx.rect(B.x + 1, B.y + 1, B.w - 2, B.h - 2); ctx.clip();
-        ctx.fillStyle = '#121822'; ctx.fillRect(B.x + 1, B.y + 1, B.w - 2, B.h - 2);
+        ctx.fillStyle = vp ? vp.boardBg : '#121822'; ctx.fillRect(B.x + 1, B.y + 1, B.w - 2, B.h - 2);
         if (B.horiz) {
           const off = -((this.boardOffset * (k ? -1 : 1)) % mw + mw) % mw;
           let i = 0;
@@ -1395,7 +1451,8 @@
         } else {
           ctx.translate(B.x + B.w / 2, B.y + B.h / 2); ctx.rotate(B.x < 0 ? -Math.PI / 2 : Math.PI / 2);
           ctx.textAlign = 'center';
-          for (let i = -2; i <= 2; i++) { ctx.fillStyle = cols[(i + 4) % 4]; ctx.fillText('ROUNDIES', i * 110, 0.5); }
+          const n = Math.ceil((OH + o) / sideGap);
+          for (let i = -n; i <= n; i++) { ctx.fillStyle = cols[(i + 4) % cols.length]; ctx.fillText(side, i * sideGap, 0.5); }
           ctx.textAlign = 'left';
         }
         // LED tarama çizgileri

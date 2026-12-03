@@ -761,7 +761,7 @@
   function matchSpec() {
     const u = upcoming(); if (!u || !u.fx || (u.role !== 'start' && u.role !== 'sub')) return null;
     const fx = u.fx;
-    const spec = { title: u.title, home: teamSpec(fx.h), away: teamSpec(fx.a), fmt: fx.fmt, time: matchDuration(u.role), allowDraw: fx.allowDraw, meSide: u.meSide,
+    const spec = { title: u.title, home: teamSpec(fx.h), away: teamSpec(fx.a), fmt: fx.fmt, time: matchDuration(u.role), allowDraw: fx.allowDraw, meSide: u.meSide, comp: fx.comp, compName: fx.compName, round: fx.round,
       player: playerSpec(u.meSide === 0 ? fx.h : fx.a), mateNames: squadNames(u.meSide === 0 ? fx.h : fx.a, fx.fmt - 1), oppNames: squadNames(u.meSide === 0 ? fx.a : fx.h, fx.fmt) };
     if (u.role === 'sub') {
       if (!S.cur.startScore) { const r = fxRatings(fx); S.cur.startScore = simScore(r.hr, r.ar, true, fx.fmt, 1 - SUB_FRAC).score; }

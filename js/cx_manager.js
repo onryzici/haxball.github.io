@@ -971,7 +971,7 @@
     const S = S0();
     const names = lu.players.map(p => shortName(p.name));
     const mates = names.slice(1); mates[-1] = names[0]; // izleme modunda App takım arkadaşı adlarını k-1 ile okur
-    const spec = { title: fx.compName + ' · ' + fx.round, home: mk(fx.h, side === 0), away: mk(fx.a, side === 1), fmt: fx.fmt, time: (T.opt && T.opt.time) || 180, allowDraw: fx.allowDraw,
+    const spec = { title: fx.compName + ' · ' + fx.round, home: mk(fx.h, side === 0), away: mk(fx.a, side === 1), fmt: fx.fmt, time: (T.opt && T.opt.time) || 180, allowDraw: fx.allowDraw, comp: fx.comp, compName: fx.compName, round: fx.round,
       meSide: side, spectate: true, player: { char: Object.assign({}, S.p.char, { name: S.p.name }), attr: Object.assign({}, S.p.attr), fitness: 90, morale: 60, deck: (S.p.deck || []).slice(0, 1) },
       mateNames: mates, oppNames: oppNames(T, side === 0 ? fx.a : fx.h, fx.fmt) };
     const live = { tac: Object.assign({}, T.tac), bots: null, idx: [], effs: st.effs.slice(), goals: [], touch: [], changes: [] };
