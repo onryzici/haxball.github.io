@@ -1,17 +1,17 @@
 // TOPARLAK — FAUL KURALLARI (isteğe bağlı modül)
-// Kayarak müdahale, faul, sarı/kırmızı kart, frikik (baraj + falso), maç içi penaltı.
+// Kayarak müdahale, faul, sarı kart, frikik (baraj + falso), maç içi penaltı.
 // Kaldırmak için: index.html'den bu dosyanın <script> satırını silmen yeterli (oyun eskisi gibi çalışır).
 // Açıp kapatma: menü > Maç ayarları > Fauller  (sim opts.fouls === false ise devre dışı)
 //
 // Felsefe: oyunu bozmamak. Normal omuz/itiş ve mevcut "rakibe vurma" FAUL DEĞİL.
 // Sadece KAYARAK MÜDAHALE faul olabilir; o da topa ÖNCE değmediysen VE (arkadan geldiysen ya da çok sert/topu süren oyuncuya
-// yaptıysan). Arkadan + sert = sarı kart; ikinci sarı = kırmızı (45 sn saha dışı). Kendi ceza sahanda faul = penaltı.
+// yaptıysan). Arkadan + sert = sarı kart (kırmızı kart yok, kimse oyundan atılmaz). Kendi ceza sahanda faul = penaltı.
 (function () {
   const TP = window.TP; if (!TP || !TP.Sim) return;
   const C = TP.C, TAU = Math.PI * 2;
   const P0 = TP.Sim.prototype;
   const NONE = { x: 0, y: 0, kick: false, ab: 0, sp: false, emo: 0 };
-  const SLIDE_T = 26, SLIDE_V = 7.2, SLIDE_CD = 100, SINBIN = 45 * 60;
+  const SLIDE_T = 26, SLIDE_V = 7.2, SLIDE_CD = 100;
   const on = (s) => s.opts && s.opts.fouls !== false && !s.opts.drill && !s.client;
   const goalX = (team) => team === 0 ? -C.FW : C.FW;           // takımın KENDİ kalesi
   const penSpot = () => 92 * Math.pow(C.GH / 66, 1.6);
@@ -23,8 +23,6 @@
     inputs = inputs.slice();
     for (let i = 0; i < P.length; i++) {
       const p = P[i], raw = inputs[i] || NONE;
-      // saha dışı (kırmızı kart) oyuncu
-      if (p.sinbin > 0) { inputs[i] = NONE; continue; }
       // duran top: yalnız vuran oynar (yetenek yok); kaleci penaltıda çizgide
       if (s.phase === 'setpiece' && s.sp) {
         const sp = s.sp;
@@ -57,11 +55,6 @@
     const P = s.players, b = s.ball;
     for (const p of P) {
       if (p.slideCd > 0) p.slideCd--;
-      if (p.sinbin > 0) {
-        p.sinbin--; p.x = p.binX; p.y = p.binY; p.vx = 0; p.vy = 0;
-        if (p.sinbin === 0) { p.x = goalX(p.team) * 0.5; p.y = 0; s.emit('sinbinEnd', { pi: p.i, team: p.team }); }
-        continue;
-      }
       if (!(p.slide > 0)) continue;
       p.slide--;
       // topa değdi mi → temiz müdahale, top kayma yönüne seker
@@ -73,7 +66,7 @@
       }
       // rakibe değdi mi
       if (!p.slideHit) for (const o of P) {
-        if (o.team === p.team || o.sinbin > 0 || o.ghost > 0) continue;
+        if (o.team === p.team || o.ghost > 0) continue;
         if (Math.hypot(o.x - p.x, o.y - p.y) > p.r + o.r + 5) continue;
         p.slideHit = true;
         o.stun = Math.max(o.stun, 34); o.kickReady = false; o.charge = 0;
@@ -86,13 +79,9 @@
         const victimHasBall = Math.hypot(b.x - o.x, b.y - o.y) - o.r - b.r < 30;
         const foul = behind || (victimHasBall && v > 3.8);
         if (!foul) { s.emit('slideClean', { pi: p.i, x: o.x, y: o.y }); break; }
-        let card = null;
-        if (behind && victimHasBall && v > 6.7) card = 'red';
-        else if (behind && v > 4.4) card = 'yellow';
-        if (card === 'yellow') { p.yellows = (p.yellows || 0) + 1; if (p.yellows >= 2) card = 'red2'; }
+        const card = behind && v > 4.4 ? 'yellow' : null;
         const fx = o.x, fy = o.y;
         s.emit('foul', { pi: p.i, team: p.team, victim: o.i, x: fx, y: fy, card, behind, pen: inBox(p.team, fx, fy) });
-        if (card === 'red' || card === 'red2') sendOff(s, p);
         startSetPiece(s, inBox(p.team, fx, fy) ? 'pen' : 'fk', o.team, fx, fy, o.i);
         return;
       }
@@ -101,15 +90,8 @@
     if (s.phase === 'setpiece' && s.sp) stepSetPiece(s);
   }
 
-  function sendOff(s, p) {
-    p.slide = 0; p.sinbin = SINBIN;
-    const k = s.players.filter(q => q.sinbin > 0).length;
-    p.binX = -C.FW * 0.6 + k * 34; p.binY = (p.team === 0 ? -1 : 1) * (C.FH + 30);
-    p.x = p.binX; p.y = p.binY;
-  }
-
   function startSetPiece(s, kind, team, x, y, victimI) {
-    const P = s.players.filter(q => !(q.sinbin > 0)), b = s.ball;
+    const P = s.players, b = s.ball;
     const defGoal = goalX(1 - team), dir = Math.sign(defGoal) || 1; // hücum yönü (rakip kaleye doğru)
     if (kind === 'pen') { x = defGoal - dir * penSpot(); y = 0; }
     x = Math.max(-C.FW + 30, Math.min(C.FW - 30, x)); y = Math.max(-C.FH + 24, Math.min(C.FH - 24, y));
@@ -186,7 +168,7 @@
   P0.resetKickoff = function (first) {
     reset0.call(this, first);
     this.sp = null;
-    for (const p of this.players) { p.slide = 0; if (p.sinbin > 0) { p.x = p.binX; p.y = p.binY; } }
+    for (const p of this.players) p.slide = 0;
   };
 
   // ---- botlar: duran topta vur, ara sıra kayarak müdahale et ----
@@ -194,7 +176,6 @@
     const think0 = TP.Bot.prototype.think;
     TP.Bot.prototype.think = function (sim, idx) {
       const me = sim.players[idx];
-      if (me.sinbin > 0) return NONE;
       if (sim.phase === 'setpiece' && sim.sp) return spThink(this, sim, idx);
       const o = Object.assign({}, think0.call(this, sim, idx), { bot: true, slide: false });
       if (!on(sim) || sim.phase !== 'play' || this.level === 'kolay') return o;
@@ -248,10 +229,8 @@
           if (fx) { fx.ring(e.x, e.y, 8, 46, 20, '#ffd23f', 4); fx.text(e.x, e.y - 34, 'FAUL!', '#ffd23f', 22); }
           api.whistle && api.whistle();
           if (e.card === 'yellow') api.center('🟨 SARI KART', 1600);
-          else if (e.card === 'red' || e.card === 'red2') api.center(e.card === 'red2' ? '🟨🟥 İKİNCİ SARIDAN KIRMIZI' : '🟥 KIRMIZI KART', 1900);
           else api.center(e.pen ? 'PENALTI!' : 'FAUL', 1300);
-          api.spiker(e.card === 'red' || e.card === 'red2' ? `${nm(api, e.pi)} oyundan atıldı! 45 saniye eksik kalacaklar.` :
-            e.card === 'yellow' ? `${nm(api, e.pi)} arkadan kaydı, sarı kartı gördü!` :
+          api.spiker(e.card === 'yellow' ? `${nm(api, e.pi)} arkadan kaydı, sarı kartı gördü!` :
             e.pen ? `Ceza sahasında faul! ${nm(api, e.victim)} yerde, hakem penaltı noktasını gösteriyor!` : `${nm(api, e.pi)} faul yaptı, ${nm(api, e.victim)} yerde.`, 3200, true);
           break;
         case 'setpiece':
@@ -259,7 +238,6 @@
           else api.spiker(`${nm(api, e.pi)} topun başında… Penaltı!`, 2600, true);
           break;
         case 'fkCurve': if (fx) fx.text(e.x, e.y - 28, 'FALSO!', '#b28dff', 17); break;
-        case 'sinbinEnd': api.spiker(`${nm(api, e.pi)} cezasını tamamladı, oyuna geri dönüyor.`, 2600, false); break;
       }
     },
   };

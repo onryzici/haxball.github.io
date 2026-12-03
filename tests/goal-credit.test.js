@@ -78,3 +78,39 @@ test('a snapshot preserves the shooter after a deflection', () => {
   assert.equal(goal.own, false);
   assert.equal(goal.pi, shooter.i);
 });
+
+function rocketAtGoal(sim, kicker, x = C.FW - 200, y = 0) {
+  kicker.rocket = 480;
+  Object.assign(sim.ball, { x, y });
+  Object.assign(kicker, { x: x - (kicker.r + sim.ball.r + 2), y, charge: 1 });
+  sim.kick(kicker);
+}
+
+test('a rocket deflected by a teammate belongs to the shooter', () => {
+  const sim = new Sim({ chars: [{}, {}, {}], teams: [0, 0, 1], scoreLimit: 0, kickoff: 0 });
+  sim.phase = 'play';
+  sim.freeze = 0;
+  const [shooter, mate, keeper] = sim.players;
+  keeper.x = -C.FW + 20;
+  rocketAtGoal(sim, shooter);
+  Object.assign(mate, { x: C.FW - 100, y: 24 });
+
+  const goal = nextGoal(sim);
+  assert.equal(sim.lastToucher, mate.i);
+  assert.equal(goal.team, 0);
+  assert.equal(goal.own, false);
+  assert.equal(goal.pi, shooter.i);
+});
+
+test('a rocket that hits a defender before homing in belongs to the shooter', () => {
+  const sim = match();
+  const [shooter, defender] = sim.players;
+  rocketAtGoal(sim, shooter, -100, -110);
+  Object.assign(defender, { x: -32, y: -114 });
+
+  const goal = nextGoal(sim);
+  assert.equal(sim.lastToucher, defender.i);
+  assert.equal(goal.team, 0);
+  assert.equal(goal.own, false);
+  assert.equal(goal.pi, shooter.i);
+});
