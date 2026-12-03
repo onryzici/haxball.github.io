@@ -57,16 +57,16 @@
       const bx = b.x + b.vx * look, by = b.y + b.vy * look;
       const dB = Math.hypot(bx - me.x, by - me.y);
       const dO = Math.hypot(bx - opp.x, by - opp.y);
-      const foes = sim.players.filter(q => q.team !== me.team && !q.sinbin);
+      const foes = sim.players.filter(q => q.team !== me.team);
 
       // Top kimde? (topa en yakın oyuncu, yeterince yakınsa)
       let carrier = null, cD = 1e9;
-      for (const q of sim.players) { if (q.sinbin) continue; const d = Math.hypot(b.x - q.x, b.y - q.y); if (d < cD) { cD = d; carrier = q; } }
+      for (const q of sim.players) { const d = Math.hypot(b.x - q.x, b.y - q.y); if (d < cD) { cD = d; carrier = q; } }
       const ourBall = !!carrier && carrier.team === me.team && cD < me.r + b.r + 26;
       const theirBall = !!carrier && carrier.team !== me.team && cD < me.r + b.r + 26;
 
       // Takım rolleri (herkes aynı sıralamayı hesaplar; top taşıyana öncelik → rol titremez)
-      let mates = sim.players.filter(q => q.team === me.team && !q.sinbin);
+      let mates = sim.players.filter(q => q.team === me.team);
       if (this.forceKeeper) return this.keeper(sim, me, b, side, ownX, goalX);
       if (mates.length >= 4) {
         const gk = mates.reduce((a, q) => q.slot > a.slot ? q : a, mates[0]);
@@ -171,7 +171,7 @@
         } else {
           // SAVUNMA: kale ağzına yığılma yok — her bot bir rakibi tutar, artanlar bölge savunur
           // kalecisiz takımda en arkadaki bot süpürür: topla kale arasında, kale çizgisine yapışmadan
-          const hasKeeper = sim.players.filter(q => q.team === me.team && !q.sinbin).length >= 4;
+          const hasKeeper = sim.players.filter(q => q.team === me.team).length >= 4;
           const sweeper = !hasKeeper && offBall.length >= 1 && role === offBall.length - 1;
           const threats = foes.filter(f => f !== carrier && f !== opp).sort((a, c) => Math.hypot(a.x - ownX, a.y) - Math.hypot(c.x - ownX, c.y));
           const f = role >= 0 && !sweeper ? threats[role] : null;

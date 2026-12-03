@@ -911,7 +911,7 @@
       for (const p of P) {
         const passPhase = this.phase === 'play' || (this.phase === 'kickoff' && this.kickoffTeam === p.team);
         const canPass = this.tick < p.passUntil && passPhase && !frozen
-          && !p.stun && !p.fly && !p.frz && !p.slide && !p.sinbin;
+          && !p.stun && !p.fly && !p.frz && !p.slide;
         if (!canPass && (!p.kickReady || p.kickRel <= 0)) continue;
         const d = Math.hypot(b.x - p.x, b.y - p.y) - p.r - b.r;
         if (canPass && d < C.KICK_RANGE) { this.pass(p); continue; }
