@@ -24,6 +24,7 @@
     cer: null,         // sezon sonu töreni
     modal: null,       // { html }
     inboxSel: null, inboxArchive: false, offerSel: null, tableSel: null, calDay: null, calMonth: null, trialRes: null,
+    lifeCat: 'ev', lifeFx: null,  // Yaşam Tarzı: seçili kategori / etki filtresi
   };
   // ---------------------------------------------------------------- EKLENTİ UI API'si
   // TP.CareerUI.ext.tab(id, name, renderFn, { before, banner: false })   → hub'a yeni sekme (renderFn() html döner; banner:false kulüp bandını gizler)
@@ -31,7 +32,7 @@
   // TP.CareerUI.ext.action(name, fn) → data-a="name" düğmelerine eylem (fn(button, event))
   // TP.CareerUI.ext.view(name, fn)   → tam ekran özel görünüm (go(name) ile açılır)
   // yardımcılar: TP.CareerUI.h = { esc, fact, bar, meter, badge, hero, avatar, topbar, empty, M, teamLine, cv }
-  const UIX = { tabs: [], slots: {}, views: {} };
+  const UIX = { tabs: [], slots: {}, views: {}, msg: [] };
   function extSlot(name, ctx) {
     return (UIX.slots[name] || []).map(f => { try { return f(ctx) || ''; } catch (e) { console.error('[kariyer UI eklentisi ' + name + ']', e); return ''; } }).join('');
   }
@@ -758,7 +759,14 @@
     return url;
   }
   // liste/detay için <img>: önbellekteyse hemen, değilse fillArts() kare kare doldurur
+  function msgDecor(m) {
+    for (const f of UIX.msg) { try { const d = f(m); if (d) return d; } catch (e) { console.error('[kariyer mesaj süsü]', e); } }
+    return null;
+  }
+  const kindTag = (m) => msgDecor(m)?.tag || KIND_TAG[newsKind(m)] || 'HABER';
   function artImg(m, sz, cls) {
+    const deco = msgDecor(m)?.art?.(sz, cls);
+    if (deco) return deco;
     const src = (sz === 'hd' ? artURL(m, sz) : artCache(ART_SIZES[sz]).get(m.id + '|' + m.season)) || BLANK;
     return `<img class="ka-art ka-art-${sz} ${cls || ''}" src="${src}" alt="" data-art="${m.id}" data-sz="${sz}"${src === BLANK ? ' data-pending="1"' : ''}>`;
   }
@@ -1152,7 +1160,7 @@
     let body = extTab ? (() => { try { return extTab.render(); } catch (e) { console.error(e); return empty('Bu bölüm açılamadı.'); } })()
       : ({ player: tPlayer, train: tTrain, cal: tCal, table: tTable, inbox: tInbox, transfer: tTransfer, life: tLife, career: tCareer, settings: tSettings }[ui.tab] || tHome)(playerActions);
     if (!extTab && ui.tab === 'career') body += extSlot(ui.tab, { u });
-    const banner = extTab?.banner === false ? '' : ui.tab === 'player' ? playerBanner() : clubBanner(u);
+    const banner = extTab?.banner === false || ui.tab === 'life' ? '' : ui.tab === 'player' ? playerBanner() : clubBanner(u);
     // rozetin sebebi: rozetli sekmede en üstte ne yapılacağını söyleyen şerit
     const todo = [];
     if (ui.tab === 'player' && gp) todo.push(`<div class="ka-todo-strip"><span class="tds-n">${gp}</span><span class="tds-tx"><b>${gp} gelişim puanın (GP) var</b><small>Aşağıdaki Statlar tablosunda bir statın yanındaki <em>+ GP</em> düğmesine basarak harca.</small></span><button class="btn primary small" data-a="openStatUpgrades">Statlara git</button></div>`);
@@ -1178,7 +1186,7 @@
   function newsCard(m) {
     const Cr = C(), y = Cr.START_YEAR + (m.season || 1) - 1;
     return `<button class="ka-ncard ${m.read ? '' : 'unread'}" data-a="openMsg" data-id="${m.id}">
-      ${artImg(m, 'card')}<span class="ka-ncard-t"><em>${esc(KIND_TAG[newsKind(m)] || 'HABER')}</em><b>${esc(m.title)}</b><small>${esc(Cr.weekLabel(m.wk).split(' · ')[0].replace(/\d{4}/, '').trim())} ${y}-${String(y + 1).slice(2)} · ${esc(FROMSRC[m.type] || 'Mesaj')}</small></span></button>`;
+      ${artImg(m, 'card')}<span class="ka-ncard-t"><em>${esc(kindTag(m))}</em><b>${esc(m.title)}</b><small>${esc(Cr.weekLabel(m.wk).split(' · ')[0].replace(/\d{4}/, '').trim())} ${y}-${String(y + 1).slice(2)} · ${esc(FROMSRC[m.type] || 'Mesaj')}</small></span></button>`;
   }
   function isFirstLeagueMatch(state, upcoming) {
     return state.season === 1 && (!upcoming.fx || upcoming.fx.comp === 'league') &&
@@ -1722,8 +1730,8 @@
     const pend = list.filter(needsReply), rest = list.filter(x => !needsReply(x));
     // cevap bekleyenlerde başlık hep aynı ("Basın soruyor"): alt satırda sorunun kendisi
     const row = x => `<button class="ka-inrow ${x === m ? 'sel' : ''} ${x.read && !needsReply(x) ? '' : 'unread'}" data-a="selMsg" data-id="${x.id}">
-      ${artImg(x, 'th', 'ka-inthumb')}<span class="tx"><em>${esc(KIND_TAG[newsKind(x)] || 'HABER')}</em><b>${esc(x.title)}</b>${needsReply(x)
-        ? `<small class="q">${esc(String(x.body || '').split('\n')[0])}</small>` : `<small>${esc(fromName(x.type))} · ${x.season}. sezon</small>`}</span>${needsReply(x) ? '<i class="ka-dot y" role="img" aria-label="Cevap bekliyor">!</i>' : ''}</button>`;
+      ${artImg(x, 'th', 'ka-inthumb')}<span class="tx"><em>${esc(kindTag(x))}</em><b>${esc(x.title)}</b>${needsReply(x)
+        ? `<small class="q">${esc(String(x.body || '').split('\n')[0])}</small>` : `<small>${esc(fromName(x.type))} · ${x.notes?.length ? `${x.notes.length} not` : `${x.season}. sezon`}</small>`}</span>${needsReply(x) ? '<i class="ka-dot y" role="img" aria-label="Cevap bekliyor">!</i>' : ''}</button>`;
     return `<div class="ka-inbox">
       <div class="ka-inlist">
         <div class="ka-in-tools">
@@ -1759,7 +1767,9 @@
   }
   function fxGauges(fxs) {
     const p = C().player();
-    const keys = ['morale', 'trust', 'fame'];   // kondisyon ve para üst bantta zaten görünüyor
+    // kondisyon ve para üst bantta zaten görünüyor; hiçbir cevabın değiştirmediği gösterge gizli
+    const keys = ['morale', 'trust', 'fame'].filter(k => fxs.some(fx => fx.some(x => x.k === k)));
+    if (!keys.length) return '';
     return `<div class="ka-gauges">${keys.map(k => {
       const f = FX_META[k], v = p[k];
       const pv = fxs.map((fx, i) => {
@@ -1808,31 +1818,159 @@
       }).join('')}</div>
     </div>`;
   }
-  // gazete düzeni: künye, tarih, büyük görsel, manşet, spot, gövde. Cevaplı mesajlar sıkı düzende (cevaplar kaydırmadan görünsün)
+  // ---- mesaj gövdesi: düz metni okunur bloklara çevirir
+  // giriş cümlesi, "Etiket: değer · …" satırları → bilgi kutucukları, "•" satırları → liste,
+  // uzun alıntılar → alıntı kutusu, sayılar (€, gol, hafta, XP) → vurgu, "X sekmesi" → buton
+  const TAB_ALIAS = { 'Transfer & Sözleşme': 'transfer', 'Sevinç & Stil': 'cxstyle', 'Kart Koleksiyonu': 'cxtraits', 'Yaşam Tarzı': 'life', 'Efsane Yolu': 'legendPath',
+    'Kupa Odası': 'cxtrophy', 'Özellikler': 'cxtraits', 'Sponsorlar': 'cxsponsor', 'Arkadaşım': 'cxcoop', 'Antrenman': 'train', 'Oyuncum': 'player', 'Profil': 'player',
+    'Takvim': 'cal', 'Yolculuk': 'career' };
+  const TAB_RE = new RegExp(`(${Object.keys(TAB_ALIAS).join('|')})(?=\\s*(?:sekme|→|'))`, 'g');
+  const HL_RE = /([+−-]?€\s?\d[\d.,]*(?:\s?(?:bin|milyon))?)|((?<![\wçğıöşü\d])[+−-]\d+(?:[.,]\d+)?(?:\s?(?:XP|ÖP))?)|(\d+(?:[.,]\d+)?\s?(?:XP|ÖP)(?![a-zçğıöşü]))|(\d+(?:[.,]\d+)?\.?\s(?:hafta|gol|asist|maç|sezon|yıl|özellik|kupa|seviye|puan|kez|kart|ÖP)[a-zçğıöşü]*)|((?<![\d.])\d{1,2}-\d{1,2}(?![\d]))/g;
+  const tq = (t) => String(t).replace(/"([^"]+)"/g, '“$1”');
+  function hl(t) {
+    t = tq(t); let out = '', i = 0;
+    for (const mt of t.matchAll(HL_RE)) {
+      const v = mt[0], neg = /^[−-]/.test(v);
+      const cls = mt[1] ? (neg ? 'r' : v[0] === '+' ? 'g' : 'm') : mt[2] ? (neg ? 'r' : 'g') : mt[5] ? 's' : 'n';
+      out += esc(t.slice(i, mt.index)) + `<b class="ka-hl ${cls}">${esc(v)}</b>`;
+      i = mt.index + v.length;
+    }
+    return out + esc(t.slice(i));
+  }
+  const BULLET = /^[•·]\s+/;
+  const FINE_RE = /ceza|feshedil|geçerli\.?$|ihlal/i;
+  // "Rol: Yedek · Haftalık: €340" / "Haftalık €340" → [[etiket, değer], …]
+  function factsOf(l) {
+    const segs = l.replace(/\.$/, '').split(/\s+·\s+/);
+    if (segs.length < 2 && !(l.length <= 42 && /^[^:]{2,24}: \S/.test(l))) return null;
+    const out = [];
+    for (const g of segs) {
+      const a = /^([^:]{1,24}):\s*(.{1,32})$/.exec(g) || /^([A-Za-zÇĞİÖŞÜçğıöşü][^\d€:]{1,20}?)\s+([+−-]?(?:€|\d).{0,20})$/.exec(g);
+      if (!a || /\.\s/.test(a[2])) return null;
+      out.push([a[1], a[2]]);
+    }
+    return out;
+  }
+  // "Test: 7 maç · 1 gol · ort. 6.2" → isim + kısa değerler
+  function statLineOf(l) {
+    const a = /^([^:]{2,30}):\s(.+)$/.exec(l); if (!a) return null;
+    const parts = a[2].replace(/\.$/, '').split(/\s+·\s+/);
+    return parts.length >= 2 && parts.every(x => x.length <= 18 && /\d/.test(x) && !x.includes(':')) ? [a[1], parts] : null;
+  }
+  function quoteOf(l) {
+    const a = /^(.*?)"([^"]{22,})"(.*)$/.exec(l); if (!a) return null;
+    const pre = a[1].trim(), post = a[3].trim();
+    if (pre.length > 70 || post.length > 24 || (post && !/^[—–-]/.test(post))) return null;
+    // "X istiyor. "slogan"" → önce cümle, sonra imzasız alıntı; "Ajansın: "…"" → alıntının sahibi
+    const sentence = /[.!?…]$/.test(pre);
+    const who = (post.replace(/^[—–-]\s*/, '') || (sentence ? '' : pre.replace(/:$/, ''))).trim();
+    return { pre: sentence ? pre : '', html: `<figure class="ka-quote"><blockquote>${hl('“' + a[2] + '”')}</blockquote>${who ? `<figcaption>${esc(who)}</figcaption>` : ''}</figure>` };
+  }
+  function splitLead(l) {
+    if (l.length < 110) return [l, ''];
+    const a = /^(.{18,}?[.!?…])\s+(?=[A-ZÇĞİÖŞÜ“"])/.exec(l);
+    return a ? [a[1], l.slice(a[0].length)] : [l, ''];
+  }
+  function richBody(body, o = {}) {
+    const raw = String(body || '').split('\n').map(x => x.trim());
+    const out = []; let list = null, lead = !o.noLead;
+    const flush = () => {
+      if (!list) return;
+      out.push(`<div class="ka-mlist">${list.head ? `<div class="ka-lbl">${esc(list.head)}</div>` : ''}<ul>${list.items.map(it => {
+        const r = /^(.*?)\s*→\s*(.+)$/.exec(it);
+        return r ? `<li><span>${hl(r[1])}</span><b class="ka-hl g">${esc(r[2])}</b></li>` : `<li><span>${hl(it)}</span></li>`;
+      }).join('')}</ul></div>`);
+      list = null; lead = false;
+    };
+    raw.forEach((l, i) => {
+      if (!l) return;
+      if (BULLET.test(l)) { (list ||= { head: '', items: [] }).items.push(l.replace(BULLET, '')); return; }
+      const next = raw.slice(i + 1).find(Boolean);
+      if (/:$/.test(l) && l.length <= 40 && next && BULLET.test(next)) { flush(); list = { head: l.slice(0, -1), items: [] }; return; }
+      if (/\?$/.test(l) && l.length <= 40 && next && BULLET.test(next)) { flush(); list = { head: l, items: [] }; return; }
+      flush();
+      const f = factsOf(l);
+      if (f) { out.push(`<div class="ka-mfacts">${f.map(([k, v]) => `<div><small>${esc(k)}</small><b>${hl(v)}</b></div>`).join('')}</div>`); lead = false; return; }
+      const sl = statLineOf(l);
+      if (sl) { out.push(`<div class="ka-mstatline"><b>${esc(sl[0])}</b>${sl[1].map(x => `<span>${hl(x)}</span>`).join('')}</div>`); lead = false; return; }
+      const q = quoteOf(l);
+      if (q) { if (q.pre) out.push(`<p${lead ? ' class="ka-lead"' : ''}>${hl(q.pre)}</p>`); out.push(q.html); lead = false; return; }
+      if (!o.noLead && l.length <= 22 && /\d/.test(l) && !lead) {
+        const n = /^(.*?)([+−-]?\d+(?:[.,]\d+)?)(.*)$/.exec(l);
+        if (n) { out.push(`<div class="ka-bigstat"><b>${esc(n[2])}</b><small>${esc((n[1] + n[3]).trim())}</small></div>`); return; }
+      }
+      if (lead) {
+        const [first, rest] = splitLead(l);
+        out.push(`<p class="ka-lead">${hl(first)}</p>`); if (rest) out.push(`<p>${hl(rest)}</p>`);
+        lead = false; return;
+      }
+      // sözleşme koşulları (ceza, geçerlilik) dipnot gibi durur
+      out.push(`<p${FINE_RE.test(l) ? ' class="ka-fine"' : ''}>${hl(l)}</p>`);
+    });
+    flush();
+    return out.join('');
+  }
+  // metinde geçen sekmelere giden butonlar
+  function ctaHtml(m) {
+    const text = [m.body, ...(m.notes || []).map(n => n.title + ' ' + n.body)].join('\n');
+    const ids = [];
+    for (const mt of text.matchAll(TAB_RE)) { const id = TAB_ALIAS[mt[1]]; if (!ids.includes(id)) ids.push(id); }
+    if (m.type === 'offer' && !ids.includes('transfer')) ids.unshift('transfer');
+    const names = Object.fromEntries(HUB_SECTIONS.flatMap(g => g.tabs));
+    return ids.length ? `<div class="ka-mcta">${ids.slice(0, 3).map((id, i) => `<button class="btn small${i ? '' : ' primary'}" data-a="tab" data-t="${id}">${esc(names[id] || id)} <span aria-hidden="true">→</span></button>`).join('')}</div>` : '';
+  }
+  // maç raporu: not, gol, asist, maçın oyuncusu
+  function matchStatsHtml(m) {
+    if (m.type !== 'news') return '';
+    const st = m.stats || (() => { const p = matchOf(m); return p && p.rating != null ? { rating: p.rating, goals: p.goals, assists: p.assists, motm: p.motm, role: p.role } : null; })();
+    if (!st) return '';
+    const cell = (v, l, cls = '') => `<div class="${cls}"><b>${v}</b><small>${l}</small></div>`;
+    return `<div class="ka-mstats">${cell(Number(st.rating).toFixed(1), 'Not', 'rate ' + rCls(st.rating))}${cell(st.goals | 0, 'Gol')}${cell(st.assists | 0, 'Asist')}
+      ${st.motm ? '<span class="ka-motm">Maçın oyuncusu</span>' : st.role === 'sub' ? '<span class="ka-mrole">Yedekten girdin</span>' : ''}</div>`;
+  }
+  // haftanın küçük gelişmeleri ayrı mail yerine raporun altında not olarak durur
+  function notesHtml(m, hasBody) {
+    if (!m.notes?.length) return '';
+    return `<section class="ka-paper-notes"${hasBody ? '' : ' data-only'}>${hasBody ? '<div class="ka-lbl">Bu hafta ayrıca</div>' : ''}
+      <ul>${m.notes.map(n => `<li><span class="ka-note-ic" aria-hidden="true">${n.icon || '•'}</span><div><b>${esc(n.title)}</b>${richBody(n.body, { noLead: true })}</div></li>`).join('')}</ul>
+    </section>`;
+  }
+  // haber/ödül/milli takım: gazete düzeni (büyük görsel). Kulüp, hoca, menajer, sağlık…: kısa not düzeni.
+  // Cevaplı mesajlar sıkı düzende (cevaplar kaydırmadan görünsün)
+  const PAPER_TYPES = ['news', 'award', 'national'];
   function msgHtml(m) {
     const Cr = C();
     const y = Cr.START_YEAR + (m.season || 1) - 1;
-    const lines = String(m.body || '').split('\n').map(x => x.trim()).filter(Boolean);
+    const deco = msgDecor(m), body = deco?.body ?? m.body;
+    const hasBody = !!String(body || '').trim();
+    const brand = deco?.style ? ` style="${deco.style}"` : '';
     const src = FROMSRC[m.type] || 'Kariyer Postası';
     const date = Cr.weekLabel(m.wk).replace(/\d{4}/, '').replace(/\s+·/, ' ·').trim();
-    if (m.choices) return `<article class="ka-paper ka-paper-q">
-      <header class="ka-q-h">${artImg(m, 'th', 'ka-q-thumb')}<span><em>${m.icon || '📰'} ${esc(KIND_TAG[newsKind(m)] || 'HABER')}</em><h2>${esc(m.title)}</h2><small>${esc(src)} · ${esc(date)}</small></span></header>
-      <div class="ka-q-b">${lines.map(l => `<p>${esc(l)}</p>`).join('')}</div>
+    const kick = `${m.icon || '📰'} ${esc(kindTag(m))}`;
+    // marka kartı (hero) olan mesajda küçük görsel tekrar etmesin
+    const compactHead = () => `<header class="ka-q-h${deco?.hero ? ' nothumb' : ''}">${deco?.hero ? '' : artImg(m, 'th', 'ka-q-thumb')}<span><em>${kick}</em><h2>${esc(m.title)}</h2><small>${esc(src)} · ${esc(date)}</small></span></header>`;
+    if (m.choices) return `<article class="ka-paper ka-paper-q${deco ? ' ka-branded' : ''}"${brand}>
+      ${compactHead()}${deco?.hero || ''}
+      <div class="ka-q-b ka-rich">${richBody(body)}</div>
       ${decisionHtml(m)}
     </article>`;
-    const deck = lines.length > 1 ? lines[0] : '';
-    const rest = lines.length > 1 ? lines.slice(1) : lines;
+    if (!PAPER_TYPES.includes(m.type)) return `<article class="ka-paper ka-memo${deco ? ' ka-branded' : ''}"${brand}>
+      ${compactHead()}${deco?.hero || ''}
+      <div class="ka-rich">${richBody(body)}</div>
+      ${notesHtml(m, hasBody)}
+      ${ctaHtml(m)}
+    </article>`;
     return `<article class="ka-paper">
       <div class="ka-paper-content">
         <header class="ka-paper-mast"><b>${m.type === 'news' ? 'ROUNDIES SPOR GAZETESİ' : esc(src.toLocaleUpperCase('tr'))}</b><small>${esc(date)} · ${y}-${String(y + 1).slice(2)} sezonu · Kariyerinin ${m.season}. sezonu</small></header>
         <figure class="ka-paper-fig">${artImg(m, 'hd')}</figure>
-        <div class="ka-paper-kick">${m.icon || '📰'} ${esc(KIND_TAG[newsKind(m)] || 'HABER')}</div>
+        <div class="ka-paper-kick">${kick}</div>
         <h2 class="ka-paper-h">${esc(m.title)}</h2>
-        ${deck ? `<p class="ka-paper-deck">${esc(deck)}</p>` : ''}
-        <div class="ka-paper-by">${esc(src)}${m.type === 'news' ? ' · Spor Servisi' : ''}</div>
-        <div class="ka-paper-b ${rest.join(' ').length > 260 ? 'cols' : ''}">${rest.map(l => `<p>${esc(l)}</p>`).join('')}</div>
+        ${matchStatsHtml(m)}
+        <div class="ka-rich">${richBody(body)}</div>
+        ${notesHtml(m, hasBody)}
+        ${ctaHtml(m)}
       </div>
-      ${m.type === 'offer' ? '<div class="ka-row"><button class="btn small" data-a="tab" data-t="transfer">Tekliflere Git →</button></div>' : ''}
     </article>`;
   }
 
@@ -1876,78 +2014,142 @@
   function roleHint(r) { return ['Altyapı: nadiren süre alırsın, gelişimine odaklanırsın.', 'Yedek: çoğu maça kulübeden başlarsın.', 'Rotasyon: düzenli forma şansı, performansına bağlı.', 'İlk 11: takımın düzenli oyuncususun.', 'Yıldız: takım senin etrafında kurulur.'][r] || ''; }
 
   // ---------------- Yaşam Tarzı
-  const FX_LBL = {
-    xpMult: v => `Antrenman +%${Math.round(v * 100)}`, injuryMult: v => `Sakatlık riski −%${Math.round(-v * 100)}`,
-    fitnessRegen: v => `Kondisyon +${v}/hf`, moraleBase: v => `Moral tabanı +${v}`, fameTarget: v => `Popülerlik hedefi +${v}`,
-    offerMult: v => `Sponsor teklifi +%${Math.round(v * 100)}`, dealTries: v => `Pazarlıkta +${v} hak`, legacy: v => `Efsane puanı +${v}`,
+  // etki grupları: perkFx anahtarları → oyuncunun anlayacağı yedi başlık (özet, kart ve filtre aynı tabloyu kullanır)
+  const LIFE_EFX = [
+    { id: 'gel', name: 'Gelişim', ic: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>', hint: 'Antrenman ve maçlardan aldığın gelişim artar.',
+      keys: { xpMult: [v => `+%${Math.round(v * 100)}`, 'gelişim'] } },
+    { id: 'sag', name: 'Sağlık', ic: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/>', hint: 'Maçta ve antrenmanda sakatlanma ihtimalin düşer.',
+      keys: { injuryMult: [v => `${v < 0 ? '−' : '+'}%${Math.round(Math.abs(v) * 100)}`, 'sakatlık'] }, neg: true },
+    { id: 'kon', name: 'Kondisyon', ic: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M7 10v4M11 10v4"/>', hint: 'Kondisyonun her hafta bu kadar fazla toparlanır.',
+      keys: { fitnessRegen: [v => `${v > 0 ? '+' : '−'}${Math.abs(v)}/hf`, 'kondisyon'] } },
+    { id: 'mor', name: 'Moral', ic: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>', hint: 'Moralin her hafta daha yüksek bir seviyeye döner; kötü haftaları çabuk atlatırsın.',
+      keys: { moraleBase: [v => `${v > 0 ? '+' : '−'}${Math.abs(v)}`, 'moral'] } },
+    { id: 'un', name: 'Ün', ic: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', hint: 'Popülerliğin daha yükseğe çıkar; takipçin ve sponsor ilgisi büyür.',
+      keys: { fameTarget: [v => `${v > 0 ? '+' : '−'}${Math.abs(v)}`, 'ün'] } },
+    { id: 'spo', name: 'Sponsor', ic: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>', hint: 'Sponsor teklifi gelme şansın artar, pazarlıkta ek hak kazanırsın.',
+      keys: { offerMult: [v => `+%${Math.round(v * 100)}`, 'sponsor teklifi'], dealTries: [v => `+${v}`, 'pazarlık hakkı'] } },
+    { id: 'mir', name: 'Miras', ic: '<path d="M5 21V4h12l-2 4 2 4H5"/>', hint: 'Efsane Yolu puanına eklenir; futbolu bıraktığında da anılırsın.',
+      keys: { legacy: [v => `+${v}`, 'efsane puanı'] } },
+  ];
+  const LIFE_CAT_IC = {
+    ev: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    ulasim: '<path d="M3 13l2-6h14l2 6v5H3z"/><path d="M3 13h18"/><circle cx="7" cy="16" r="1"/><circle cx="17" cy="16" r="1"/>',
+    medya: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+    ekip: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.6c3 0 5.5 1.8 5.5 4.9"/>',
+    tesis: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
+    aile: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+    yatirim: '<path d="M4 20h16"/><path d="M5 16l5-5 4 3 6-7"/><path d="M16 7h4v4"/>',
   };
-  const perkChips = (fx, cls) => Object.keys(fx || {}).filter(k => fx[k] && FX_LBL[k]).map(k => `<i class="${cls || ''}">${esc(FX_LBL[k](fx[k]))}</i>`).join('');
-  const lifeImg = (pk) => `<img src="assets/life/${esc(pk.img || pk.id)}.webp" alt="" draggable="false" loading="lazy" onerror="this.style.visibility='hidden'">`;
-  let lifeBg = { key: '', url: '' };
-  function lifeArt() {
-    const S = C().state(), k = S.club && C().club(S.club);
-    if (!k || !TP.Art?.url) return '';
-    const key = k.c1 + '|' + k.c2;
-    if (lifeBg.key !== key) {
-      lifeBg = { key, url: '' };
-      TP.Art.url('life-bg', k.c1, k.c2).then(url => {
-        if (lifeBg.key !== key || !url) return;
-        lifeBg.url = url;
-        const el = document.querySelector('#careerScreen .ka-life-hero'); if (el) el.style.setProperty('--lf-bg', `url('${url}')`);
-      });
+  const efxOf = (k) => LIFE_EFX.find(g => g.keys[k]);
+  const efxIc = (g, s) => svgI(g.ic, s || 14, 2.2);
+  // bir fx nesnesini grup sırasıyla etiketlere çevirir; d: basamaklı kategoride şu ankine göre fark
+  function efxChips(fx, o) {
+    const out = [];
+    for (const g of LIFE_EFX) for (const k in g.keys) {
+      const v = fx && fx[k]; if (!v) continue;
+      const bad = g.neg ? v > 0 : v < 0;
+      out.push(`<i class="lf-chip fx-${g.id}${bad ? ' bad' : ''}" title="${esc(g.name + ': ' + g.hint)}">${efxIc(g, 13)}<b>${esc(g.keys[k][0](v))}</b> ${esc(g.keys[k][1])}</i>`);
     }
-    return lifeBg.url ? ` style="--lf-bg:url('${lifeBg.url}')"` : '';
+    if (o && o.income) out.push(`<i class="lf-chip fx-inc">${svgI(LIFE_CAT_IC.yatirim, 13, 2.2)}+${esc(M(o.income))}/hf gelir</i>`);
+    return out.join('');
   }
+  const fxDiff = (a, b) => { const d = {}; for (const k of new Set(Object.keys(a || {}).concat(Object.keys(b || {})))) { const v = Math.round(((a?.[k] || 0) - (b?.[k] || 0)) * 100) / 100; if (v) d[k] = v; } return d; };
+  const lifeImg = (pk) => `<img src="assets/life/${esc(pk.img || pk.id)}.webp" alt="" draggable="false" loading="lazy" onerror="this.style.visibility='hidden'">`;
+  const lifeWeeks = (w) => w <= 32 ? `~${w} haftada` : `~${Math.round(w / 32)} sezonda`;
   function tLife() {
     const Cr = C(), p = Cr.player(), S = Cr.state(), D = TP.CareerData || {};
     const PK = D.PERKS || [], CATS = D.PERK_CATS || [];
     const own = new Set(S.p.perks), sp = TP.CareerStyle?.weekly?.() || 0;
     const income = p.wage + sp + p.perkIncome, net = income - p.perkCost;
+    const catOf = (id) => CATS.find(c => c.id === id);
     const ownTop = (cat) => PK.filter(x => x.cat === cat && own.has(x.id)).sort((a, b) => b.tier - a.tier)[0];
-    const fx = p.perkFx;
-    // bir eşyanın durumu ve düğmesi
-    const card = (pk, cat) => {
-      const has = own.has(pk.id), top = cat.tiered ? ownTop(cat.id) : null;
-      const passed = cat.tiered && top && !has && top.tier > pk.tier;
-      const trade = !passed && Cr.perkTradeIn ? Cr.perkTradeIn(pk) : null, price = trade ? pk.price - trade.value : pk.price;
-      const can = p.money >= price;
-      let act = '';
-      if (has) act = pk.once ? '<span class="ka-life-tag g">Kalıcı</span>'
-        : `<button class="btn ghost small" data-a="sellPerk" data-id="${pk.id}">${pk.resale ? `Sat · +${M(Math.round(pk.price * pk.resale))}` : 'İptal et'}</button>`;
-      else if (passed) act = '<span class="ka-life-tag">Geride kaldı</span>';
-      else if (can) act = `<button class="btn small primary" data-a="buyPerk" data-id="${pk.id}">${trade ? 'Yükselt' : 'Satın al'}</button>`;
-      else {
-        const left = price - p.money, wk = net > 0 ? Math.ceil(left / net) : null;
-        const when = wk == null ? 'Gelirin şu an yetmiyor' : wk <= 40 ? `~${wk} haftada biriktirirsin` : wk <= 32 * 3 ? `~${Math.ceil(wk / 32)} sezonda biriktirirsin` : 'Daha büyük bir maaşla';
-        act = `<span class="ka-life-save"><span class="ka-bar"><i style="width:${Math.max(3, Math.min(100, p.money / price * 100)).toFixed(0)}%"></i></span><small>${when}</small></span>`;
-      }
-      const weekly = pk.weekly < 0 ? `<em class="g">+${M(-pk.weekly)}/hf gelir</em>` : pk.weekly ? `<em>${M(pk.weekly)}/hf</em>` : '<em>gider yok</em>';
-      return `<div class="ka-life-it ${has ? 'own' : ''} ${passed ? 'past' : ''}">
-        <div class="ka-life-img">${lifeImg(pk)}</div>
-        <b>${esc(pk.name)}</b><p>${esc(pk.desc || '')}</p>
-        <div class="ka-life-fx">${perkChips(pk.fx)}</div>
-        <div class="ka-life-price"><span><strong>${M(has ? pk.price : price)}</strong>${trade && trade.value && !has ? `<small>${esc(trade.pk.name)} satışı −${M(trade.value)}</small>` : ''}</span>${weekly}</div>
-        <div class="ka-life-act">${act}</div></div>`;
+    const hasGrp = (pk, g) => Object.keys(pk.fx || {}).some(k => pk.fx[k] && g.keys[k]);
+    // eşyanın durumu: own | past | buy | short
+    const stateOf = (pk) => {
+      const cat = catOf(pk.cat), top = cat?.tiered ? ownTop(cat.id) : null;
+      if (own.has(pk.id)) return { st: 'own', top };
+      if (top && top.tier > pk.tier) return { st: 'past', top };
+      const trade = Cr.perkTradeIn ? Cr.perkTradeIn(pk) : null, price = pk.price - (trade ? trade.value : 0);
+      return { st: p.money >= price ? 'buy' : 'short', top, trade, price };
     };
-    const cats = CATS.map(cat => {
-      const items = PK.filter(x => x.cat === cat.id).sort((a, b) => (a.tier || 0) - (b.tier || 0) || a.price - b.price);
-      const top = cat.tiered ? ownTop(cat.id) : null;
-      const n = items.filter(x => own.has(x.id)).length;
-      const head = `<div class="ka-life-ch"><div><h3>${esc(cat.name)}</h3><small>${esc(cat.desc)}</small></div>
-        <span class="ka-life-now">${cat.tiered ? esc(top ? top.name : cat.base) : n ? `${n}/${items.length} sende` : 'Henüz yok'}</span></div>`;
-      return `<section class="ka-card ka-life-cat ${cat.tiered ? 'tiered' : ''}">${head}<div class="ka-life-row">${items.map(pk => card(pk, cat)).join('')}</div></section>`;
+    const buyable = (pk) => stateOf(pk).st === 'buy';
+
+    // eşya kartı
+    const card = (pk, o) => {
+      const cat = catOf(pk.cat), s = stateOf(pk), top = s.top;
+      const ladder = cat?.tiered && !o?.flat;  // filtre listesinde basamak görünümü yok: toplam etki ve onay işareti
+      const diff = ladder && top && s.st !== 'own' && s.st !== 'past';
+      const chips = efxChips(diff ? fxDiff(pk.fx, top.fx) : pk.fx, { income: pk.weekly < 0 ? -pk.weekly : 0 });
+      let act = '';
+      if (s.st === 'own') act = pk.once ? '<span class="lf-tag g">Kalıcı</span>'
+        : `<button class="btn ghost small" data-a="sellPerk" data-id="${pk.id}">${pk.resale ? `Sat · +${M(Math.round(pk.price * pk.resale))}` : 'İptal et'}</button>`;
+      else if (s.st === 'past') act = '<span class="lf-tag">Geride kaldı</span>';
+      else if (s.st === 'buy') act = `<button class="btn small primary" data-a="buyPerk" data-id="${pk.id}">${s.trade ? 'Yükselt' : 'Satın al'}</button>`;
+      else {
+        const left = s.price - p.money, wk = net > 0 ? Math.ceil(left / net) : null;
+        act = `<span class="lf-save"><span class="lf-save-t"><b>${M(left)} eksik</b>${wk && wk <= 32 * 6 ? `<small>${lifeWeeks(wk)}</small>` : ''}</span><span class="ka-bar"><i style="width:${Math.max(3, Math.min(100, p.money / s.price * 100)).toFixed(0)}%"></i></span></span>`;
+      }
+      const badge = !ladder ? '' : s.st === 'own' ? '<em class="lf-badge own">Sende</em>' : o?.next ? '<em class="lf-badge next">Sıradaki</em>' : '';
+      const check = !ladder && s.st === 'own' ? `<i class="lf-own" role="img" aria-label="Sende" title="Sende">${svgI('<path d="M5 12l5 5 9-10"/>', 12, 3.2)}</i>` : '';
+      const cost = pk.weekly > 0 ? `${M(pk.weekly)}/hf gider` : pk.weekly < 0 ? `${lifeWeeks(Math.ceil(pk.price / -pk.weekly))} kendini öder` : 'Haftalık gider yok';
+      const priceTxt = s.st === 'own' || s.st === 'past' ? M(pk.price) : M(s.price);
+      return `<article class="lf-it ${s.st}${o?.next ? ' next' : ''}">
+        <div class="lf-it-h"><span class="lf-img">${lifeImg(pk)}${check}</span>
+          <div class="lf-it-t">${badge || (o?.catTag && cat ? `<small class="lf-it-cat">${svgI(LIFE_CAT_IC[cat.id], 11, 2.4)}${esc(cat.name)}</small>` : '')}<b>${esc(pk.name)}</b><p>${esc(pk.desc || '')}</p></div></div>
+        <div class="lf-chips">${diff ? '<small class="lf-diff">Şu ankine göre</small>' : ''}${chips || '<i class="lf-chip none">Sahaya etkisi yok</i>'}</div>
+        <div class="lf-it-f"><div class="lf-price"><strong>${priceTxt}</strong>${s.trade && s.trade.value && s.st !== 'own' ? `<small class="g">${esc(s.trade.pk.name)} satışı −${M(s.trade.value)}</small>` : `<small>${esc(cost)}</small>`}</div>
+          <div class="lf-act">${act}</div></div>
+      </article>`;
+    };
+
+    // seçili kategori ya da etki filtresi
+    const fxSel = LIFE_EFX.find(g => g.id === ui.lifeFx) || null;
+    const cat = catOf(ui.lifeCat) || CATS[0];
+    const items = (c) => PK.filter(x => x.cat === c.id).sort((a, b) => (a.tier || 0) - (b.tier || 0) || a.price - b.price);
+    const catNow = (c) => { const its = items(c), n = its.filter(x => own.has(x.id)).length, t = c.tiered && ownTop(c.id); return c.tiered ? (t ? t.name : c.short || c.base) : n ? `${n}/${its.length} sende` : 'Henüz yok'; };
+    let panel;
+    if (fxSel) {
+      const list = PK.filter(pk => hasGrp(pk, fxSel)).sort((a, b) => (own.has(b.id) - own.has(a.id)) || a.price - b.price);
+      panel = `<div class="lf-ph fx-${fxSel.id}"><span class="lf-ph-ic">${efxIc(fxSel, 22)}</span><div><h3>${esc(fxSel.name)} kazandıranlar</h3><small>${esc(fxSel.hint)}</small></div>
+        <button class="btn ghost small" data-a="lifeFx" data-k="">Filtreyi kaldır ✕</button></div>
+        <div class="lf-grid">${list.map(pk => card(pk, { catTag: true, flat: true })).join('')}</div>`;
+    } else {
+      const its = items(cat), top = cat.tiered ? ownTop(cat.id) : null;
+      const nextPk = cat.tiered ? its.find(x => x.tier > (top ? top.tier : 0)) : null;
+      const steps = cat.tiered ? `<ol class="lf-steps">${[{ name: cat.short || cat.base, tier: 0 }].concat(its).map(x => {
+        const t = top ? top.tier : 0, cls = x.tier < t ? 'past' : x.tier === t ? 'cur' : nextPk && x.id === nextPk.id ? 'next' : '';
+        return `<li class="${cls}"><i></i><span>${esc(x.name)}</span></li>`; }).join('')}</ol>` : '';
+      panel = `<div class="lf-ph"><span class="lf-ph-ic">${svgI(LIFE_CAT_IC[cat.id] || ICP.dot, 22, 2)}</span><div><h3>${esc(cat.name)}</h3><small>${esc(cat.desc)}</small></div>
+        <span class="lf-now">${cat.tiered ? 'Şu an: ' : ''}<b>${esc(catNow(cat))}</b></span></div>
+        ${steps}<div class="lf-grid${cat.tiered ? ' tiered' : ''}"${cat.tiered ? ` style="--n:${its.length}"` : ''}>${its.map(pk => card(pk, { next: nextPk && pk.id === nextPk.id })).join('')}</div>`;
+    }
+
+    const rail = CATS.map(c => {
+      const on = !fxSel && c.id === cat.id, dot = items(c).some(buyable);
+      return `<button class="lf-rail-it${on ? ' on' : ''}" data-a="lifeCat" data-k="${c.id}" ${on ? 'aria-current="true"' : ''}>
+        <span class="lf-rail-ic">${svgI(LIFE_CAT_IC[c.id] || ICP.dot, 18, 2)}</span><span class="lf-rail-tx"><b>${esc(c.name)}</b><small>${esc(catNow(c))}</small></span>${dot ? '<i class="lf-rail-dot" title="Alabileceğin bir şey var"></i>' : ''}</button>`;
     }).join('');
-    const life = CATS.filter(c => c.tiered).map(c => { const t = ownTop(c.id); return `<span><small>${esc(c.name)}</small><b>${esc(t ? t.name : c.short || c.base)}</b></span>`; }).join('');
-    const sum = perkChips(fx, 'on');
-    return `<div class="ka-col ka-life">
-      <section class="ka-life-hero"${lifeArt()}>
-        <div class="ka-life-head"><small>Yaşam Tarzı</small>
-          <h2>${net >= 0 ? '+' : '−'}${M(Math.abs(net))}<span>/ hafta</span></h2>
-          <p>Maaş <b>${M(p.wage)}</b>${sp ? ` · Sponsor <b>${M(sp)}</b>` : ''}${p.perkIncome ? ` · Yatırım <b>${M(p.perkIncome)}</b>` : ''} · Gider <b>${M(p.perkCost)}</b></p>
-          <div class="ka-life-bank"><span><small>Banka</small><b>${M(p.money)}</b></span><span><small>Takipçi</small><b>${fmtK(p.followers)}</b></span>${life}</div></div>
-        <div class="ka-life-sum"><small>Hayatının sahaya etkisi</small><div class="ka-life-fx">${sum || '<i>Henüz bir etki yok. İlk adım: bisiklet ya da kiralık bir oda.</i>'}</div></div>
+
+    // özet: toplam etki (kaynaklarıyla) ve para
+    const fx = p.perkFx, ownList = PK.filter(x => own.has(x.id));
+    const tiles = LIFE_EFX.map(g => {
+      const parts = Object.keys(g.keys).filter(k => fx[k]);
+      const val = parts.map(k => g.keys[k][0](Math.round(fx[k] * 100) / 100) + (k === 'dealTries' ? ' hak' : '')).join(' · ');
+      const src = ownList.filter(pk => hasGrp(pk, g)).map(pk => pk.name);
+      const fromOwn = (k) => ownList.reduce((a, pk) => a + (pk.fx?.[k] || 0), 0);
+      if (parts.some(k => Math.abs(fx[k] - fromOwn(k)) > 1e-6)) src.push('Sponsor ürünleri');
+      const tip = `${g.name}: ${g.hint}${src.length ? '\nKaynak: ' + src.join(', ') : ''}`;
+      return `<button class="lf-tile fx-${g.id}${val ? '' : ' zero'}${ui.lifeFx === g.id ? ' on' : ''}" data-a="lifeFx" data-k="${g.id}" title="${esc(tip)}" aria-pressed="${ui.lifeFx === g.id}">
+        <span class="lf-tile-ic">${efxIc(g, 16)}</span><span class="lf-tile-tx"><small>${esc(g.name)}</small><b>${val ? esc(val) : '—'}</b></span></button>`;
+    }).join('');
+    const breakdown = [`Maaş <b>${M(p.wage)}</b>`, sp ? `Sponsor <b>${M(sp)}</b>` : '', p.perkIncome ? `Yatırım <b>${M(p.perkIncome)}</b>` : '', `Gider <b>${M(p.perkCost)}</b>`].filter(Boolean).join(' · ');
+    return `<div class="ka-col lf">
+      <section class="lf-sum ka-dark">
+        <div class="lf-money"><small>Banka</small><b>${M(p.money)}</b>
+          <span class="lf-net ${net >= 0 ? 'pos' : 'neg'}">${net >= 0 ? '+' : '−'}${M(Math.abs(net))} <em>/ hafta</em></span><p>${breakdown}</p></div>
+        <div class="lf-fx"><small>Hayatının sahaya etkisi <em>Bir etkiye bas, onu artıranları gör</em></small><div class="lf-tiles">${tiles}</div></div>
       </section>
-      ${cats}
+      <div class="lf-body"><nav class="lf-rail" aria-label="Kategoriler">${rail}</nav><section class="ka-card lf-panel">${panel}</section></div>
     </div>`;
   }
 
@@ -2357,7 +2559,12 @@
       const wait = Cr.inbox().filter(m => m.id > mid0 && m.choices && m.done == null).length;
       weekModal(reps, [why && `İlerleme durdu: ${why}`, wait && `Gelen kutunda yanıtını bekleyen ${wait} mesaj var.`].filter(Boolean).join(' '));
     },
-    postDone: () => { sfx(); ui.post = null; ui.tab = 'home'; go('hub'); },
+    postDone: () => {
+      sfx();
+      // maç sonu ekranı raporu zaten gösterdi: ek notu olmayan rapor okunmuş sayılır
+      const id = ui.post?.match?.msgId, report = id && C().inbox().find(x => x.id === id);
+      if (report && !report.notes?.length) C().markRead(id);
+      ui.post = null; ui.tab = 'home'; go('hub'); },
     cerDone: () => { sfx(true); C().continueAfterCeremony(); ui.cer = null; if (C().state().phase === 'retired') go('retired'); else { ui.tab = 'home'; go('hub'); } },
     retireNow: () => confirmBox('Futbolu bırak?', 'Kariyerin sona erecek ve özet ekranına geçeceksin. Bu geri alınamaz.', 'retireYes', 'Bırak'),
     retireAsk: () => confirmBox('Futbolu bırak?', 'Kariyerin sona erecek ve özet ekranına geçeceksin. Bu geri alınamaz.', 'retireYes', 'Bırak'),
@@ -2402,6 +2609,8 @@
         drillResultModal(tr, spec.drill, res);
       });
     },
+    lifeCat: (b) => { ui.lifeCat = b.dataset.k; ui.lifeFx = null; sfx(); render(); },
+    lifeFx: (b) => { const k = b.dataset.k || null; ui.lifeFx = ui.lifeFx === k ? null : k; sfx(); render(); },
     buyPerk: (b) => {
       const pk = ((TP.CareerData || {}).PERKS || []).find(x => x.id === b.dataset.id);
       if (pk && pk.once) return confirmBox(pk.name + '?', `${M(pk.price)} ödersin${pk.weekly ? `, her hafta ${M(pk.weekly)} gider başlar` : ''}. Bu kalıcıdır, geri alınamaz.`, 'buyPerkYes', 'Onayla', `data-id="${pk.id}"`);
@@ -2540,6 +2749,8 @@
       slot(name, fn) { (UIX.slots[name] = UIX.slots[name] || []).push(fn); },
       action(name, fn) { ACT[name] = fn; },
       view(name, fn) { UIX.views[name] = fn; },
+      // mesaj süsü: fn(m) → { tag, art(sz, cls), hero, body, style } ya da null (ör. sponsor logosu)
+      msg(fn) { UIX.msg.push(fn); },
     },
     h: { esc, fact, bar, meter, badge, hero, avatar, topbar, empty, M, teamLine, cv, kitChar, meChar, ic },
   };

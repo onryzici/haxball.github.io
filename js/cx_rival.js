@@ -238,21 +238,21 @@
         'Ezeli rakibin {r}, {o} karşısında {g} gol attı. Gazeteler "{s} yeni bir yıldızın doğuşunu izliyor" diye yazıyor.',
         '{r} bu hafta durdurulamadı: {o} ağlarına {g} kez top gönderdi. Sosyal medyada adı senin adınla yan yana anılıyor.',
         '{c} formasıyla {r} sahneyi tek başına taşıdı: {g} gol! Senden de benzer bir cevap bekleniyor.']),
-        { r: r.name, o: I.clubName(info.opp), g: p.goals, s: I.club(r.club).city || 'Şehir', c: I.clubName(r.club) }), { icon: '⚔️' });
+        { r: r.name, o: I.clubName(info.opp), g: p.goals, s: I.club(r.club).city || 'Şehir', c: I.clubName(r.club) }), { icon: '⚔️', fold: true });
       tl(st, '🎩', `${firstName(r.name)}, ${I.clubName(info.opp)} karşısında hat-trick yaptı.`, 'r');
     }
     for (const m of [50, 100, 150, 200, 250, 300, 400]) {
       if (cs.goals >= m && !r.miles['g' + m]) {
         r.miles['g' + m] = 1;
         const mine = S.cs.goals;
-        I.msg('news', `${surname(r.name)} ${m}. golüne ulaştı`, `Ezeli rakibin ${r.name}, kariyerindeki ${m}. golünü attı. Senin hanende ${mine} gol var.${mine >= m ? ' Bu yarışta hâlâ öndesin.' : ' Takip mesafesi açılıyor; cevabını sahada vermelisin.'}`, { icon: '⚔️' });
+        I.msg('news', `${surname(r.name)} ${m}. golüne ulaştı`, `Ezeli rakibin ${r.name}, kariyerindeki ${m}. golünü attı. Senin hanende ${mine} gol var.${mine >= m ? ' Bu yarışta hâlâ öndesin.' : ' Takip mesafesi açılıyor; cevabını sahada vermelisin.'}`, { icon: '⚔️', fold: true });
         tl(st, '🎯', `${firstName(r.name)} kariyerinde ${m} gole ulaştı (sen: ${mine}).`, 'r');
       }
     }
     // sakatlık
     if (rnd() < 0.012 * (r.age > 30 ? 1.5 : 1)) {
       r.inj = ri(1, 6);
-      if (rnd() < 0.55) I.msg('news', `${surname(r.name)} sakatlandı`, `${I.clubName(r.club)}'da ${r.name} sakatlık geçirdi; ${r.inj} hafta sahalardan uzak kalacak.`, { icon: '🩹' });
+      if (rnd() < 0.55) I.msg('news', `${surname(r.name)} sakatlandı`, `${I.clubName(r.club)}'da ${r.name} sakatlık geçirdi; ${r.inj} hafta sahalardan uzak kalacak.`, { icon: '🩹', fold: true });
       if (r.inj >= 4) tl(st, '🩹', `${firstName(r.name)} ${r.inj} haftalık sakatlık yaşadı.`, 'r');
     }
   }
@@ -449,7 +449,7 @@
         { t: '"Kariyerimin sonunda kimin daha büyük olduğunu göreceğiz."', fx: { fame: 3, morale: 2, trust: -1 } },
         { t: `"${rs} benim gölgemde kalmaya mahkûm."`, fx: { fame: 6, morale: 1, trust: -3 } }];
     }
-    const m = I.msg('press', kind === 'derby' ? 'Derbi öncesi basın' : kind === 'meet' ? 'Rakip düellosu öncesi' : 'Basın sizi karşılaştırıyor', q, { icon: kind === 'derby' ? '🔥' : '🎤', choices: a });
+    const m = I.msg('press', kind === 'derby' ? 'Derbi öncesi basın' : kind === 'meet' ? 'Rakip düellosu öncesi' : 'Basın sizi karşılaştırıyor', q, { icon: kind === 'derby' ? '🔥' : '🎤', choices: a, ttl: kind === 'derby' || kind === 'meet' ? 1 : 3 });
     if (kind !== 'derby') st.lastPress = { id: m.id, kind, at: absWeek(S) };
     return m;
   }
@@ -466,11 +466,11 @@
         '{r} açıklamalarına cevap verdi: "{p} çok konuşuyor. Ben sahada konuşmayı tercih ederim."',
         '{r}: "{p}\'nin sözlerini duydum. Karşılaştığımızda kimin gölgede kalacağını göreceğiz."',
         '{r} sosyal medyadan göndermede bulundu: tek bir saat emojisi. Takipçiler bunu "zaman gösterecek" diye yorumladı.']),
-        { r: r.name, p: S.p.name }), { icon: '⚔️' });
+        { r: r.name, p: S.p.name }), { icon: '⚔️', fold: true });
       tl(st, '🗯️', `Basında atıştınız: ${firstName(r.name)} sert yanıt verdi.`, 'both');
       r.fame = clamp(r.fame + 2, 0, 100);
     } else if (m.done === 0 && rnd() < 0.4) {
-      I.msg('news', `${surname(r.name)}'den centilmen mesaj`, `${r.name}: "${S.p.name} ile rekabetimiz beni her gün daha çok çalışmaya itiyor. Ona saygım büyük."`, { icon: '🤝' });
+      I.msg('news', `${surname(r.name)}'den centilmen mesaj`, `${r.name}: "${S.p.name} ile rekabetimiz beni her gün daha çok çalışmaya itiyor. Ona saygım büyük."`, { icon: '🤝', fold: true });
     }
   }
   // haber niteliğinde karşılaştırma (seçimsiz)
@@ -484,7 +484,7 @@
     if (v.sg >= v.rg + 3) pool.push(['Gol yarışında fark açıldı', '{p} bu sezon {sg} gole ulaştı; {r} {rg} golde kaldı.']);
     pool.push(['İki yetenek, tek soru', 'Bir spor programında tartışma: "{p} mi, {r} mi?" Stüdyo ikiye bölündü. {r} şu an {rc} forması giyiyor.']);
     const [t, b] = pick(pool);
-    I.msg('news', fill(t, v), fill(b, v), { icon: '📰' });
+    I.msg('news', fill(t, v), fill(b, v), { icon: '📰', fold: true });
   }
   function previewNext(S, st) {
     const nxt = S.week + 1; if (!S.cal || nxt >= S.cal.length || !S.club) return;
@@ -613,7 +613,7 @@
         '{h} {sc} {a}. Gözler iki eski seçme arkadaşındaydı: {p} not {mr}{mg}, {r} not {rr}{rgx}.',
         'Ezeli rakipler bir kez daha karşı karşıya geldi: {h} {sc} {a}. {p}: {mr}{mg} · {r}: {rr}{rgx}.']),
         { h: I.clubName(fx.h), a: I.clubName(fx.a), sc: `${report.score[0]}-${report.score[1]}`, p: S.p.name, r: r.name, mr: report.rating.toFixed(1), rr: rating.toFixed(1),
-          mg: report.goals ? `, ${report.goals} gol` : '', rgx: rg ? `, ${rg} gol` : '' }) + `\n\nKafa kafaya: ${h.w}G ${h.d}B ${h.l}M`, { icon: '⚔️' });
+          mg: report.goals ? `, ${report.goals} gol` : '', rgx: rg ? `, ${rg} gol` : '' }) + `\n\nKafa kafaya: ${h.w}G ${h.d}B ${h.l}M`, { icon: '⚔️', fold: true });
       tl(st, '⚔️', `${I.clubName(fx.h)} ${report.score[0]}-${report.score[1]} ${I.clubName(fx.a)} · sen ${report.goals}G/${report.rating.toFixed(1)}, ${firstName(r.name)} ${rg}G/${rating.toFixed(1)}`, 'both');
       report.cxRival = { name: r.name, rg, ra, rating, duel, h2h: { p: h.p, w: h.w, d: h.d, l: h.l }, mo: mo + duel * 2 };
     }
@@ -644,7 +644,7 @@
       else if (out < 0) { title = `${d.name}: acı yenilgi`; body = pick(['{d}\'nde kaybeden taraf olduk: {h} {sc} {a}. Taraftar tepkili, bu hafta sokaklar zor.', '{o} {d}\'nde güldü: {sc}. Soyunma odasında kimse konuşmadı.', 'Derbi kaybedilince her şey daha ağır: {h} {sc} {a}. Hoca "bunun hesabını vereceğiz" dedi.']); }
       else { title = `${d.name} berabere`; body = pick(['{d} {sc} sona erdi. İki taraf da sahadan yarım bir gülümsemeyle ayrıldı.', 'Nefes kesen {d}\'nde kazanan çıkmadı: {h} {sc} {a}.']); }
       const fxTxt = [mo ? `Moral ${mo > 0 ? '+' : ''}${Math.round(mo)}` : '', tr ? `Güven ${tr > 0 ? '+' : ''}${r1(tr)}` : '', fa ? `Popülerlik ${fa > 0 ? '+' : ''}${r1(fa)}` : ''].filter(Boolean).join(' · ');
-      if (lv >= 2 || (out > 0 && report.goals) || rnd() < 0.3) I.msg('news', title, fill(body, v) + (fxTxt ? `\n\nDerbi etkisi: ${fxTxt}` : '') + `\nDerbi karnen: ${D2.w}G ${D2.d}B ${D2.l}M · ${D2.goals} gol`, { icon: '🔥' });
+      if (lv >= 2 || (out > 0 && report.goals) || rnd() < 0.3) I.msg('news', title, fill(body, v) + (fxTxt ? `\n\nDerbi etkisi: ${fxTxt}` : '') + `\nDerbi karnen: ${D2.w}G ${D2.d}B ${D2.l}M · ${D2.goals} gol`, { icon: '🔥', fold: true });
       const entry = { s: S.season, y: yearNow(), key: d.key, name: d.name, lvl: lv, h: fx.h, a: fx.a, gh: report.score[0], ga: report.score[1], res: lbl[out], g: report.goals, r: report.rating };
       D2.list.unshift(entry); if (D2.list.length > 40) D2.list.length = 40;
       if (out > 0 && (!D2.best || report.goals > D2.best.g || (report.goals === D2.best.g && report.rating > D2.best.r))) D2.best = entry;
@@ -761,7 +761,7 @@
           tl(st, '🥈', `${w.name} yarışını ${firstName(r.name)} kazandı — sen ikinci oldun.`, 'both');
           if (rnd() < 0.7) pressAsk(S, st, 'award', { award: w.name });
         } else {
-          I.msg('news', `${surname(r.name)}: ${w.name}`, `Ezeli rakibin ${r.name} ${w.name} ödülünü kazandı (${w.detail}).`, { icon: '🏅' });
+          I.msg('news', `${surname(r.name)}: ${w.name}`, `Ezeli rakibin ${r.name} ${w.name} ödülünü kazandı (${w.detail}).`, { icon: '🏅', fold: true });
           tl(st, '🏅', `${firstName(r.name)}: ${w.name} (${w.detail})`, 'r');
         }
       }

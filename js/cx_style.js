@@ -222,7 +222,7 @@
         I().msg('event', 'Yeni stil ödülleri', pick([
           `Sosyal medyada herkes aynı şeyi soruyor: "${c.name}" ne zaman? Artık hazırsın! Sevinç & Stil sekmesinden seçebilirsin.`,
           `Antrenmandan sonra arkadaşlarınla çalıştığın "${c.name}" sevinci artık repertuvarında. Sıradaki golünde dene!`,
-          `${reqText(c.req)} hedefine ulaştın ve yeni bir sevinç açtın: ${c.icon} ${c.name}. ${c.desc}`]), { icon: '✨', digest: true });
+          `${reqText(c.req)} hedefine ulaştın ve yeni bir sevinç açtın: ${c.icon} ${c.name}. ${c.desc}`]), { icon: '✨', fold: true, digest: true });
       }
     }
     for (const slot of ['boot', 'band', 'arm']) for (const it of COS[slot]) {
@@ -230,7 +230,7 @@
       if (st.cseen[key] || !cosOpen(slot, it.id, st)) continue;
       st.cseen[key] = 1;
       if (!silent && it.req.k !== 'free' && it.req.k !== 'buy' && it.req.k !== 'sponsor' && !(slot === 'arm' && it.id !== 'sari')) {
-        I().msg('event', 'Yeni stil ödülleri', `Yeni ${COS_N[slot].toLowerCase()}: ${it.name}. ${reqText(it.req)} hedefine ulaştın. Sevinç & Stil sekmesinden giyebilirsin.`, { icon: '✨', digest: true });
+        I().msg('event', 'Yeni stil ödülleri', `Yeni ${COS_N[slot].toLowerCase()}: ${it.name}. ${reqText(it.req)} hedefine ulaştın. Sevinç & Stil sekmesinden giyebilirsin.`, { icon: '✨', fold: true, digest: true });
       }
     }
   }
@@ -356,7 +356,7 @@
     const s = S(), big = list.filter(b => b.scope === 'c' || b.scope === 'l');
     const lines = list.map(b => `• ${SCOPE_N[b.scope]}${b.subName ? ' (' + b.subName + ')' : ''}: ${b.name} — ${fmtRec(b.def, b.val)}${b.prev != null ? ` (önceki: ${fmtRec(b.def, b.prev)}${b.prevWho ? ', ' + b.prevWho : ''}${b.prevYear && b.prevWho !== 'Sen' ? ', ' + b.prevYear : ''})` : ''}`);
     const title = big.length ? 'REKOR KIRILDI!' : list.every(b => b.scope === 'm') ? 'Kilometre taşı!' : 'Kişisel rekor!';
-    I().msg('news', title, fill(pick(REC_INTROS), { p: s.p.name }) + '\n\n' + lines.join('\n'), { icon: big.length ? '📈' : list.every(b => b.scope === 'm') ? '🎯' : '⭐' });
+    I().msg('news', title, fill(pick(REC_INTROS), { p: s.p.name }) + '\n\n' + lines.join('\n'), { icon: big.length ? '📈' : list.every(b => b.scope === 'm') ? '🎯' : '⭐', fold: !big.length });
     if (big.length) s.p.fame = clamp(s.p.fame + 0.6 * big.length, 0, 100);
   }
 
@@ -389,7 +389,7 @@
       if (k === 'goals') { const g = expGoals(); conds.push({ k, n: Math.max(3, Math.round(g * (1 + rnd() * 0.3))), bonus: r5(weekly * ri(6, 10)) }); }
       else if (k === 'assists') conds.push({ k, n: Math.max(3, Math.round((s.p.pos === 'MF' ? 5 : 2) * (0.8 + (o - 50) / 60))), bonus: r5(weekly * ri(5, 8)) });
       else if (k === 'apps') conds.push({ k, n: ri(12, 20), bonus: r5(weekly * ri(3, 5)) });
-      else if (k === 'post') conds.push({ k, every: ri(4, 6) });
+      else if (k === 'post') conds.push({ k, every: ri(6, 8) });
       else if (k === 'rating') conds.push({ k, v: [6.5, 6.6, 6.7, 6.8][ri(0, 3)] });
       else if (k === 'trophy') conds.push({ k, bonus: r5(weekly * ri(10, 16)) });
     }
@@ -437,7 +437,7 @@
     for (const x of st.sp.offers.slice()) {
       if (BRAND[x.brand].cat === b.cat || st.sp.active.length >= MAX_SPONSORS) { closeMsg(x.mid, 'Teklif geri çekildi.'); st.sp.offers = st.sp.offers.filter(y => y.id !== x.id); }
     }
-    I().msg('agent', `${b.name} ile imza atıldı`, `${b.name} ailesine hoş geldin! İmza parası (${M(o.bonus)}) hesabına geçti. Haftalık ${M(o.weekly)} ödeme ${o.seasons} sezon boyunca sürecek.` + (b.wear ? `\n\n${b.wear === 'boot' ? 'Kramponların' : 'Bilekliğin'} ${((COS[b.wear] || []).find(x => x.id === b.item) || {}).name} olarak güncellendi — maçlara bununla çık!` : ''), { icon: '🤝' });
+    I().msg('agent', `${b.name} ile imza atıldı`, `${b.name} ailesine hoş geldin! İmza parası hesabına geçti.\n\nİmza parası: ${M(o.bonus)} · Haftalık: ${M(o.weekly)} · Süre: ${o.seasons} sezon` + (b.wear ? `\n\n${b.wear === 'boot' ? 'Kramponların' : 'Bilekliğin'} ${((COS[b.wear] || []).find(x => x.id === b.item) || {}).name} olarak güncellendi — maçlara bununla çık!` : ''), { icon: '🤝' });
     s.p.fame = clamp(s.p.fame + 0.8, 0, 100);
     checkUnlocks(st, true);
     return c;
@@ -470,7 +470,7 @@
       const T = { bitti: [`${b.name} ile sözleşmen sona erdi`, `${b.name} ile yollarınız ayrıldı. Toplam kazanç: ${M(c.earned)}. Teşekkürler ve başarılar dileklerini iletiyorlar.`, '📄'],
         fesih: [`${b.name} sözleşmeyi feshetti`, `Üç ihlal sonrası ${b.name} anlaşmayı tek taraflı feshetti. Basında "güvenilmez" yorumları dolaşıyor.`, '❌'],
         iptal: [`${b.name} ile anlaşma iptal edildi`, `Sözleşmeyi kendin feshettin; cayma bedelini ödedin. Kapı tamamen kapanmadı ama bir süre teklif bekleme.`, '✂️'] }[why] || [`${b.name}`, 'Sözleşme sona erdi.', '📄'];
-      I().msg('agent', T[0], T[1], { icon: T[2] });
+      I().msg('agent', T[0], T[1], { icon: T[2], fold: why === 'bitti' });
     }
   }
   function strike(st, c, why) {
@@ -483,7 +483,7 @@
   function payBonus(st, c, key, amount, text, rep) {
     const s = S(), b = BRAND[c.brand];
     s.p.money += amount; c.earned += amount; st.sp.earned += amount; st.sp.bonus += amount;
-    I().msg('agent', `${b.name} bonusu: +${M(amount)}`, text, { icon: '💰' });
+    I().msg('agent', `${b.name} bonusu: +${M(amount)}`, text, { icon: '💰', fold: true });
     if (rep) (rep.cxSponsor = rep.cxSponsor || []).push({ brand: b.name, amount, text: key });
   }
   // gelen kutusundan verilen cevapları işle (çekirdek answer() ödemeyi zaten yaptı)
@@ -514,22 +514,28 @@
   const POST_T = [
     '{b} yeni kampanyası için senden bir paylaşım bekliyor: "{s}" Hazırlanan fotoğraf ve metin hazır.',
     'Sosyal medya ekibi {b} için bir video çekti. Paylaşırsan takipçilerin artar, marka da memnun kalır.',
-    '{b}: "Bu hafta bir paylaşım rica ediyoruz. Etiketimizi unutma!" Sözleşmende yazıyor.',
+    '{b} hatırlatıyor: "Bu hafta bir paylaşım rica ediyoruz. Etiketimizi unutma!"',
   ];
+  const POST_GAP = 4;
   function sponsorWeek(st, rep) {
     const s = S(); if (!s || s.phase !== 'season') return;
     syncInbox(st);
-    // haftalık ödeme + paylaşımlar
+    // haftalık ödeme + paylaşımlar. Birden çok sponsor olsa da aynı anda tek paylaşım isteği gelir
+    // ve iki istek arasında en az POST_GAP hafta olur.
+    st.sp.postGap = Math.max(0, (st.sp.postGap || 0) - 1);
+    let posting = st.sp.active.some(c => c.post);
     for (const c of st.sp.active.slice()) {
       s.p.money += c.weekly; c.earned += c.weekly; st.sp.earned += c.weekly;
       const pc = c.conds.find(k => k.k === 'post');
       if (pc) {
         if (c.post) { c.post.age++; if (c.post.age >= 3) { const mid = c.post.mid; c.post = null; closeMsg(mid, 'Süre doldu — paylaşım yapılmadı.'); strike(st, c, `${BRAND[c.brand].name} paylaşımını zamanında yapmadın.`); } }
-        else if (--c.postIn <= 0) {
+        else if (c.postIn > 0) c.postIn--;
+        if (!c.post && c.postIn <= 0 && !posting && !st.sp.postGap) {
           const b = BRAND[c.brand];
-          const m = I().msg('agent', `${b.name}: paylaşım zamanı`, fill(pick(POST_T), { b: b.name, s: b.slogan || '' }) + `\n\nİki yolun var: kampanya çekimine git ya da bir sonraki golünde markanın sevincini yap (gol atarsan ${M(c.weekly * 2)} ek prim). 3 hafta içinde cevap vermezsen ihlal sayılır.`,
+          const m = I().msg('agent', `${b.name}: paylaşım zamanı`, fill(pick(POST_T), { b: b.name, s: b.slogan || '' }) + `\n\nSeçeneklerin:\n• Kampanya çekimi: bu hafta çekime git\n• Golde marka sevinci: sıradaki golünde markanın sevincini yap → +${M(c.weekly * 2)}\n\nSon tarih: 3 hafta · Cevapsız kalırsa: ${M(fineOf(c))} ceza`,
             { icon: '📸', choices: [{ t: '📸 Kampanya çekimi', fx: { fame: 1, morale: 1 } }, { t: '🎉 Golde marka sevinci', fx: { morale: 2 } }, { t: 'Paylaşmayacağım', fx: { morale: 1 } }] });
           c.post = { mid: m.id, age: 0, v: 2 }; c.postIn = pc.every;
+          posting = true; st.sp.postGap = POST_GAP;
         }
       }
     }
@@ -593,6 +599,14 @@
     const T = st.tot[s.club] || { apps: 0 };
     const ok = (s.contract.role >= 4 && s.p.trust >= 62 && T.apps >= 10) || (T.apps >= 40 && s.p.trust >= 70 && s.contract.role >= 3) || (T.apps >= 90 && s.contract.role >= 2);
     st.capOf = st.capOf || {};
+    // kaptanlık cx_journey'de: kıdem koşulu tutunca oraya bildirilir, pazubendi oradaki karara göre açılır
+    const J = TP.CareerJourney;
+    if (J?.makeCaptain) {
+      // eski kayıt: bu kulüpte kaptanlık zaten duyurulduysa sessizce eşitle
+      if ((ok || st.capOf[s.club]) && !J.captain()) J.makeCaptain(!!st.capOf[s.club]);
+      if (J.captain() && !st.capOf[s.club]) { st.capOf[s.club] = s.season; st.captain = true; }
+      return;
+    }
     if (ok && !st.capOf[s.club]) {
       st.capOf[s.club] = s.season; st.captain = true;
       I().msg('club', 'Kaptanlık pazubendi senin!', `${I().clubName(s.club)} teknik heyeti ve oyuncular oy birliğiyle seni takım kaptanı seçti. Pazubendini Sevinç & Stil sekmesinden takabilirsin.`, { icon: '©️' });
@@ -1240,6 +1254,27 @@
 .cxstyle-celban-tx small { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: rgba(255,255,255,0.6); }
 .cxstyle-celban-tx b { font-size: 26px; font-weight: 900; letter-spacing: 1px; font-style: italic; line-height: 1.05; }
 @keyframes cxstyleBan { 0% { opacity: 0; transform: translate(-50%, 30px); } 10% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -10px); } }
+/* gelen kutusu: sponsor mesajları (logo kartı, teklif başlığı, marka rengi) */
+#careerScreen .cxsp-mart { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; position: relative;
+  background: repeating-linear-gradient(-62deg, transparent 0 14px, rgba(255,255,255,.07) 14px 18px), linear-gradient(120deg, var(--bc), color-mix(in srgb, var(--bc) 62%, #000)); }
+#careerScreen .cxsp-mart .cxstyle-logo { width: 54%; height: auto; aspect-ratio: 1; max-height: 80%; font-size: 13px; }
+#careerScreen .ka-inrow .cxsp-mart.ka-inthumb { width: 76px; flex: none; border-radius: 7px; }
+#careerScreen .ka-q-h .cxsp-mart.ka-q-thumb { width: 128px; }
+#careerScreen .ka-ncard .cxsp-mart { width: 100%; }
+#careerScreen .cxsp-mhero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 18px; padding: 18px 20px; border-radius: var(--e-r); color: #fff;
+  background: repeating-linear-gradient(-62deg, transparent 0 26px, rgba(255,255,255,.06) 26px 34px), linear-gradient(120deg, var(--bc), color-mix(in srgb, var(--bc) 62%, #000)); }
+#careerScreen .cxsp-mhero > .cxstyle-logo { width: 84px; height: 84px; font-size: 26px; }
+#careerScreen .cxsp-mhero-t small { display: block; font-size: 11px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(255,255,255,.75); }
+#careerScreen .cxsp-mhero-t h3 { margin: 2px 0 4px; font-family: var(--e-display); font-size: clamp(28px, 3vw, 38px); line-height: 1; text-transform: uppercase; color: #fff; }
+#careerScreen .cxsp-mhero-t p { margin: 0; font-size: 16px; font-weight: 600; font-style: italic; color: var(--bc2); }
+#careerScreen .cxsp-mhero .cxsp-gift { grid-column: 1 / -1; margin: 8px 0 0; background: rgba(255,255,255,.94); color: var(--e-ink); }
+#careerScreen .ka-branded .ka-mlist li::before { background: var(--bc); }
+#careerScreen .ka-branded .ka-quote { border-left-color: var(--bc); background: color-mix(in srgb, var(--bc) 10%, #fff); }
+#careerScreen .ka-branded .ka-quote figcaption { color: color-mix(in srgb, var(--bc) 80%, #000); }
+@media (max-width: 720px) {
+  #careerScreen .ka-q-h .cxsp-mart.ka-q-thumb { width: 84px; }
+  #careerScreen .cxsp-mhero > .cxstyle-logo { width: 60px; height: 60px; }
+}
 `;
   (function injectCss() { if (document.getElementById('cxstyle-css')) return; const s = document.createElement('style'); s.id = 'cxstyle-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); })();
 
@@ -1997,7 +2032,7 @@
       mid = `<span>${esc(condText(k))}${bar(Math.min(p.v, p.n), p.n, p.done ? 'g' : 'y')}</span>`;
       right = p.done ? '<em class="g">ÖDENDİ</em>' : `<em>${p.v}/${p.n}</em>`;
     } else if (k.k === 'wear') right = p.ok ? '<em class="g">GİYİLİ</em>' : '<em class="r">GİYİLİ DEĞİL</em>';
-    else if (k.k === 'post') right = p.post ? '<em class="r">CEVAP BEKLİYOR</em>' : `<em>${Math.max(0, p.in)} hf sonra</em>`;
+    else if (k.k === 'post') right = p.post ? '<em class="r">CEVAP BEKLİYOR</em>' : p.in > 0 ? `<em>${p.in} hf sonra</em>` : '<em>Sırada</em>';
     else if (k.k === 'rating') right = p.avg == null ? '<em>—</em>' : `<em class="${p.ok ? 'g' : 'r'}">ORT. ${p.avg.toFixed(2)}</em>`;
     else if (k.k === 'trophy') right = `<em>${p.n} kupa</em>`;
     return `<div class="cxstyle-cond">${icon(ic)}${mid}${right}</div>`;
@@ -2160,7 +2195,7 @@
   const imgOf = g => g.type === 't' ? TRO_KIND[g.kind].img : AW_KIND[g.kind].img;
   function shelfItem(g, sel, i) {
     const n = g.items.length;
-    return `<button class="cxtr-item ${g.type} k-${g.kind}${g.locked ? ' locked' : ''}${g.id === sel ? ' sel' : ''}" style="--i:${i}" data-a="cxtrSel" data-id="${esc(g.id)}" aria-label="${esc(g.name)}${g.locked ? ' (kazanılmadı)' : ''}">
+    return `<button class="cxtr-item ${g.type} k-${g.kind}${g.locked ? ' locked' : ''}${g.id === sel ? ' sel' : ''}" style="--i:${i}" data-a="cxtroSel" data-id="${esc(g.id)}" aria-label="${esc(g.name)}${g.locked ? ' (kazanılmadı)' : ''}">
       <span class="cxtr-stand">${troImg(imgOf(g))}${n > 1 ? `<i class="cxtr-x">×${n}</i>` : ''}${g.locked ? `<i class="cxtr-lock">${H.ic('lock', 14, 2.4)}</i>` : ''}</span>
       <b>${esc(g.name)}</b><small>${g.locked ? 'Hedef' : n > 1 ? `${season(g.items[0].year)} → ${season(g.items[n - 1].year)}` : season(g.items[0].year)}</small></button>`;
   }
@@ -2284,6 +2319,26 @@
   UIx.tab('cxstyle', 'Sevinç & Stil', wrap(tabStyle), { before: 'career' });
   UIx.tab('cxsponsor', 'Sponsorlar', wrap(tabSponsor), { before: 'life' });
   UIx.tab('cxtrophy', 'Kupa Odası', wrap(tabTrophy), { before: 'career' });
+
+  // gelen kutusu: sponsor mesajlarında markanın logosu ve rengi; teklifte marka kartı
+  const brandOfMsg = (m) => {
+    if (m?.type !== 'agent') return null;
+    const t = String(m.title || '').replace(/^Sponsorluk teklifi: /, '');
+    return BRANDS.find(b => t === b.name || t.startsWith(b.name + ':') || t.startsWith(b.name + ' ')) || null;
+  };
+  UIx.msg?.((m) => {
+    const b = brandOfMsg(m); if (!b) return null;
+    const tint = `--bc:${b.c1};--bc2:${b.c2}`;
+    const art = (sz, cls) => sz === 'hd' ? '' : `<span class="ka-art ka-art-${sz} ${cls || ''} cxsp-mart" style="${tint}">${logo(b)}</span>`;
+    const kind = /uzatma/i.test(m.title) ? 'Uzatma teklifi' : /teklif/i.test(m.title) ? 'Sponsorluk teklifi' : /imza atıldı/.test(m.title) ? 'Yeni sponsorun' : '';
+    if (!kind) return { tag: 'SPONSOR', art, style: tint };
+    const hero = `<section class="cxsp-mhero">${logo(b)}
+      <div class="cxsp-mhero-t"><small>${esc(b.catN)} · ${kind}</small><h3>${esc(b.name)}</h3>${b.slogan ? `<p>“${esc(b.slogan)}”</p>` : ''}</div>
+      ${giftLine(b)}</section>`;
+    // ilk satır (ad, kategori, slogan) artık kartta
+    const body = String(m.body || '').replace(/^[^\n]*\n*/, (l) => /teklif/i.test(kind) && l.startsWith(b.name) ? '' : l);
+    return { tag: 'SPONSOR', art, hero, body, style: tint };
+  });
   UIx.action('cxstyleFilter', b => {
     ui.celFilter = b.dataset.id;
     ui.cel = null;
@@ -2315,7 +2370,7 @@
     const r = CR.answer(c.post.mid, 0); API.sync(); toast(r.ok ? `📸 Paylaşıldı · ${r.msg}` : r.msg, 2400); sfx(r.ok); rerender();
   });
   UIx.action('cxstyleRecTab', (b) => { ui.recTab = b.dataset.k; sfx(); rerender(); });
-  UIx.action('cxtrSel', (b) => { ui.troSel = b.dataset.id; sfx(); rerender(); });
+  UIx.action('cxtroSel', (b) => { ui.troSel = b.dataset.id; sfx(); rerender(); });
   // gelen kutusu cevabı → sponsor durumunu hemen eşitle (çekirdek eylemi zincirlenir)
   const prevAnswer = TP.CareerUI._act && TP.CareerUI._act.answer;
   UIx.action('answer', (b, e) => { if (prevAnswer) prevAnswer(b, e); try { if (API.sync()) rerender(); } catch (err) { console.error(err); } });

@@ -269,7 +269,7 @@
     if (rnd() < 0.016 * (p.fitness < 60 ? 1 + (60 - p.fitness) / 22 : 1) * (p.age > 30 ? 1 + (p.age - 30) * 0.12 : 1) * frac) inj = injure(st, 'maç');
     st.last = { season: s.season, week: s.week, played: true, live: !!o.live, role: o.role, rating, motm, goals, assists, combos, me, xp, levelUps: lv, injury: inj,
       score: o.score.slice(), side: o.side, h: o.h, a: o.a, compName: o.compName || '', together: !!o.mainPlayed };
-    if (!o.mainPlayed && (goals >= 2 || motm)) msg('news', motm ? `Maçın adamı: ${p.name}` : `${p.name} gol yağdırdı`, `${p.name} ${CR.clubName(o.h)} ${o.score[0]}-${o.score[1]} ${CR.clubName(o.a)} maçında ${goals ? goals + ' gol' : ''}${goals && assists ? ', ' : ''}${assists ? assists + ' asist' : ''} ile ${rating.toFixed(1)} not aldı.`, { icon: '👥' });
+    if (!o.mainPlayed && (goals >= 2 || motm)) msg('news', motm ? `Maçın adamı: ${p.name}` : `${p.name} gol yağdırdı`, `${p.name} ${CR.clubName(o.h)} ${o.score[0]}-${o.score[1]} ${CR.clubName(o.a)} maçında ${goals ? goals + ' gol' : ''}${goals && assists ? ', ' : ''}${assists ? assists + ' asist' : ''} ile ${rating.toFixed(1)} not aldı.`, { icon: '👥', fold: true });
     return st.last;
   }
   function gainXP(st, x) {
@@ -327,7 +327,7 @@
       else if (p.trust < 25 && st.role > 0 && rnd() < 0.2) { st.role--; out.roleDown = true; }
     }
     const before = p.slots; p.slots = slotsWanted(p, st.club, p.slots);
-    if (p.slots > before) { if (p.tokens < 1) p.tokens++; msg('club', `${p.name}: ${p.slots}. yetenek yuvası açıldı`, `Arkadaşın artık maçlara ${p.slots} yetenek kartıyla çıkabilir. Arkadaşım sekmesinden destesini düzenle.`, { icon: '🃏' }); }
+    if (p.slots > before) { if (p.tokens < 1) p.tokens++; msg('club', `${p.name}: ${p.slots}. yetenek yuvası açıldı`, `Arkadaşın artık maçlara ${p.slots} yetenek kartıyla çıkabilir. Arkadaşım sekmesinden destesini düzenle.`, { icon: '🃏', fold: true }); }
     p.peak = Math.max(p.peak || 0, fOvr(p));
     rep.coopTraining = out;
     // ayrıyken: transfer dönemlerinde yeniden birleşme teklifi gelebilir

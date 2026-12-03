@@ -131,13 +131,18 @@
     C.save();
   }
 
+  // kaptanlığın tek sahibi burası: cx_style'ın kıdem koşulu da makeCaptain'i çağırır, mesaj bir kez gelir
+  function makeCaptain(s, st, quiet) {
+    if (!s.club || st.captain === s.club) return false;
+    st.captain = s.club;
+    if (quiet) return true;
+    s.p.morale = I.clamp(s.p.morale + 8, 0, 100);
+    I.msg('club', 'Kaptanlık pazubandı senin!', `${C.clubName(s.club)} teknik heyeti ve oyuncular seni takım kaptanı seçti. Maçlarda kaptanlık meydan okumaları açıldı; pazubendini Sevinç & Stil sekmesinden takabilirsin.`, { icon: '©️' });
+    return true;
+  }
   function careerEvent(s, st) {
     if (s.p.age < 23 || !s.club || !s.contract) return;
-    if (!st.captain && s.contract.role >= 3 && s.p.trust >= 72 && s.ss.starts >= 6) {
-      st.captain = s.club;
-      s.p.morale = I.clamp(s.p.morale + 8, 0, 100);
-      I.msg('club', 'Kaptanlık pazubandı senin', 'Takım bu sezon sana emanet. Maçlarda kaptanlık meydan okumaları açıldı.', { icon: '©' });
-    }
+    if (!st.captain && s.contract.role >= 3 && s.p.trust >= 72 && s.ss.starts >= 6) makeCaptain(s, st);
     if (s.week === 1 && !st.rivalSeasons[s.club] && s.contract.role >= 2) {
       st.rivalSeasons[s.club] = s.season;
       const competition = { FW: 'bir yıldız forvet', MF: 'bir yıldız orta saha', DF: 'bir yıldız savunmacı' }[s.p.pos];
@@ -226,7 +231,8 @@
   });
 
   TP.CareerJourney = { legendPath, seasonGoals, role, evolve, deadline, advanceDeadline, advanceToOffer, challenge, dismissScene,
-    scene: () => state()?.scenes[0], captain: () => state()?.captain === I.S()?.club && !!I.S()?.club };
+    scene: () => state()?.scenes[0], captain: () => state()?.captain === I.S()?.club && !!I.S()?.club,
+    makeCaptain: (quiet) => { const s = I.S(), st = state(); return !!(s && st && makeCaptain(s, st, quiet)); } };
 
   if (!TP.CareerUI) return;
   const UI = TP.CareerUI, X = UI.ext, h = UI.h;

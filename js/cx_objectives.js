@@ -276,9 +276,9 @@
       s.cur = null;
       // hocadan kısa not (yalnızca kayda değer durumlarda)
       if (!nat && keyFail && rows[0] && !report.simulated) {
-        I.msg('manager', 'Hoca: "Senden beklediğim bu değildi"', `${rows[0].txt} — maç öncesi senden tek isteğim buydu. Olmadı.\n\nHoca güvenin ${Math.abs(rows[0].rw.trust)} puan düştü. Antrenmanda ve sıradaki maçta toparlanmanı bekliyorum.`, { icon: '🧑‍💼' });
+        I.msg('manager', 'Hoca: "Senden beklediğim bu değildi"', `${rows[0].txt} — maç öncesi senden tek isteğim buydu. Olmadı.\n\nHoca güvenin ${Math.abs(rows[0].rw.trust)} puan düştü. Antrenmanda ve sıradaki maçta toparlanmanı bekliyorum.`, { icon: '🧑‍💼', fold: true });
       } else if (!nat && all && rows.length >= 3) {
-        I.msg('manager', 'Hoca: "Tam istediğim gibi"', `Maç öncesi verdiğim ${rows.length} hedefin hepsini tamamladın. Böyle oyunculara takımda her zaman yer var.\n\n+${xp} XP · hoca güveni +${r1(trust)}`, { icon: '🧑‍💼' });
+        I.msg('manager', 'Hoca: "Tam istediğim gibi"', `Maç öncesi verdiğim ${rows.length} hedefin hepsini tamamladın. Böyle oyunculara takımda her zaman yer var.\n\n+${xp} XP · hoca güveni +${r1(trust)}`, { icon: '🧑‍💼', fold: true });
       }
     },
   });
@@ -485,17 +485,17 @@
       const u = ctx.u; if (!ctx.plays || !plays(u)) return '';
       const cur = ensure(u); if (!cur) return '';
       if (ctx.expanded) {
-        // maç önü: hocanın sözü + her hedef için büyük ikonlu kart (zorluk, ödül, öncelik)
+        // maç önü: hocanın sözü + hedef listesi. Kutusuz düz satırlar; altındaki oyun modu butonlarıyla karışmasın
         const sub = u.role === 'sub', nat = !!u.fx.nat;
         const icon = (k) => TP.Icons && TP.Icons.markup ? TP.Icons.markup(GOAL_ICON[k] || 'target') : (DEFS[k]?.icon || '•');
+        const hasKey = cur.list.some(o => o.key);
         return `<section class="ka-pmg" aria-label="Hocanın hedefleri">
           <div class="ka-pmg-coach">${TP.Icons && TP.Icons.markup ? TP.Icons.markup('coach') : ''}<p><small>Hocanın hedefleri</small>"${esc(cur.quote)}"</p></div>
-          <div class="ka-pmg-list">${cur.list.map(o => `<div class="ka-pmg-it${o.key ? ' key' : ''}">
-            ${o.key ? '<em>Öncelik</em>' : ''}<span class="ka-pmg-ic" aria-hidden="true">${icon(o.k)}</span>
-            <b>${esc(objText(o))}</b>
-            <span class="ka-pmg-d" title="Zorluk ${o.d}/3" aria-label="Zorluk ${o.d}/3">${'<i class="on">★</i>'.repeat(o.d)}${'<i>☆</i>'.repeat(3 - o.d)}</span>
-            <span class="ka-pmg-rw">${potential(o, sub, nat).split(' · ').map(t => `<span>${esc(t)}</span>`).join('')}</span></div>`).join('')}</div>
-          ${cur.list.some(o => o.key) ? '<p class="ka-pmg-note">Öncelikli hedef kaçarsa hocanın güveni ve moralin düşer.</p>' : ''}</section>`;
+          <ul class="ka-pmg-list">${cur.list.map(o => `<li class="ka-pmg-it${o.key ? ' key' : ''}">
+            <span class="ka-pmg-ic" aria-hidden="true">${icon(o.k)}</span>
+            <span class="ka-pmg-tx"><b>${esc(objText(o))}</b>${o.key ? '<em title="Öncelikli hedef kaçarsa hocanın güveni ve moralin düşer.">Öncelik</em>' : ''}
+            <small><span class="ka-pmg-d" title="Zorluk ${o.d}/3" aria-label="Zorluk ${o.d}/3">${'<i class="on">★</i>'.repeat(o.d)}${'<i>☆</i>'.repeat(3 - o.d)}</span>${potential(o, sub, nat).split(' · ').map((t, i) => `<span class="${i ? '' : 'xp'}">${esc(t)}</span>`).join('')}</small></span></li>`).join('')}</ul>
+          ${hasKey ? '<p class="ka-pmg-note">Öncelikli hedef kaçarsa hocanın güveni ve moralin düşer.</p>' : ''}</section>`;
       }
       return `<div class="ka-pm-goals" aria-label="Hocanın hedefleri">${cur.list.map(o => `<details>
         <summary title="${esc(objText(o))}" aria-label="${esc(objText(o))}">${DEFS[o.k]?.icon || '•'}</summary>

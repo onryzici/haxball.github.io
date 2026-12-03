@@ -175,7 +175,7 @@
     let got = 0;
     while (st.lvSeen < s.p.level) { st.lvSeen++; if (st.lvSeen % 3 === 0) { st.pts++; got++; } }
     const before = st.slotsSeen || 1, now = maxEq(s);
-    if (now > before && !quiet) I().msg('club', 'Yeni özellik yuvası!', `Seviye ${s.p.level} oldun: artık ${now} oyuncu özelliğini aynı anda takabilirsin. Özellikler sekmesinden yeni bir özellik tak.`, { icon: '🧬' });
+    if (now > before && !quiet) I().msg('club', 'Yeni özellik yuvası!', `Seviye ${s.p.level} oldun: artık ${now} oyuncu özelliğini aynı anda takabilirsin. Özellikler sekmesinden yeni bir özellik tak.`, { icon: '🧬', fold: true });
     st.slotsSeen = now;
     return got;
   }
@@ -192,7 +192,7 @@
       legTxt = `\n\nEFSANE KART AÇILDI: ${TP.ABILITIES[a.leg].icon} ${LEGENDS[a.leg].n} — ${LEGENDS[a.leg].d}${own ? '' : `\n${TP.ABILITIES[a.leg].name} kartı da koleksiyonuna eklendi.`}`;
     }
     st.news.push(a.id); if (st.news.length > 12) st.news.shift();
-    if (!quiet) I().msg('award', 'Yeni başarımlar', `${a.n} · ${a.d}\nÖdül: +${a.pts} Özellik Puanı.${legTxt}`, { icon: '🏆', digest: true });
+    if (!quiet) I().msg('award', 'Yeni başarımlar', `${a.n} · ${a.d}\nÖdül: +${a.pts} Özellik Puanı.${legTxt}`, { icon: '🏆', fold: true, digest: true });
     return a;
   }
   function checkAch(st, s, quiet) {
@@ -476,7 +476,7 @@
         st.lvSeen = s.p.level; st.pts = Math.floor(s.p.level / 3) + 1; st.slotsSeen = maxEq(s);
         if (s.phase !== 'trials') {
           const got = checkAch(st, s, true);
-          if (s.phase !== 'retired') I().msg('club', 'Yeni: Oyuncu Özellikleri & Efsane Kartlar', `Kariyerine oyuncu özellikleri geldi! Seviyene göre ${st.pts} Özellik Puanı (ÖP) kazandın${got.length ? `; geçmiş başarıların (${got.map(a => a.n).join(', ')}) da sayıldı` : ''}. Özellikler sekmesinden mevkine özel ağaçtan özellik aç ve tak. Kartların artık seviye atlıyor; başarımlar efsane kartlar açıyor.`, { icon: '🧬' });
+          if (s.phase !== 'retired') I().msg('club', 'Yeni: Oyuncu Özellikleri & Efsane Kartlar', `Kariyerine oyuncu özellikleri geldi! Seviyene göre ${st.pts} ÖP kazandın.${got.length ? `\nGeçmiş başarıların da sayıldı: ${got.map(a => a.n).join(', ')}.` : ''}\nNeler değişti?\n• Mevkine özel ağaçtan özellik açıp takabilirsin\n• Yetenek kartların artık seviye atlıyor\n• Başarımlar efsane kartlar açıyor\nÖzellikler sekmesinden başla.`, { icon: '🧬' });
         }
       }
       cleanEq(st, s);
@@ -484,7 +484,7 @@
     newCareer(s, st) {
       for (const k of Object.keys(st)) delete st[k];
       fresh(st); st.lvSeen = s.p.level; st.pts = 1; st.slotsSeen = maxEq(s);
-      I().msg('club', 'Oyuncu Özellikleri', `Her futbolcunun bir imzası vardır. ${({ FW: 'Forvet', MF: 'Orta saha', DF: 'Defans' })[s.p.pos] || ''} ağacında 18 özellik seni bekliyor: Bronz, Gümüş ve Altın. Her 3 seviyede 1 Özellik Puanı (ÖP) kazanırsın; başarımlar ekstra ÖP ve efsane kartlar verir. İlk ÖP\'n hazır — Özellikler sekmesine bir göz at!`, { icon: '🧬' });
+      I().msg('club', 'Oyuncu Özellikleri', `Her futbolcunun bir imzası vardır. ${({ FW: 'Forvet', MF: 'Orta saha', DF: 'Defans' })[s.p.pos] || 'Mevki'} ağacında 18 özellik seni bekliyor.\nNasıl işler?\n• Özellikler üç kademede: Bronz, Gümüş ve Altın\n• Her 3 seviyede 1 Özellik Puanı (ÖP) kazanırsın\n• Başarımlar ekstra ÖP ve efsane kartlar verir\nİlk ÖP'n hazır. Özellikler sekmesinden ilk özelliğini aç.`, { icon: '🧬' });
     },
     spec(spec, u, st) {
       fresh(st); const s = S(); if (!s || !spec || spec.spectate || !spec.player) return spec;
@@ -510,7 +510,7 @@
         c.m += gi; out.mastery.push({ k, g: gi });
         if (c.lv < 3 && c.m >= CARD_LV[c.lv + 1].need && c.rd !== c.lv) {
           c.rd = c.lv; out.ready.push(k);
-          I().msg('club', 'Yetenek kartı ustalığı', `${TP.ABILITIES[k].icon} ${TP.ABILITIES[k].name} kartında yeterli ustalık birikti. Özellikler → Kart Koleksiyonu\'ndan Sv ${c.lv + 1}\'e yükselt: bekleme süresi %${Math.round(CARD_LV[c.lv + 1].cd * 100)} daha hızlı dolar${c.lv + 1 === 3 ? ', etki süresi +%15' : ''}.`, { icon: '🃏', digest: true });
+          I().msg('club', 'Yetenek kartı ustalığı', `${TP.ABILITIES[k].icon} ${TP.ABILITIES[k].name} kartında yeterli ustalık birikti. Özellikler → Kart Koleksiyonu\'ndan Sv ${c.lv + 1}\'e yükselt: bekleme süresi %${Math.round(CARD_LV[c.lv + 1].cd * 100)} daha hızlı dolar${c.lv + 1 === 3 ? ', etki süresi +%15' : ''}.`, { icon: '🃏', fold: true, digest: true });
         }
       }
       if (report.goals >= 3) st.flags.hat = 1;

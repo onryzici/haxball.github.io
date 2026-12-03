@@ -341,7 +341,16 @@
       item.body = body.replace('Kariyeri boyunca {n} gol attı.', () => `Kariyeri boyunca ${S.cs.goals + S.nat.goals} gol attı.`);
     }
   }
+  // finishWeek boyunca { fold: true } mesajları ayrı mail olmaz; haftanın maç raporuna (maç yoksa
+  // "Haftalık gelişmeler"e) not olarak eklenir. Böylece maç sonrası tek mail gelir.
+  let weekNotes = null;
   function msg(type, title, body, extra) {
+    if (extra?.fold && weekNotes && !extra.choices) {
+      const note = weekNotes.find(n => n.title === title);
+      if (note) note.body = [note.body, body].filter(Boolean).join('\n');
+      else weekNotes.push({ title, body: body || '', icon: extra.icon || '' });
+      return null;
+    }
     if (extra?.digest && !extra.choices) {
       const digest = S.inbox.find(m => m.digest && m.type === type && m.title === title &&
         m.season === S.season && m.wk === S.week && !m.read && !m.archived);
@@ -351,10 +360,29 @@
       }
     }
     const m = Object.assign({ id: ++S.mid, type, title, body: body || '', season: S.season, wk: S.week, read: false }, extra || {});
+    delete m.fold;
     S.inbox.unshift(m);
     // eski, cevaplanmış/okunmuş mesajları buda
     if (S.inbox.length > 90) S.inbox = S.inbox.filter((x, i) => i < 70 || (x.choices && x.done == null));
     return m;
+  }
+  function flushWeekNotes(rep) {
+    const notes = weekNotes || [];
+    weekNotes = null;
+    for (const t of rep.news) notes.push({ title: t, body: '', icon: '📋' });
+    if (!notes.length) return;
+    const host = rep.match && rep.match.msgId && S.inbox.find(m => m.id === rep.match.msgId);
+    if (host) { host.notes = notes; host.read = false; }
+    else msg('club', 'Haftalık gelişmeler', '', { icon: '📋', notes });
+  }
+  // cevapsız kalan soru süresi dolunca kapanır ve arşive gider (ttl: kaç hafta geçişi bekler)
+  function expireQuestions() {
+    for (const m of S.inbox) {
+      if (!m.choices || m.done != null || !m.ttl) continue;
+      if (--m.ttl > 0) continue;
+      m.done = -1; m.read = true; m.archived = true; m.expired = true;
+      m.reply = 'Cevap vermedin; soru güncelliğini yitirdi.';
+    }
   }
   const FROM = { news: '📰 Haber', manager: '🧑‍💼 Teknik Direktör', agent: '🤝 Menajerlik Ajansı', press: '🎤 Basın', event: '📱 Kişisel', club: '🏟️ Kulüp', national: '🇹🇷 Milli Takım', offer: '✍️ Transfer', award: '🏆 Ödül', medical: '🩺 Sağlık Ekibi' };
 
@@ -387,7 +415,7 @@
     maps();
     for (const c of (D().CLUBS || [])) S.clubs[c.id] = { r: c.rating, l: c.league };
     buildSeason();
-    msg('club', 'Kariyerine hoş geldin!', `${name}, 16 yaşındasın ve hayalin profesyonel futbolcu olmak. Önce bölgesel amatör kulüplerin seçmelerine katılacaksın: bir şut drili ve 3v3 bir seçme maçı. Göz doldurursan kulüpler kapını çalar.`);
+    msg('club', 'Kariyerine hoş geldin!', `${name}, 16 yaşındasın ve hayalin profesyonel futbolcu olmak.\nSeçme günü seni bekleyenler:\n• Şut drili: kaleyi ne kadar iyi bulduğunu gösterir\n• 3v3 seçme maçı: oyun içindeki kararlarını gösterir\nGöz doldurursan bölgesel amatör kulüpler kapını çalar.`);
     save();
     for (const p of EXT) { extInit(p); if (p.newCareer) try { p.newCareer(S, extSt(p.id)); } catch (e) { console.error(e); } }
     save();
@@ -462,7 +490,7 @@
       S.offers.push(mkOffer(id, { kind: 'trial', role: Math.max(role, amateur ? 1 : 0), years: amateur ? 1 : 2, wage: amateur ? ri(4, 10) * 5 : wageFor(c.rating, Math.max(role, 0), ovr()), fee: 0 }));
     }
     const pass = score >= 40;
-    msg('news', pass ? 'Seçmelerde göz doldurdun!' : 'Seçmeler zor geçti', newsT(pass ? 'trialPass' : 'trialFail', vars({ n: score })) + `\n\nSeçme puanın: ${score}/100. ${S.offers.length} kulüp sana teklif yaptı.`);
+    msg('news', pass ? 'Seçmelerde göz doldurdun!' : 'Seçmeler zor geçti', newsT(pass ? 'trialPass' : 'trialFail', vars({ n: score })) + `\n\nSeçme puanı: ${score}/100 · Teklif yapan kulüp: ${S.offers.length}`);
     S.phase = 'signing';
     save();
     return { score, offers: S.offers.slice() };
@@ -875,6 +903,8 @@
     const e = entry();
     if (!S.cur || S.cur.week !== S.week) S.cur = { week: S.week, role: decideRole() };
     const rep = { kind: e.k, label: weekLabel(), match: null, training: null, levelUps: 0, news: [], ceremony: null, retired: false, newSeason: false };
+    expireQuestions();
+    weekNotes = [];
     const lvl0 = S.p.level, xp0 = S.p.xp;
     const { trust: trust0, morale: morale0, fame: fame0 } = S.p;
     const fx = myFixture();
@@ -884,7 +914,7 @@
     const pos0 = table0 && table0.tab[S.club].p ? leaguePos() : null;
     if (e.k === 'end') {
       rep.ceremony = seasonEnd();
-      if (S.phase === 'retired') { rep.retired = true; save(); return rep; }
+      if (S.phase === 'retired') { rep.retired = true; flushWeekNotes(rep); save(); return rep; }
     } else if (fx && plays) {
       rep.match = playMyMatch(fx, S.cur.role, appRes);
       if (!fx.nat) S.p.outStreak = S.cur.role === 'sub' ? Math.max(0, (S.p.outStreak || 0) - 1) : 0;
@@ -904,7 +934,7 @@
     if (table0) rep.leaguePos = { from: pos0, to: leaguePos() };
     if (e.k !== 'end') weekly(rep);
     fire('week', rep);
-    if (rep.news.length) msg('club', 'Haftalık gelişmeler', rep.news.join('\n'), { icon: '📋' });
+    flushWeekNotes(rep);
     rep.levelUps = S.p.level - lvl0;
     rep.xpEarned = S.p.xp - xp0;
     for (let lv = lvl0; lv < S.p.level; lv++) rep.xpEarned += xpNeed(lv);
@@ -990,13 +1020,13 @@
     if (motm) news.push(newsT('motm', v));
     news.push(newsT(outcome > 0 ? 'win' : outcome < 0 ? 'loss' : 'draw', v));
     const headline = goals >= 3 ? `${S.p.name} hat-trick yaptı!` : motm ? `Maçın adamı ${S.p.name}` : `${clubName(fx.h)} ${sTxt} ${clubName(fx.a)}`;
-    msg('news', headline, news.join('\n'), { icon: goals ? '⚽' : '📰' });
+    const matchMsg = msg('news', headline, news.join('\n'), { icon: goals ? '⚽' : '📰', stats: { rating, goals, assists, motm, role, simulated } });
     // sakatlık
     let inj = null;
     const ir = 0.018 * (S.p.fitness < 60 ? 1 + (60 - S.p.fitness) / 22 : 1) * Math.max(0.2, 1 + fxp.injuryMult) * (S.p.age > 30 ? 1 + (S.p.age - 30) * 0.12 : 1) * frac;
     if (rnd() < ir) inj = injure('maç');
     S.played.push({ i: S.week, side, comp: fx.comp, compName: fx.compName, round: fx.round, h: fx.h, a: fx.a, gh: res.score[0], ga: res.score[1], role, rating, goals, assists, motm, et: res.et, simulated });
-    const report = { fx, home: club(fx.h), away: club(fx.a), side, score: res.score, winner: res.winner, et: !!res.et, outcome, rating, motm, goals, assists, me, xp, role, simulated, injury: inj, nationalDebut, professional: !fx.nat && lg(club(S.club).league).tier < 5, compName: fx.compName, round: fx.round, startScore, ext: res.ext || null };
+    const report = { fx, home: club(fx.h), away: club(fx.a), side, score: res.score, winner: res.winner, et: !!res.et, outcome, rating, motm, goals, assists, me, xp, role, simulated, injury: inj, nationalDebut, professional: !fx.nat && lg(club(S.club).league).tier < 5, compName: fx.compName, round: fx.round, startScore, ext: res.ext || null, msgId: matchMsg.id };
     fire('match', report, { appRes, fx, role });
     return report;
   }
@@ -1015,7 +1045,7 @@
     while (S.p.xp >= xpNeed(S.p.level)) {
       S.p.xp -= xpNeed(S.p.level); S.p.level++;
       S.p.dp += 3;
-      if (S.p.level % 4 === 0) { S.p.tokens++; msg('club', 'Yeni yetenek kartı hakkı!', `Seviye ${S.p.level} oldun ve 1 kart hakkı kazandın. Oyuncum sekmesinden yeni bir yetenek kartı açabilirsin.`, { icon: '🃏' }); }
+      if (S.p.level % 4 === 0) { S.p.tokens++; msg('club', 'Yeni yetenek kartı hakkı!', `Seviye ${S.p.level} oldun ve 1 kart hakkı kazandın. Oyuncum sekmesinden yeni bir yetenek kartı açabilirsin.`, { icon: '🃏', fold: true }); }
     }
   }
   function injure(where) {
@@ -1098,18 +1128,20 @@
     // menajer mesajları
     if (rep.match && S.club && !rep.match.fx.nat) {
       const f = S.p.form;
-      if (f.length >= 3 && formAvg() >= 7.6 && rnd() < 0.3) msg('manager', 'Teknik direktörden övgü', mgrT('praise', vars({})), { icon: '👏' });
-      else if (f.length >= 3 && formAvg() < 5.9 && rnd() < 0.4) { msg('manager', 'Teknik direktör uyardı', mgrT('warn', vars({})), { icon: '⚠️' }); }
+      if (f.length >= 3 && formAvg() >= 7.6 && rnd() < 0.3) msg('manager', 'Teknik direktörden övgü', mgrT('praise', vars({})), { icon: '👏', fold: true });
+      else if (f.length >= 3 && formAvg() < 5.9 && rnd() < 0.4) msg('manager', 'Teknik direktör uyardı', mgrT('warn', vars({})), { icon: '⚠️', fold: true });
     }
-    if (rep.clubResult && rep.clubResult.role === 'out' && rnd() < 0.5) msg('manager', 'Kadroda yoksun', mgrT('drop', vars({})), { icon: '🪑' });
+    if (rep.clubResult && rep.clubResult.role === 'out' && rnd() < 0.5) msg('manager', 'Kadroda yoksun', mgrT('drop', vars({})), { icon: '🪑', fold: true });
     // basın & olaylar
     const e = entry();
-    if (rep.match && rnd() < 0.24) pressQ(rep.match);
-    else if (rnd() < 0.09 && S.club) eventQ();
+    // aynı türden cevapsız soru varken yenisi gelmez
+    const open = (t) => S.inbox.some(m => m.type === t && needsReply(m));
+    if (rep.match && !open('press') && rnd() < 0.24) pressQ(rep.match);
+    else if (S.club && !open('event') && rnd() < 0.09) eventQ();
     // menajerlik ajansı söylentisi
     if (S.club && !windowOpen() && rnd() < 0.05 + Math.max(0, formAvg() - 7) * 0.08) {
       const cand = interestedClubs(1)[0];
-      if (cand) { msg('agent', 'Transfer söylentisi', newsT('transferRumor', vars({ o: clubName(cand) })) + `\n\nAjansın: "${clubName(cand)} seni yakından takip ediyor. Transfer döneminde bir teklif gelebilir."`, { icon: '🕵️' }); S.p.rumor = cand; }
+      if (cand) { msg('agent', 'Transfer söylentisi', newsT('transferRumor', vars({ o: clubName(cand) })) + `\n\nAjansın: "${clubName(cand)} seni yakından takip ediyor. Transfer döneminde bir teklif gelebilir."`, { icon: '🕵️', fold: true }); S.p.rumor = cand; }
     }
     // sözleşme yenileme
     if (S.club && S.contract && S.contract.years <= 1 && !S.p.renewAsked && (e.k === 'win' || (S.week > 14 && rnd() < 0.15))) renewalOffer();
@@ -1142,7 +1174,7 @@
     let pool = P.filter(q => !q.tags || !q.tags.length || (derby && q.tags.includes('derby')) || (m && m.outcome > 0 && q.tags.includes('win')) || (m && m.outcome < 0 && q.tags.includes('loss')) || (S.p.injury && q.tags.includes('injury')));
     if (!pool.length) pool = P;
     const q = pick(pool);
-    msg('press', 'Basın soruyor', q.q, { icon: '🎤', choices: q.a.map(a => ({ t: a.t, fx: { morale: a.morale || 0, trust: a.trust || 0, fame: a.fame || 0 } })) });
+    msg('press', 'Basın soruyor', q.q, { icon: '🎤', ttl: 2, choices: q.a.map(a => ({ t: a.t, fx: { morale: a.morale || 0, trust: a.trust || 0, fame: a.fame || 0 } })) });
   }
   function eventQ() {
     const E = D().EVENTS || []; if (!E.length) return;
@@ -1150,7 +1182,7 @@
     // para bedeli haftalık maaşın katı: amatörde de yıldızda da aynı ağırlıkta
     const weekly = Math.max(25, S.contract ? S.contract.wage : 0);
     const cash = (w) => w ? Math.round(w * weekly / 10) * 10 : 0;
-    msg('event', ev.title, ev.body, { icon: ev.icon || '📱', choices: (ev.a || []).map(a => ({ t: a.t, fx: { morale: a.morale || 0, trust: a.trust || 0, fame: a.fame || 0, fitness: a.fitness || 0, money: cash(a.wage) } })) });
+    msg('event', ev.title, ev.body, { icon: ev.icon || '📱', ttl: 3, choices: (ev.a || []).map(a => ({ t: a.t, fx: { morale: a.morale || 0, trust: a.trust || 0, fame: a.fame || 0, fitness: a.fitness || 0, money: cash(a.wage) } })) });
   }
   // cevap etkisi: şu anki değerden 0..100 sınırına göre gerçekte ne kadar değişeceği (para sınırsız)
   const FX_KEYS = ['morale', 'trust', 'fame', 'fitness', 'money'];
@@ -1281,7 +1313,7 @@
     S.contract = { club: o.club, role: o.role, wage: o.wage, years: o.years, clause: o.clause, signed: S.season, fresh: o.kind !== 'renew' && windowOpen() };
     S.transferRequest = false;
     const txt = o.kind === 'renew' ? `${S.p.name}, ${clubName(o.club)} ile sözleşmesini ${o.years} yıl uzattı.` : newsT('contract', vars({ c: clubName(o.club), n: o.years }));
-    msg('news', o.kind === 'renew' ? 'Sözleşme uzatıldı' : `Yeni kulübün: ${clubName(o.club)}`, txt + (o.fee ? `\n\nBonservis: ${money(o.fee)}.` : '') + `\nRol: ${ROLES[o.role]} · Haftalık ${money(o.wage)}`, { icon: '✍️' });
+    msg('news', o.kind === 'renew' ? 'Sözleşme uzatıldı' : `Yeni kulübün: ${clubName(o.club)}`, txt + `\n\nRol: ${ROLES[o.role]} · Haftalık: ${money(o.wage)} · Süre: ${o.years} yıl` + (o.fee ? ` · Bonservis: ${money(o.fee)}` : ''), { icon: '✍️' });
     S.p.money += o.kind !== 'renew' ? Math.round(o.wage * 2) : 0; // imza parası
     S.p.morale = clamp(S.p.morale + 8, 0, 100);
     S.offers = S.offers.filter(x => x.id !== id && x.kind !== 'trial' && (o.kind === 'renew' ? true : x.kind !== 'renew'));
@@ -1447,7 +1479,7 @@
     // potansiyel güncelle
     if (cer.myAwards.length) S.p.pot = clamp(S.p.pot + 1, 0, 95);
     if (S.p.age >= 30) S.p.pot = Math.max(ovr(), S.p.pot - 1);
-    msg('news', 'İyi ki doğdun!', newsT('birthday', vars({ n: Math.floor(S.p.age) })), { icon: '🎂' });
+    msg('news', 'İyi ki doğdun!', newsT('birthday', vars({ n: Math.floor(S.p.age) })), { icon: '🎂', fold: true });
     // sözleşme
     if (S.contract && S.club) {
       S.contract.years--;
