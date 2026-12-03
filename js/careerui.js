@@ -845,8 +845,9 @@
   const relLum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
   const ctr = (a, b) => { const x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const hexOf = (c) => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-  // lacivert üstünde görünür ton: yeterli kontrast yoksa beyaza doğru aç
-  function onNavy(h) { let c = rgbArr(h); for (let i = 0; i < 10 && ctr(c, NAVY) < 3; i++) c = c.map(v => v + (255 - v) * 0.22); return hexOf(c); }
+  // lacivert üstünde görünür ton: yeterli kontrast yoksa beyaza doğru aç.
+  // Renksiz tonlar (siyah/gri forma) açılınca gri kalır ve buton pasif görünür → doğrudan beyaz.
+  function onNavy(h) { let c = rgbArr(h); if (Math.max(...c) - Math.min(...c) < 40) return '#FFFFFF'; for (let i = 0; i < 10 && ctr(c, NAVY) < 3; i++) c = c.map(v => v + (255 - v) * 0.22); return hexOf(c); }
   let accKey = '';
   function accentColor() {
     const Cr = C(); const S = Cr && Cr.state && Cr.state(); if (!S) return null;
