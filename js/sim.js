@@ -512,6 +512,8 @@
       if (this.passCall && this.passCall.team === p.team && this.passCall.pi !== p.i) this.passCall = null; // pas atıldı
       this.lastToucher = p.i;
       this.shot = passS ? null : { by: p.i, deflected: false };
+      // Roket şutu kime çarparsa çarpsın, 3 saniye içinde gol olursa atanındır.
+      if (kind === 'rocket') this.shot = { by: p.i, deflected: false, rocketUntil: this.tick + 180 };
       p.kickReady = false; p.kickBuf = 0; p.kickRel = 0;
       this.lastTouch = p.team;
       this.stats.fast[p.team] = Math.max(this.stats.fast[p.team], Math.round(s * 10.8));
@@ -772,7 +774,7 @@
               b.vx = p.vx + bvx * 0.2; b.vy = p.vy + bvy * 0.2;
             }
             const shot = this.shot;
-            if (shot && c.rv < 0 && p.i !== shot.by) {
+            if (shot && c.rv < 0 && p.i !== shot.by && !(shot.rocketUntil > this.tick)) {
               const shootingTeam = P[shot.by].team;
               if (p.team === shootingTeam) this.shot = null;
               else if (!shot.deflected) {
@@ -1055,8 +1057,9 @@
           let own = this.lastTouch >= 0 && this.lastTouch !== scorer;
           let pi = this.lastToucher;
           // Kaleye giden şutun rakipten sekmesi golcüyü değiştirmez.
-          if (this.shot?.deflected && P[this.shot.by].team === scorer) {
-            pi = this.shot.by;
+          const shot = this.shot;
+          if (shot && (shot.deflected || shot.rocketUntil > this.tick) && P[shot.by].team === scorer) {
+            pi = shot.by;
             own = false;
           }
           this.lastGoal = { team: scorer, own, speed: Math.hypot(b.vx, b.vy), fire: b.fire > 0 };
