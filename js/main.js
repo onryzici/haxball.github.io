@@ -136,6 +136,7 @@
     if (!opts.theme) opts.theme = pickTheme();
     R.setVenue(opts.venue || null);
     R.setTheme(opts.theme);
+    showVenue(opts.venue, opts.teamNames);
     recBuf = []; replay = null; setReplayUI(false);
     bots = cs.map((_, i) => (ex.botIdx || []).includes(i) ? new TP.Bot(ex.botLevel || settings.bot) : null);
     lastSnapTk = -1; lastEvId = 0; recentEv = [];
@@ -334,6 +335,18 @@
     const lum = (h) => { const n = parseInt(String(h || '#888').replace('#', '').padEnd(6, '0').slice(0, 6), 16) || 0; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
     const ink = lum(c1) > 0.42 ? '#0A0E14' : '#FFFFFF';
     el.style.setProperty('--tc1', c1); el.style.setProperty('--tc2', c2 && c2.toLowerCase() !== String(c1).toLowerCase() ? c2 : ink); el.style.setProperty('--tink', ink);
+  }
+  // Avrupa gecesi: skorbord kılığı, turnuva/tur şeridi, başlama kartı ve marş
+  function showVenue(v, names) {
+    const hudEl = $('hud'), intro = $('venueIntro');
+    hudEl.classList.toggle('venue-euro', !!v); hudEl.classList.toggle('venue-final', !!(v && v.final));
+    intro.classList.remove('on');
+    if (!v) { $('sbComp').textContent = ''; return; }
+    $('sbComp').textContent = '★ ' + [v.name, v.round].filter(Boolean).join(' · ') + ' ★';
+    $('viName').textContent = v.name || ''; $('viRound').textContent = v.round || '';
+    $('viTeams').textContent = names ? names.join('  —  ') : '';
+    void intro.offsetWidth; intro.classList.add('on');
+    A.anthem(!!v.final);
   }
   function goalBanner(e) {
     const cs = matchChars;
@@ -1972,7 +1985,7 @@
       }
     }
     const field = spec.fmt;
-    const venue = spec.comp === 'euro' ? { kind: 'euro', name: spec.compName, final: spec.round === 'Final' } : null;
+    const venue = spec.comp === 'euro' ? { kind: 'euro', name: spec.compName, round: spec.round, final: spec.round === 'Final' } : null;
     const opts = { time: drill ? (drill.time || 45) : spec.time, goals: 0, theme: venue ? 'gece' : pickTheme(), venue, map: 'klasik', chaos: false, field,
       mods, startScore: spec.startScore, allowDraw: drill ? true : !!spec.allowDraw, drill: !!drill, goalPause: drill ? 70 : undefined,
       teamNames: [spec.home.name, spec.away.name], kickoff: drill ? 0 : undefined };

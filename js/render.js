@@ -368,9 +368,11 @@
   const EURO = {
     grass: ['#2f8b3c', '#379441', '#2b8237', '#338d3d'],
     ground: '#060b1d', rowA: '#0e1c47', rowB: '#132459', wall: '#081131', stair: '#1d3474', roof: '#040919',
-    trim: '#9db8f0', lamp: '#e8f1ff', bench: '#0a1330', boardBg: '#071233', boardFg: ['#ffffff', '#8fb8ff'],
+    trim: '#c9d4e8', lamp: '#e8f1ff', bench: '#0a1330', boardBg: '#071233', boardFg: ['#ffffff', '#c9d4e8'],
+    ballStar: '#0b1b4d', confetti: ['#ffffff', '#c9d4e8', '#8fa3c7'],
   };
-  const EURO_FINAL = Object.assign({}, EURO, { trim: '#f0c55a', boardFg: ['#ffd76a', '#ffffff'] });
+  // kupanın renkleri: gümüş gövde, altın yıldızlar; finalde altın öne çıkar
+  const EURO_FINAL = Object.assign({}, EURO, { trim: '#f0c55a', boardFg: ['#ffd76a', '#ffffff'], ballStar: '#c8921c', confetti: ['#ffd76a', '#f0c55a', '#ffffff', '#c9d4e8'] });
   const venuePal = (v) => v && v.kind === 'euro' ? (v.final ? EURO_FINAL : EURO) : null;
   function starPath(g, x, y, r, rot = -Math.PI / 2) {
     g.moveTo(x + Math.cos(rot) * r, y + Math.sin(rot) * r);
@@ -874,12 +876,13 @@
         case 'goal': {
           const col = tc(e.team), col2 = this.teamChars ? this.teamChars[e.team].c2 : '#fff';
           const gx = e.team === 0 ? C.FW + C.GD * 0.5 : -C.FW - C.GD * 0.5;
-          fx.burst(gx, e.y, 28, { speed: 7, color: [col, col2, '#fff', '#ffd23f'], life: 80, size: 3.5, shape: 'r', drag: 0.95, vz: 5 });
+          const vpc = venuePal(this.venue), sparks = vpc ? [col, col2].concat(vpc.confetti) : [col, col2, '#fff', '#ffd23f'];
+          fx.burst(gx, e.y, 28, { speed: 7, color: sparks, life: 80, size: 3.5, shape: 'r', drag: 0.95, vz: 5 });
           fx.ring(e.x, e.y, 10, 160, 40, '#fff', 10);
           this.netWobble[e.team === 0 ? 1 : 0] = [22, e.y, 0];
           this.shakeBy(22); this.zoomPunch = 0.07; this.flash = 0.5;
           this.hype = 1; this.hypeTeam = e.team;
-          this.confettiT = 45; this.confettiCols = [col, col2, '#fff', '#ffd23f'];
+          this.confettiT = 45; this.confettiCols = sparks;
           this.celebrate = { team: e.team, scorer: e.team, t: 170 }; // kendi kalesine golde atan üzülür, puanı alan sevinir
           break;
         }
@@ -961,7 +964,7 @@
           break;
         case 'end':
           this.hype = 1; this.hypeTeam = e.winner;
-          this.confettiT = 120; this.confettiCols = e.winner >= 0 ? [tc(e.winner), this.teamChars[e.winner].c2, '#fff', '#ffd23f'] : ['#fff', '#ffd23f'];
+          this.confettiT = 120; this.confettiCols = e.winner >= 0 ? [tc(e.winner), this.teamChars[e.winner].c2].concat(venuePal(this.venue)?.confetti || ['#fff', '#ffd23f']) : venuePal(this.venue)?.confetti || ['#fff', '#ffd23f'];
           if (e.winner >= 0) this.celebrate = { team: e.winner, scorer: e.winner, t: 100000 };
           break;
       }
@@ -1466,7 +1469,8 @@
       const { FW, FH } = C;
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
         const x = sx * FW, y = sy * FH;
-        const col = this.teamColors[sx < 0 ? 0 : 1];
+        const vp = venuePal(this.venue);
+        const col = vp ? vp.boardBg : this.teamColors[sx < 0 ? 0 : 1];
         // gölge
         ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 10, y + 7); ctx.stroke();
@@ -1480,6 +1484,7 @@
         ctx.quadraticCurveTo(x + 6, y - 19 + w1, x + 12, y - 15 + w2);
         ctx.quadraticCurveTo(x + 6, y - 12 + w1, x, y - 11);
         ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (vp) { ctx.fillStyle = vp.trim; ctx.beginPath(); starPath(ctx, x + 5, y - 15 + w1 * 0.5, 2.6); ctx.fill(); }
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, TAU); ctx.fill();
       }
     }
@@ -1573,7 +1578,8 @@
       ctx.save();
       ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.clip();
       ctx.rotate(ang);
-      ctx.fillStyle = b.fire > 0 ? '#d00000' : bomb ? '#ff4d00' : rubber ? '#7a3200' : '#1b1f24';
+      const vp = venuePal(this.venue), starBall = !!vp && !(b.fire > 0) && !bomb && !rubber;
+      ctx.fillStyle = b.fire > 0 ? '#d00000' : bomb ? '#ff4d00' : rubber ? '#7a3200' : starBall ? vp.ballStar : '#1b1f24';
       const D = r * 1.35;
       const roll = (this.ballRot * r) % D;
       for (let row = 0; row < 2; row++) {
@@ -1583,6 +1589,7 @@
           if (Math.abs(px) > r * 1.25) continue;
           const sq = Math.max(0.25, Math.cos(Math.min(1.45, Math.abs(px) / r * 1.15)));
           ctx.beginPath();
+          if (starBall) { ctx.save(); ctx.translate(px, py); ctx.scale(sq, 1); starPath(ctx, 0, 0, r * 0.44); ctx.restore(); ctx.fill(); continue; }
           for (let i = 0; i < 5; i++) {
             const a = i / 5 * TAU - Math.PI / 2;
             const rx = px + Math.cos(a) * r * 0.34 * sq, ry = py + Math.sin(a) * r * 0.34;

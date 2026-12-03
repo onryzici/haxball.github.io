@@ -182,6 +182,26 @@
     bumper() { tone('square', 520, 780, 0.09, 0.1); },
     chaos() { [440, 554, 659, 880].forEach((f, i) => tone('square', f, f, 0.12, 0.07, ctx && ctx.currentTime + i * 0.1)); roar(0.6, 1.5); },
     pop() { tone('sine', 500, 900, 0.08, 0.12); },
+    // Avrupa gecesi marşı: yavaş açılan koro akorları, finalde bir akor daha
+    anthem(final) {
+      if (!ctx) return;
+      const t0 = ctx.currentTime + 0.05;
+      const chords = [[196, 247, 294, 392], [220, 277, 330, 440], [247, 311, 370, 494], [294, 370, 440, 587]];
+      if (final) chords.push([392, 494, 587, 784]);
+      chords.forEach((ch, i) => {
+        const t = t0 + i * 0.62, dur = i === chords.length - 1 ? 1.8 : 0.75;
+        for (const f of ch) for (const [type, det] of [['triangle', 0], ['sine', 3]]) {
+          const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.035, t + 0.18);
+          g.gain.setValueAtTime(0.035, t + dur - 0.2);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+        }
+      });
+      roar(0.35, 3);
+    },
     ui() { tone('sine', 880, 660, 0.08, 0.12); },
     uiOk() { tone('sine', 660, 990, 0.12, 0.14); },
     tick() { tone('sine', 1000, 1000, 0.06, 0.12); },

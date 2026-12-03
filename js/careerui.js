@@ -2208,6 +2208,7 @@
     const Cr = C(), u = Cr.upcoming(), p = Cr.player();
     if (!u || !u.fx) { ui.view = 'hub'; return vHub(); }
     const plays = u.role === 'start' || u.role === 'sub';
+    const euro = u.fx.comp === 'euro';
     const first = isFirstLeagueMatch(Cr.state(), u);
     const moments = TP.CxMoments;
     const preferMoments = moments?.mode() === 'moments';
@@ -2243,10 +2244,10 @@
         <small>${t ? t.row.pos + '. sıra · ' : ''}Güç ${c.rating}${u.meSide === i ? ' · <em>Senin takımın</em>' : ''}</small></div>`;
     return topbar(first ? 'İlk Maç Hazırlığı' : 'Maç Önü', u.compName + ' · ' + u.round) + `<main class="ka-main">
       <div class="ka-pmx">
-        <section class="ka-pmx-hero" style="--hc:${esc(u.home.c1)};--ac:${esc(u.away.c1)}${prematchArt(u)}">
-          <div class="ka-pmx-meta"><span>${esc(u.compName)} · ${esc(u.round)}</span><span>${u.meSide === 0 ? 'İç saha' : 'Deplasman'}</span>${u.derby ? '<span class="red">Derbi</span>' : ''}${u.allowDraw === false ? '<span class="y">Eleme</span>' : ''}</div>
+        <section class="ka-pmx-hero${euro ? ' euro' + (u.round === 'Final' ? ' final' : '') : ''}" style="--hc:${esc(u.home.c1)};--ac:${esc(u.away.c1)}${prematchArt(u)}">
+          <div class="ka-pmx-meta"><span${euro ? ' class="cup"' : ''}>${euro ? '★ ' : ''}${esc(u.compName)} · ${esc(u.round)}</span><span>${u.meSide === 0 ? 'İç saha' : 'Deplasman'}</span>${u.derby ? '<span class="red">Derbi</span>' : ''}${u.allowDraw === false ? '<span class="y">Eleme</span>' : ''}</div>
           <div class="ka-pmx-vs">${side(u.home, tableRowOf(u.home.id), 0)}
-            <div class="ka-pmx-fmt"><b>${u.fmt}v${u.fmt}</b>${u.allowDraw ? '' : '<small>Altın gol</small>'}</div>
+            <div class="ka-pmx-fmt">${euro ? '<img class="ka-pmx-cup" src="assets/trophy/tro-euro.webp" alt="" draggable="false">' : ''}<b>${u.fmt}v${u.fmt}</b>${u.allowDraw ? '' : '<small>Altın gol</small>'}</div>
             ${side(u.away, tableRowOf(u.away.id), 1)}</div>
         </section>
         <section class="ka-pmx-brief">
