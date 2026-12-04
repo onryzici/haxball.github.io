@@ -433,10 +433,11 @@
     const offers = C.offers();
     const cur = s.club ? { club: C.club(s.club), contract: s.contract } : null;
     const left = 24 - hour;
+    const next = !day && C.todos()[0];
     const action = day
       ? offers.length ? `<button class="btn primary big-go" data-a="advanceDeadline" data-autofocus>${icon('stopwatch')} Bir Saat İlerle</button>`
         : `<button class="btn primary big-go" data-a="advanceToOffer" data-autofocus>${icon('fast')} Sonraki Teklife İlerle</button>`
-      : `<button class="btn primary big-go" data-a="nextMatch" data-autofocus>Sıradaki Maç →</button>`;
+      : `<button class="btn primary big-go" data-a="nextMatch" data-autofocus>${esc(next ? 'Devam: ' + next.label : 'Sıradaki Maç')} →</button>`;
     const signed = s.contract?.fresh && s.contract.signed === s.season;
     const emptyMsg = !day ? ['Pencere kapandı', `Transfer dönemi sona erdi. Bir sonraki pencereye kadar ${s.club ? 'mevcut kulübünle' : 'serbest oyuncu olarak'} devam ediyorsun.`]
       : signed ? ['İmza atıldı', 'Yeni sözleşmen hazır. Pencere kapanana kadar başka teklif gelmeyecek.']

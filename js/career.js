@@ -30,10 +30,10 @@
 //                                    trust,injury,deck,cards,slots,tokens,form,formAvg,value,wage,contract,clubId,perkFx }
 //   attrCost(k), canUpgrade(k), upgradeAttr(k) -> {ok,msg}
 //   unlockCard(key) -> {ok,msg}, toggleCard(key) -> {ok,msg}
-//   setTraining(id), trainingDrillSpec(), submitTrainingDrill(appResult) -> {bonus,text}
+//   setTraining(id), trainingDrillSpec(), submitTrainingDrill(appResult) -> {bonus,text}, simulateTrainingDrill() -> {score,bonus}|null
 //   buyPerk(id), sellPerk(id) -> {ok,msg}  (basamaklı kategoride eski eşya resale payıyla satılır)
 //   perkNetPrice(pk), perkTradeIn(pk) -> {pk,value}|null   player().perkCost / perkIncome = haftalık gider / yatırım geliri
-//   setOption(k, v)  (matchTime 120..300)
+//   setOption(k, v)  (matchTime 120..300, drillTodo: Devam haftalık antrenmana uğrar mı)
 // Transfer & sözleşme
 //   offers() -> [teklif], acceptOffer(id), rejectOffer(id), offerInterest(o) -> {lv,label}
 //   dealTerms(id, 'wage'|'role'|'years', level) -> {wage,role,years,zone,tries,speed,walk}, openDeal(id, what, level), closeDeal(id, won) -> {ok,msg,offer,withdrawn}
@@ -41,6 +41,9 @@
 // Gelen kutusu
 //   inbox() (yeni -> eski), unread(), markRead(id), markAllRead(), answer(id, idx) -> {ok,msg}  (m.applied = [{k,from,to}])
 //   choiceEffects(fx) -> [{ k, delta, from, to, gain, short }]  (cevap önizlemesi, 0..100 sınırıyla), effectText(list)
+// Devam sırası
+//   todos(withSkipped) -> [{ key, lv:'must'|'should', label, n, tab, go:{a,...}, alt:{a,label}?, hint, warn, expiring, skipped }]  (önce zorunlular)
+//   skipTodo(key) -> bool (yalnız 'should'), expiringWithin(hafta) -> o sürede düşecek soru sayısı
 // Tablolar / takvim
 //   table(lid) -> [{ id,name,short,p,w,d,l,gf,ga,gd,pts,form,me,zone }], leagues() -> [lig], myLeague()
 //   calendar() -> [{ i,kind,label,compName,fx,res,mine }], played() -> bu sezon oynadığım maçlar
@@ -1621,6 +1624,14 @@
     save();
     return { bonus: S.p.trainBonus, text: `${sc} puan · bu haftaki antrenman verimi ×${S.p.trainBonus.toFixed(2)}` };
   }
+  // mini oyunu oynamadan antrenman: puan iki zarla gelir (1–7, çoğunlukla 3–5 → verim ×1,1–×1,9, ortalama ×1,5).
+  // 8 puanlık tam verim (×2) yalnız oynayarak alınır.
+  function simulateTrainingDrill() {
+    if (!S || !trainingDef(S.p.training).drill || S.p.injury || S.p.drillDone === S.week + S.season * 100) return null;
+    const score = Math.round((1 + rnd() * 3 + rnd() * 3) * 10) / 10;
+    submitTrainingDrill({ drillScore: score });
+    return { score, bonus: S.p.trainBonus };
+  }
   // basamaklı kategoride değiştirilen eşyanın satış bedeli (net fiyatı bu kadar düşer)
   function perkTradeIn(pk) {
     const c = perkCat(pk.cat); if (!c || !c.tiered) return null;
@@ -1648,7 +1659,11 @@
     S.p.perks.splice(i, 1); S.p.money += back; save();
     return { ok: true, msg: back ? `${pk.name} satıldı · +${money(back)}` : `${pk ? pk.name : 'Harcama'} iptal edildi.` };
   }
-  function setOption(k, v) { if (k === 'matchTime') S.opt.matchTime = clamp(+v || MATCH_TIME, 60, 600); save(); }
+  function setOption(k, v) {
+    if (k === 'matchTime') S.opt.matchTime = clamp(+v || MATCH_TIME, 60, 600);
+    else if (k === 'drillTodo') S.opt.drillTodo = !!v;
+    save();
+  }
 
   // ---------------------------------------------------------------- görünümler
   function player() {
@@ -1723,6 +1738,49 @@
     for (const m of inbox()) if (m.read && !needsReply(m)) m.archived = true;
     save();
   }
+
+  // ---------------------------------------------------------------- devam sırası
+  // "Devam" düğmesi takvimi ilerletmeden önce sıradaki işe götürür (FIFA'daki bekleyen eylemler gibi).
+  // lv 'must': yapılmadan maça geçilmez · 'should': bir kez götürür, skipTodo ile geçilir. key işin o anki hâlini taşır:
+  // yeni GP ya da yeni teklif gelince anahtar değişir ve iş yeniden sorulur.
+  // go: arayüz eylemi (data-a + data-*), tab: işin yapıldığı sekme. Eklentiler use({ todos(st) {…} }) ile iş ekler.
+  const REPLY_TXT = { press: 'Basın sorusunu yanıtla', event: 'Kişisel kararını ver', agent: 'Menajer mesajını yanıtla', manager: 'Hocaya cevap ver', club: 'Kulübe cevap ver', national: 'Milli takıma cevap ver' };
+  const canAnswer = (m) => m.choices.some(c => !choiceEffects(c.fx).some(e => e.short));
+  function todos(withSkipped) {
+    if (!S || S.phase !== 'season') return [];
+    const list = [];
+    const asks = S.inbox.filter(m => !m.archived && needsReply(m)).sort((a, b) => (a.ttl || 99) - (b.ttl || 99) || a.id - b.id);
+    const must = asks.filter(canAnswer), m = must[0] || asks[0];
+    if (m) list.push({ key: 'msg:' + m.id, lv: must.length ? 'must' : 'should', n: asks.length, tab: 'inbox', go: { a: 'openMsg', id: m.id },
+      label: asks.length > 1 ? asks.length + ' mesajı yanıtla' : REPLY_TXT[m.type] || 'Mesajı yanıtla', expiring: m.ttl === 1, warn: 'Yanıt bekleyen mesaj var' });
+    const offs = S.offers.filter(o => o.kind !== 'trial');
+    if (offs.length) list.push({ key: 'offer:' + offs.map(o => o.id).join(','), lv: 'should', n: offs.length, tab: 'transfer', go: { a: 'todoOffer', id: offs[0].id },
+      label: offs.length > 1 ? offs.length + ' teklifi incele' : offs[0].kind === 'renew' ? 'Uzatma teklifini incele' : 'Teklifi incele', warn: 'Bekleyen teklif var',
+      hint: 'Teklifler Transfer sekmesinde bekliyor. Kabul etmezsen bir süre sonra düşebilir.' });
+    const stamp = S.week + S.season * 100;
+    if (S.opt.drillTodo !== false && trainingDef(S.p.training).drill && !S.p.injury && S.p.drillDone !== stamp)
+      list.push({ key: 'drill:' + stamp, lv: 'should', tab: 'train', go: { a: 'todoDrill' }, alt: { a: 'drillSim', label: 'Simüle et' }, label: 'Haftalık antrenman',
+        warn: 'Bu haftanın antrenman oyunu oynanmadı', hint: 'Mini oyunda puan topla, gelişimin ×2’ye kadar artar. Simüle edersen puan rastgele gelir.' });
+    if (S.p.dp && ATTRS.some(k => S.p.dp >= attrCost(k) && canRaise(k)))
+      list.push({ key: 'gp:' + S.p.dp, lv: 'should', n: S.p.dp, tab: 'player', go: { a: 'openStatUpgrades' }, label: S.p.dp + ' GP harca', warn: S.p.dp + ' GP harcanmadı',
+        hint: 'Statlar tablosunda bir statın yanındaki + GP düğmesine basarak harca.' });
+    for (const p of EXT) if (typeof p.todos === 'function') {
+      try { list.push(...(p.todos(extSt(p.id)) || [])); } catch (e) { console.error('[kariyer eklentisi ' + p.id + ']', e); }
+    }
+    const skip = S.todoSkip || [];
+    for (const t of list) t.skipped = t.lv !== 'must' && skip.includes(t.key);
+    const out = withSkipped ? list : list.filter(t => !t.skipped);
+    return out.sort((a, b) => (a.lv === 'must' ? 0 : 1) - (b.lv === 'must' ? 0 : 1));
+  }
+  function skipTodo(key) {
+    const t = todos().find(x => x.key === key);
+    if (!t || t.lv === 'must') return false;
+    S.todoSkip = (S.todoSkip || []).concat(key).slice(-30);
+    save();
+    return true;
+  }
+  // takvimde atlarken bu kadar hafta geçerse süresi dolacak sorular
+  function expiringWithin(weeks) { return S ? S.inbox.filter(m => needsReply(m) && !m.archived && m.ttl && m.ttl <= weeks).length : 0; }
   function careerSummary() {
     if (!S) return null;
     const cs = S.cs;
@@ -1764,9 +1822,9 @@
     newCareer, trialList, trialSpec, submitTrial, finishTrials,
     upcoming, matchSpec, matchDuration, finishWeek, simulateMyMatch, advanceToMatch, advanceTo, continueAfterCeremony, retire, canRetire, careerSummary, LEGEND_TIERS, legendInfo: () => S ? legendInfo() : null,
     player, attrCost: (k) => attrCost(k), canRaise, canUpgrade: (k) => !!S && S.p.dp >= attrCost(k) && canRaise(k), upgradeAttr, unlockCard, toggleCard,
-    trainingAgeFactor, setTraining, trainingDrillSpec, submitTrainingDrill, buyPerk, sellPerk, perkNetPrice, perkTradeIn, setOption, training: () => trainingDef(S.p.training),
+    trainingAgeFactor, setTraining, trainingDrillSpec, submitTrainingDrill, simulateTrainingDrill, buyPerk, sellPerk, perkNetPrice, perkTradeIn, setOption, training: () => trainingDef(S.p.training),
     offers, acceptOffer, rejectOffer, offerInterest, dealTerms, openDeal, closeDeal, requestTransfer, value: () => valueOf(), windowOpen: () => !!S && windowOpen(),
-    inbox, inboxMessages, unread, markRead, markAllRead, archiveReadMessages, answer, choiceEffects: (fx) => S ? choiceEffects(fx) : [], effectText,
+    inbox, inboxMessages, unread, markRead, markAllRead, archiveReadMessages, answer, todos, skipTodo, expiringWithin, choiceEffects: (fx) => S ? choiceEffects(fx) : [], effectText,
     table, leagues, myLeague, calendar, played, euroInfo, tourInfo, cupInfo, cups, nationInfo, weekLabel: (i) => weekLabel(i), weekDate: (i) => weekDate(i),
     matchRating, // test/yardımcı
     // eklenti API'si

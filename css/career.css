@@ -877,6 +877,26 @@ body:has(#careerScreen:not(.hidden) .ka-post-footer) #toast { bottom: 84px; }
 #careerScreen .ka-tgame-d { grid-column: 2 / -1; margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--ka-dim); }
 #careerScreen .ka-tgame-d span { display: block; margin-top: 4px; font-weight: 800; color: var(--ka-ink); }
 #careerScreen .ka-tmini-lead, #careerScreen .ka-tweek-lead { margin: -4px 0 12px; font-size: 14px; line-height: 1.45; color: var(--ka-dim); }
+#careerScreen .ka-tsim { display: flex; align-items: center; gap: 10px; margin: -4px 0 12px; }
+#careerScreen .ka-tsim .btn { flex: none; white-space: nowrap; }
+/* antrenman simülesi: sonuç satırı ve büyüyen çubuklar */
+#careerScreen .ka-tsimres { --pc: var(--e-green); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 6px; padding: 0 0 14px; border-bottom: 1px solid var(--ka-line); }
+#careerScreen .ka-tsimres.y { --pc: #E0A100; }
+#careerScreen .ka-tsimres.r { --pc: var(--e-red); }
+#careerScreen .ka-tsimres-sc { flex: none; display: flex; align-items: baseline; gap: 3px; padding: 8px 12px; border-radius: 12px; background: var(--ka-sunk); }
+#careerScreen .ka-tsimres-sc b { font-family: var(--e-display); font-size: 34px; font-weight: 800; line-height: 1; color: var(--ka-ink); }
+#careerScreen .ka-tsimres-sc small { font-size: 13px; font-weight: 800; color: var(--ka-dim); }
+#careerScreen .ka-tsimres-m { flex: 1; min-width: 150px; display: grid; gap: 2px; }
+#careerScreen .ka-tsimres-m small { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ka-dim); }
+#careerScreen .ka-tsimres-m b { font-size: 17px; font-weight: 900; color: var(--ka-ink); }
+#careerScreen .ka-pips { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; max-width: 200px; margin-top: 4px; }
+#careerScreen .ka-pips i { height: 8px; border-radius: 2px; background: linear-gradient(to right, var(--pc) calc(var(--f) * 100%), var(--ka-sunk) 0); }
+#careerScreen .ka-tsimres.pop { animation: ka-simpop .45s ease-out 1.2s both; }
+#careerScreen .grow { animation: ka-grow 1.2s cubic-bezier(.2,.7,.2,1) .3s both; }
+@keyframes ka-grow { from { width: var(--from, 0%); } }
+@keyframes ka-simpop { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { #careerScreen .grow, #careerScreen .ka-tsimres.pop { animation: none; } }
+#careerScreen .ka-tsim small { font-size: 12px; line-height: 1.35; color: var(--ka-dim); }
 @media (max-width: 760px) {
   #careerScreen .ka-training .ka-train { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   #careerScreen .ka-training .ka-tr { padding: 9px 8px 10px; gap: 4px; }
@@ -1247,6 +1267,8 @@ body:has(#careerScreen:not(.hidden)) #version { display: none; }
 #careerScreen .ka-ban-m:hover { background: rgba(255,255,255,0.12); }
 #careerScreen .ka-go { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px; border: 0; border-radius: 12px; background: #fff; color: var(--e-navy); font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform .12s; }
 #careerScreen .ka-go:hover { transform: translateX(2px); }
+/* Devam bekleyen bir işe götürüyorsa: kalan iş sayısı */
+#careerScreen .ka-go-n { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--e-red); color: #fff; font-size: 13px; font-weight: 800; }
 #careerScreen .ka-ban-av { width: 112px; height: 112px; flex: none; }
 #careerScreen .ka-ban-xp { display: flex; align-items: center; gap: 10px; width: 320px; max-width: 100%; font-size: 13px; font-weight: 700; }
 #careerScreen .ka-ban-xp small { color: var(--e-navy-nav); font-weight: 600; white-space: nowrap; }
@@ -1687,6 +1709,10 @@ body:has(#careerScreen:not(.hidden)) #version { display: none; }
 #careerScreen .ka-todo-strip.multi .tds-n { width: 32px; height: 32px; border-radius: 10px; font-size: 18px; }
 #careerScreen .ka-todo-strip.multi b { display: inline; font-size: 15px; }
 #careerScreen .ka-todo-strip.multi .btn { margin-left: 4px; }
+/* Devam şeridi: zorunlu iş kırmızı, geçilebilir iş turuncu */
+#careerScreen .ka-todo-strip.must { background: var(--e-red); border-color: var(--e-red); color: #fff; }
+#careerScreen .ka-todo-strip.must small { color: rgba(255,255,255,0.88); }
+#careerScreen .ka-todo-strip.must .tds-n { background: #fff; color: var(--e-red); }
 
 /* gelen kutusu: cevaplı mesaj (sıkı düzen) + anlık değerler + cevap etkileri */
 #careerScreen .ka-in-sec { flex-shrink: 0; padding: 10px 6px 4px; font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ka-dim2); }
@@ -1760,6 +1786,10 @@ body:has(#careerScreen:not(.hidden)) #version { display: none; }
 #careerScreen .ka-v-prematch .ka-top { padding-inline: max(clamp(12px, 3vw, 36px), calc((100% - 1080px) / 2)); }
 #careerScreen .ka-pmx { width: min(1080px, 100%); margin-inline: auto; }
 #careerScreen .ka-pmx-eye { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--e-mute); }
+/* maç önü: Devam'da geçilen işler */
+#careerScreen .ka-pmx-warn { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+#careerScreen .ka-pmx-warn-it { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--e-acc-line, #F8D9B8); border-radius: 999px; background: var(--e-acc-soft, #FFF1E2); color: var(--e-acc-dark, #B4530B); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+#careerScreen .ka-pmx-warn-it:hover { border-color: var(--e-acc, #EF7F1A); }
 
 /* afiş: stadyum görseli iki takımın rengine boyanır */
 #careerScreen .ka-pmx-hero {

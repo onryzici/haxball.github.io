@@ -1074,6 +1074,8 @@
   }
   function nextLabel(u, S) {
     if (!u) return '';
+    const todo = !TP.CareerJourney?.deadline() && C().todos()[0];
+    if (todo) return todo.label;
     const plays = u.fx && (u.role === 'start' || u.role === 'sub');
     const first = isFirstLeagueMatch(S, u);
     return u.kind === 'end' ? 'Sezon sonu törenine geç'
@@ -1092,6 +1094,7 @@
     pills.push(p.contract ? 'Rol: ' + Cr.ROLES[p.contract.role] : 'Serbest oyuncu');
     if (TP.CareerJourney?.captain()) pills.push('Kaptan');
     const label = nextLabel(u, S);
+    const todos = TP.CareerJourney?.deadline() ? [] : Cr.todos(), rest = todos.length - 1;
     return `<section class="ka-ban ka-dark" aria-label="Kulüp">${stripes(club)}
       <div class="ka-ban-in">
         <div class="ka-ban-id">${club ? badge(club, 'ban') : '<div class="ka-noclub">?</div>'}
@@ -1102,7 +1105,7 @@
           <div class="ka-ban-meta">${u ? `<span>${ic('cal', 16)}<b>${esc(wk || '')}</b> · ${esc(mon || '')}</span>` : ''}
             <button class="ka-ban-m" data-a="tab" data-t="life" title="Bakiye">${ic('money', 16)}<b>${M(p.money)}</b></button>
             <button class="ka-ban-m" data-a="tab" data-t="train" title="Kondisyon">${ic('heart', 16)}<b>${p.fitness}</b>/100</button></div>
-          ${u ? `<button class="ka-go" data-a="nextMatch"${ui.tab === 'home' ? ' data-autofocus' : ''}>Devam: ${esc(label)} ${ic('next', 18, 3)}</button>` : ''}
+          ${u ? `<button class="ka-go${todos.length ? ' todo' : ''}" data-a="nextMatch"${ui.tab === 'home' ? ' data-autofocus' : ''}>Devam: ${esc(label)}${rest > 0 ? `<span class="ka-go-n" aria-label="Sırada ${rest} iş daha">+${rest}</span>` : ''} ${ic('next', 18, 3)}</button>` : ''}
         </div>
       </div></section>`;
   }
@@ -1161,16 +1164,35 @@
       : ({ player: tPlayer, train: tTrain, cal: tCal, table: tTable, inbox: tInbox, transfer: tTransfer, life: tLife, career: tCareer, settings: tSettings }[ui.tab] || tHome)(playerActions);
     if (!extTab && ui.tab === 'career') body += extSlot(ui.tab, { u });
     const banner = extTab?.banner === false || ui.tab === 'life' ? '' : ui.tab === 'player' ? playerBanner() : clubBanner(u);
-    // rozetin sebebi: rozetli sekmede en üstte ne yapılacağını söyleyen şerit
+    // rozetin sebebi: rozetli sekmede en üstte ne yapılacağını söyleyen şerit.
+    // Devam düğmesiyle gelindiyse o işin şeridi (geçilebilirse "Şimdilik geç" ile) aynı sekmedeki rozet şeridinin yerini alır.
     const todo = [];
-    if (ui.tab === 'player' && gp) todo.push(`<div class="ka-todo-strip"><span class="tds-n">${gp}</span><span class="tds-tx"><b>${gp} gelişim puanın (GP) var</b><small>Aşağıdaki Statlar tablosunda bir statın yanındaki <em>+ GP</em> düğmesine basarak harca.</small></span><button class="btn primary small" data-a="openStatUpgrades">Statlara git</button></div>`);
+    const devam = ui.todo && Cr.todos().find(t => t.key.split(':')[0] === ui.todo && t.tab === ui.tab);
+    if (devam) todo.push(devamStrip(devam));
+    if (ui.tab === 'player' && gp && !devam) todo.push(`<div class="ka-todo-strip"><span class="tds-n">${gp}</span><span class="tds-tx"><b>${gp} gelişim puanın (GP) var</b><small>Aşağıdaki Statlar tablosunda bir statın yanındaki <em>+ GP</em> düğmesine basarak harca.</small></span><button class="btn primary small" data-a="openStatUpgrades">Statlara git</button></div>`);
     // Özellikler: ÖP ve kart işi tek ince şeritte; düğmeler sekmeye gitmekle kalmaz, ilgili öğeyi seçip eylem düğmesine odaklar
     const tdItem = (n, b, btn) => `<span class="tds-it"><span class="tds-n">${n}</span><b>${b}</b>${btn}</span>`;
-    if (ui.tab === 'cxtraits' && (op || ready.length)) todo.push(`<div class="ka-todo-strip multi">${[
+    if (ui.tab === 'cxtraits' && (op || ready.length) && !devam) todo.push(`<div class="ka-todo-strip multi">${[
       op ? tdItem(op, 'özellik puanın (ÖP) var', `<button class="btn primary small" data-a="cxtrGo" data-s="tree" data-id="${esc(unlock)}">Özellik aç</button>`) : '',
       ready.length ? tdItem(ready.length, `yetenek kartı yükseltmeye hazır`, `<button class="btn primary small" data-a="cxtrGo" data-s="cards" data-k="${esc(ready[0])}">Kartı yükselt</button>`) : '',
     ].join('')}</div>`);
     return `<div class="ka-shell">${side}<main class="ka-main ka-hub-main ka-t-${esc(ui.tab)}">${banner}${extSlot('band', { u })}${todo.join('')}<div class="ka-hub-body">${body}</div></main></div>`;
+  }
+
+  function devamStrip(t) {
+    const must = t.lv === 'must';
+    const why = must ? (t.expiring ? 'Cevap vermezsen bu soru bu hafta düşer.' : 'Maça geçmeden önce bunu yapmalısın.') : t.hint || 'İstersen şimdilik geçip devam edebilirsin.';
+    return `<div class="ka-todo-strip devam${must ? ' must' : ''}" role="status"><span class="tds-n">${t.n || '!'}</span>
+      <span class="tds-tx"><b>${esc(t.label)}</b><small>${esc(why)}</small></span>
+      ${t.alt ? `<button class="btn primary small" data-a="${esc(t.alt.a)}">${esc(t.alt.label)}</button>` : ''}
+      ${must ? '' : `<button class="btn ghost small" data-a="todoSkip" data-k="${esc(t.key)}">Şimdilik geç ${ic('next', 14, 3)}</button>`}</div>`;
+  }
+  // Devam'ın götürdüğü iş: ui.todo türü ('msg', 'gp'…) tutar, aynı türün sıradaki işi de şeridi gösterir
+  function goTodo(t) {
+    ui.todo = t.key.split(':')[0];
+    const dataset = {};
+    for (const k in t.go) if (k !== 'a') dataset[k] = String(t.go[k]);
+    ACT[t.go.a]?.({ dataset });
   }
 
   // ---------------- Ana Sayfa (Özet)
@@ -1473,10 +1495,13 @@
       <b>${d.up > 0 ? `${d.a0} → <em>${d.a1}</em>` : d.a1}</b><small>${d.up > 0 ? `+${d.up} puan` : `+${pctTxt(d.to - d.from)}`}</small></div>`).join('')}</div>`;
   }
   // beklenen kazanç çubuğu: mevcut ilerleme + hızlı antrenman + mini oyun (en fazla)
-  function projBar(cur, quick, best) {
+  // fromQuick verilirse "bu hafta" dilimi o genişlikten büyüyerek gelir (antrenman simülesi)
+  function projBar(cur, quick, best, fromQuick) {
     const c = Math.min(100, cur), q = Math.min(100 - c, quick), b = Math.min(100 - c - q, Math.max(0, best - quick));
-    return `<div class="ka-proj"><i class="c" style="width:${c.toFixed(1)}%"></i><i class="q" style="width:${q.toFixed(1)}%"></i><i class="b" style="width:${b.toFixed(1)}%"></i></div>`;
+    const grow = fromQuick == null ? '' : ` grow" style="--from:${Math.min(q, fromQuick).toFixed(1)}%;`;
+    return `<div class="ka-proj"><i class="c" style="width:${c.toFixed(1)}%"></i><i class="q${grow || '" style="'}width:${q.toFixed(1)}%"></i><i class="b" style="width:${b.toFixed(1)}%"></i></div>`;
   }
+  const SIM_TIER = [[2.5, 'Kötü geçti', 'r'], [4, 'Ortalama geçti', 'y'], [5.5, 'İyi geçti', 'g'], [Infinity, 'Çok iyi geçti', 'g']];
   function tTrain() {
     const Cr = C(), S = Cr.state(), p = Cr.player(), T = (TP.CareerData && TP.CareerData.TRAINING) || [];
     const cur = Cr.training();
@@ -1484,6 +1509,10 @@
     const played = S.p.drillDone === S.week + S.season * 100;
     const q = trainCalc(cur, 1), best = trainCalc(cur, 2), now = trainCalc(cur, bonusNow);
     const shown = played ? now : q;
+    // simüle edildiyse sonuç satırı; hemen ardından gelen ilk çizimde çubuklar hızlı antrenmandan büyür
+    const sim = played && ui.simRes?.stamp === S.week + S.season * 100 ? ui.simRes : null;
+    const anim = !!(sim && ui.trainAnim);
+    ui.trainAnim = false;
     // odak kartları: her kartta ilgili stat ve ilerlemesi
     const cards = T.map(t => {
       const on = p.training === t.id;
@@ -1505,9 +1534,23 @@
           : x.lvl ? `<span class="ka-ttag up">${p.attr[x.k]} → ${p.attr[x.k] + 1}</span>`
           : `<span class="ka-ttag">+1 · ~${x.weeks} hf</span>`;
         return `<div class="ka-trow2"><div class="ka-trow2-h"><b>${esc(Cr.ATTR_NAMES[x.k])} <span>${p.attr[x.k]}</span></b>${tag}</div>
-          ${projBar(x.from, x.pct, played ? x.pct : b.pct)}</div>`;
+          ${projBar(x.from, x.pct, played ? x.pct : b.pct, anim ? q.per.find(y => y.k === x.k).pct : null)}</div>`;
       }).join('');
-      week = `${rows}
+      let simLine = '';
+      if (sim) {
+        const [, tier, cls] = SIM_TIER.find(([max]) => sim.score < max);
+        const sc = String(sim.score).replace('.', ',');
+        // 8 dilim: her biri 1 puan, son dilim kısmen dolar
+        const pips = Array.from({ length: 8 }, (_, i) => `<i style="--f:${Math.max(0, Math.min(1, sim.score - i)).toFixed(2)}"></i>`).join('');
+        // hızlı antrenmana göre fazladan ilerleme, stat başına
+        const extra = shown.per.map(x => [x, x.pct - q.per.find(y => y.k === x.k).pct]).filter(([, d]) => d > 0.05)
+          .map(([x, d]) => chip('Fazladan', `${Cr.ATTR_NAMES[x.k]} +${pctTxt(d)}`, 'g', `Hızlı antrenmana göre ${Cr.ATTR_NAMES[x.k]} fazladan ${pctTxt(d)} ilerler`)).join('');
+        simLine = `<div class="ka-tsimres ${cls}${anim ? ' pop' : ''}">
+          <div class="ka-tsimres-sc" aria-label="8 üzerinden ${sc} puan"><b>${sc}</b><small>/ 8</small></div>
+          <div class="ka-tsimres-m"><small>Simülasyon</small><b>${tier}</b><span class="ka-pips" aria-hidden="true">${pips}</span></div>
+          <div class="ka-tchips">${chip('Verim', xTxt(sim.bonus), '', 'Bu haftanın antrenman verimi')}${extra}</div></div>`;
+      }
+      week = `${simLine}${rows}
         <div class="ka-legend-row"><span><i class="c"></i>Şimdi</span><span><i class="q"></i>Bu hafta</span>${played ? '' : '<span><i class="b"></i>Mini oyunla</span>'}</div>
         <div class="ka-tchips">${chip('XP', '+' + shown.xp, '', 'Deneyim')}${chip('Kondisyon', '−' + Math.abs(shown.fit), q.fitF < 1 ? 'r' : '', 'Kondisyon: ' + p.fitness + '/100')}${q.fitF < 1 ? '<span class="ka-ttag warn">Yorgunsun: verim yarıda</span>' : ''}</div>`;
     }
@@ -1520,7 +1563,7 @@
       return `<div class="ka-tgame ${done ? 'done' : ''}">
         <span class="ic">${g.icon}</span><span class="ka-tgame-t"><b>${esc(g.name)}</b><small>${g.sec} sn</small></span>
         <p class="ka-tgame-d">${esc(g.goal)}<span>⭐ ${esc(g.pts)}</span></p>
-        ${done ? `<span class="ka-ttag up">✓ ${xTxt(bonusNow)}</span>`
+        ${done ? `<span class="ka-ttag up"${sim ? ' title="Simüle edildi"' : ''}>${sim ? 'Simüle' : '✓'} ${xTxt(bonusNow)}</span>`
           : `<button class="btn ${i === 0 && !played ? 'primary' : ''} small" data-a="drill"${i ? ` data-id="${kind}"` : ''} aria-label="${esc(g.name)} ${played ? 'dene' : 'oyna'}"${can ? '' : ' disabled'}>▶ ${played ? 'Dene' : 'Oyna'}</button>`}
       </div>`;
     }).join('');
@@ -1528,7 +1571,8 @@
     const miniBox = kinds.length ? `<section class="ka-card ka-tr-mini">
       <div class="ka-profile-head"><h3>Mini oyun</h3>${hint('drill', 'Mini oyun', 'Haftada bir mini oyun sayılır: ilk oynadığın oyunun puanı bu haftanın verimini belirler. 8 puan = ×2. Sonrakiler deneme olarak oynanır.')}</div>
       <p class="ka-tmini-lead">${played ? 'Bu haftanın oyunu bitti. Diğerlerini deneme olarak oynayabilirsin.' : 'Birini seç ve puan topla: bu haftaki gelişimin ×2’ye kadar artar.'}</p>
-      <div class="ka-tverim"><span>Verim</span><div class="ka-bar y"><i style="width:${vPct.toFixed(1)}%"></i></div><b>${xTxt(bonusNow)}</b><small>/ ×2</small></div>
+      ${played || p.injury ? '' : `<div class="ka-tsim"><button class="btn ghost small" data-a="drillSim">${ic('ff', 14)} Simüle et</button><small>Oynamadan geç: puan rastgele gelir, verim ×1,1 ile ×1,9 arası.</small></div>`}
+      <div class="ka-tverim"><span>Verim</span><div class="ka-bar y"><i${anim ? ' class="grow"' : ''} style="width:${vPct.toFixed(1)}%"></i></div><b>${xTxt(bonusNow)}</b><small>/ ×2</small></div>
       <div class="ka-tgames">${games}</div>
     </section>` : '';
     const last = ui.lastTrain && ui.lastTrain.diff && ui.lastTrain.diff.length
@@ -1618,7 +1662,8 @@
       body = `<div class="ka-cdt-evt">${ic(ev[0], 30)}<div><b>${esc(ev[2] || ev[1])}</b><small>${esc(it.compName || '')}</small></div></div>`;
     }
     let act = '';
-    if (it.now) act = `<button class="btn primary big-go" data-a="nextMatch">${x && !x.pl ? 'Maça hazırlan' : 'Devam et'} ${ic('next', 18)}</button>`;
+    const todo = it.now && !TP.CareerJourney?.deadline() && Cr.todos()[0];
+    if (it.now) act = `<button class="btn primary big-go" data-a="nextMatch">${esc(todo ? 'Devam: ' + todo.label : x && !x.pl ? 'Maça hazırlan' : 'Devam et')} ${ic('next', 18)}</button>`;
     else if (!it.past) {
       const span = cal.filter(c => c.i >= S.week && c.i < it.i), nfx = span.filter(c => c.fx).length;
       act = `<p class="ka-muted">${span.length} hafta ilerlenecek${nfx ? ` · aradaki <b>${nfx} maç</b> simüle edilir` : ''}. Sakatlık ya da yeni bir teklif gelirse ilerleme durur; yanıt bekleyen mesajlar gelen kutunda kalır.</p>
@@ -2177,6 +2222,9 @@
     return `<div class="ka-col ka-settings">
       <section class="ka-card"><div class="ka-profile-head"><h3>Maç süresi</h3></div>
         <div class="seg">${[120, 180, 240, 300].map(t => `<button class="${S.opt.matchTime === t ? 'on' : ''}" data-a="optTime" data-v="${t}" aria-pressed="${S.opt.matchTime === t}">${t / 60} dk</button>`).join('')}</div></section>
+      <section class="ka-card"><div class="ka-profile-head"><h3>Devam düğmesi</h3></div>
+        <p class="ka-muted">Devam, maça geçmeden önce bekleyen işlere (yanıt bekleyen mesaj, teklif, harcanmamış puan) götürür. Haftalık antrenman oyunu da bu sıraya girsin mi?</p>
+        <div class="seg">${[[true, 'Antrenmana uğrasın'], [false, 'Antrenmanı atlasın']].map(([v, t]) => { const on = (S.opt.drillTodo !== false) === v; return `<button class="${on ? 'on' : ''}" data-a="optDrillTodo" data-v="${v ? 1 : ''}" aria-pressed="${on}">${t}</button>`; }).join('')}</div></section>
       ${extSlot('settings', {})}
       <section class="ka-card"><div class="ka-profile-head"><h3>Kariyer kaydı</h3></div>
         <div class="ka-row"><button class="btn ghost" data-a="toSlots">Kayıt yuvalarına dön</button>
@@ -2239,6 +2287,12 @@
         <div class="ka-pmx-tl-n"><span>0'</span><span>45'</span><span>90'</span></div>
         <b>${from ? `${from}' oyuna giriş` : 'Başlama düdüğü'}</b></div>`;
     const rival = extSlot('prematch', { u, plays });
+    // Devam'da geçilen işler: oynamadan önce hatırlatma çipleri (dokununca işe gider)
+    const warns = plays ? Cr.todos(true).filter(t => t.lv !== 'must' && t.warn && t.tab !== 'transfer') : [];
+    const warnRow = warns.length ? `<div class="ka-pmx-warn" role="note">${warns.map(t => {
+      const data = Object.keys(t.go).filter(k => k !== 'a').map(k => ` data-${k}="${esc(String(t.go[k]))}"`).join('');
+      return `<button class="ka-pmx-warn-it" data-a="${esc(t.go.a)}"${data}>${ic('bolt', 14)}${esc(t.warn)}</button>`;
+    }).join('')}</div>` : '';
     const side = (c, t, i) => `<div class="ka-pmx-side">${badge(c, 'ka-pmx-crest')}<b>${esc(c.name)}</b>
         <small>${t ? t.row.pos + '. sıra · ' : ''}Güç ${c.rating}${u.meSide === i ? ' · <em>Senin takımın</em>' : ''}</small></div>`;
     return topbar(first ? 'İlk Maç Hazırlığı' : 'Maç Önü', u.compName + ' · ' + u.round) + `<main class="ka-main">
@@ -2263,7 +2317,7 @@
           </div>
           ${goals ? `<div class="ka-pmx-goals">${goals}</div>` : ''}
           <div class="ka-pmx-play">
-            <small class="ka-pmx-eye">Nasıl oynamak istersin?</small>
+            ${warnRow}<small class="ka-pmx-eye">Nasıl oynamak istersin?</small>
             ${plays ? `<div class="ka-pmx-modes">${modes}</div>` : '<button class="btn primary big-go" data-a="weekGo" data-autofocus>Maç Sonucuna Geç →</button>'}
           </div>
         </section>
@@ -2504,8 +2558,11 @@
     simMatch: () => { sfx(); afterWeek(C().simulateMyMatch()); },
     weekGo: () => { sfx(); afterWeek(C().finishWeek(null)); },
     nextMatch: () => {
+      const todo = !TP.CareerJourney?.deadline() && C().todos()[0];
+      if (todo) { goTodo(todo); return; }
       sfx();
       ui.tab = 'home';
+      ui.todo = null;
       if (TP.CareerJourney?.deadline()) { go('transferDeadline'); return; }
       const reps = C().advanceToMatch();
       const u = C().upcoming();
@@ -2527,6 +2584,14 @@
       }
       go('hub');
     },
+    todoOffer: (b) => { sfx(); go('hub', { tab: 'transfer', offerSel: +b.dataset.id }); },
+    todoDrill: () => {
+      sfx();
+      go('hub', { tab: 'train' });
+      const b = $root().querySelector('.ka-tr-mini [data-a="drill"]:enabled');
+      if (b) { b.scrollIntoView({ block: 'center', behavior: 'smooth' }); b.focus({ preventScroll: true }); }
+    },
+    todoSkip: (b) => { C().skipTodo(b.dataset.k); ACT.nextMatch(); },
     calDay: (b) => {
       sfx(); ui.calDay = +b.dataset.i;
       if (b.dataset.jump) ui.calMonth = null;
@@ -2539,8 +2604,10 @@
       const Cr = C(), i = +b.dataset.i, S = Cr.state(), it = Cr.calendar().find(c => c.i === i);
       if (!it) return;
       const n = Cr.calendar().filter(c => c.i >= S.week && c.i < i && c.fx).length;
-      if (!n) { ACT.calGo(b); return; }
-      confirmBox(`${it.date.d} ${AYLAR[it.date.m]} tarihine ilerle?`, `Aradaki ${n} maç simüle edilecek; sahadaysan performansın otomatik hesaplanır. Bu geri alınamaz.`, 'calGo', 'İlerle', `data-i="${i}"`);
+      const lost = Cr.expiringWithin(i - S.week);
+      if (!n && !lost) { ACT.calGo(b); return; }
+      const parts = [n ? `Aradaki ${n} maç simüle edilecek; sahadaysan performansın otomatik hesaplanır.` : '', lost ? `Cevaplamadığın ${lost} soru bu sürede düşecek.` : '', 'Bu geri alınamaz.'];
+      confirmBox(`${it.date.d} ${AYLAR[it.date.m]} tarihine ilerle?`, parts.filter(Boolean).join(' '), 'calGo', 'İlerle', `data-i="${i}"`);
     },
     calGo: (b) => {
       sfx();
@@ -2609,6 +2676,17 @@
         drillResultModal(tr, spec.drill, res);
       });
     },
+    // sonuç penceresi yok: antrenman sekmesinde çubuklar büyür, üstte ne kadar iyi geçtiği yazar
+    drillSim: () => {
+      const r = C().simulateTrainingDrill();
+      if (!r) return;
+      sfx(true);
+      const S = C().state();
+      ui.simRes = { stamp: S.week + S.season * 100, score: r.score, bonus: r.bonus };
+      ui.trainAnim = true;
+      go('hub', { tab: 'train' });
+      $root().querySelector('.ka-tweek')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    },
     lifeCat: (b) => { ui.lifeCat = b.dataset.k; ui.lifeFx = null; sfx(); render(); },
     lifeFx: (b) => { const k = b.dataset.k || null; ui.lifeFx = ui.lifeFx === k ? null : k; sfx(); render(); },
     buyPerk: (b) => {
@@ -2673,6 +2751,7 @@
       queueMicrotask(() => ($root().querySelector('.ka-inmsg .ka-choice:enabled') || $root().querySelector('.ka-inrow.sel'))?.focus({ preventScroll: true }));
     },
     optTime: (b) => { C().setOption('matchTime', +b.dataset.v); sfx(); render(); },
+    optDrillTodo: (b) => { C().setOption('drillTodo', !!b.dataset.v); sfx(); render(); },
   };
   function readWizName() { const el = document.getElementById('crName'); if (el && ui.wiz) ui.wiz.name = el.value.slice(0, 14); }
   function onClick(e) {
