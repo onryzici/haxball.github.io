@@ -132,7 +132,7 @@
     { id: 'lig1', ic: '🥇', n: 'Zirvenin Sahibi', d: 'Bir 1. kademe lig şampiyonluğu kazan.', pts: 2, leg: 'dev', p: (s) => [tier1Title(s) ? 1 : 0, 1] },
     { id: 'caps25', ic: '🧣', n: 'Milli Gurur', d: 'Milli takımda 25 maça çık.', pts: 1, leg: 'eldiven', p: (s) => [tot(s).caps, 25] },
     { id: 'gol100', ic: '💎', n: 'Asırlık Golcü', d: 'Toplam 100 gole ulaş.', pts: 2, leg: 'miknatis', p: (s) => [tot(s).goals, 100] },
-    { id: 'avrupa', ic: '🌍', n: 'Avrupa Fatihi', d: 'Avrupa kupasını kazan.', pts: 3, leg: 'karadelik', p: (s) => [(s.trophies || []).some(t => t.kind === 'euro') ? 1 : 0, 1] },
+    { id: 'avrupa', ic: '🌍', n: 'Avrupa Fatihi', d: 'Şampiyonlar Ligi ya da Avrupa Ligi\'ni kazan.', pts: 3, leg: 'karadelik', p: (s) => [(s.trophies || []).some(t => ['euro', 'ucl', 'uel'].includes(t.kind)) ? 1 : 0, 1] },
     { id: 'turnuva', ic: '🏟️', n: 'Milli Kahraman', d: 'Türkiye ile bir milli turnuva kazan.', pts: 3, leg: 'kalkan', p: (s) => [(s.trophies || []).some(t => t.kind === 'intl') ? 1 : 0, 1] },
     { id: 'altintop', ic: '🏅', n: 'Altın Top', d: 'Dünyanın en iyisi seçil.', pts: 3, leg: 'zaman', p: (s) => [hasAward(s, 'ballon', 'Altın Top') ? 1 : 0, 1] },
     { id: 'ovr85', ic: '🌟', n: 'Dünya Yıldızı', d: 'Genel gücünü 85\'e çıkar.', pts: 2, p: (s) => [Math.max(s.p.peak || 0, I().ovr()), 85] },

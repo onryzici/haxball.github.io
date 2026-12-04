@@ -338,15 +338,19 @@
   }
   // Avrupa gecesi: skorbord kılığı, turnuva/tur şeridi, başlama kartı ve marş
   function showVenue(v, names) {
-    const hudEl = $('hud'), intro = $('venueIntro');
-    hudEl.classList.toggle('venue-euro', !!v); hudEl.classList.toggle('venue-final', !!(v && v.final));
+    const hudEl = $('hud'), intro = $('venueIntro'), uel = !!(v && v.comp === 'uel');
+    hudEl.classList.toggle('venue-euro', !!v); hudEl.classList.toggle('venue-ucl', !!v && !uel); hudEl.classList.toggle('venue-uel', uel);
+    hudEl.classList.toggle('venue-final', !!(v && v.final));
     intro.classList.remove('on');
     if (!v) { $('sbComp').textContent = ''; return; }
-    $('sbComp').textContent = '★ ' + [v.name, v.round].filter(Boolean).join(' · ') + ' ★';
-    $('viName').textContent = v.name || ''; $('viRound').textContent = v.round || '';
+    const tag = uel ? '●' : '★';
+    $('sbComp').textContent = tag + ' ' + [v.name, v.round].filter(Boolean).join(' · ') + ' ' + tag;
+    $('viImg').src = 'assets/trophy/tro-' + (uel ? 'uel' : 'ucl') + '.webp';
+    $('viName').textContent = (v.name || '') + (v.final && v.stadium ? ' · ' + v.stadium : '');
+    $('viRound').textContent = v.round || '';
     $('viTeams').textContent = names ? names.join('  —  ') : '';
     void intro.offsetWidth; intro.classList.add('on');
-    A.anthem(!!v.final);
+    A.anthem(uel ? 'uel' : 'ucl', !!v.final);
   }
   function goalBanner(e) {
     const cs = matchChars;
@@ -1985,7 +1989,7 @@
       }
     }
     const field = spec.fmt;
-    const venue = spec.comp === 'euro' ? { kind: 'euro', name: spec.compName, round: spec.round, final: spec.round === 'Final' } : null;
+    const venue = spec.comp === 'euro' ? { kind: 'euro', comp: TP.euroKey(spec.cid, spec.compName), name: spec.compName, round: spec.round, final: spec.round === 'Final', stadium: spec.stadium || '' } : null;
     const opts = { time: drill ? (drill.time || 45) : spec.time, goals: 0, theme: venue ? 'gece' : pickTheme(), venue, map: 'klasik', chaos: false, field,
       mods, startScore: spec.startScore, allowDraw: drill ? true : !!spec.allowDraw, drill: !!drill, goalPause: drill ? 70 : undefined,
       teamNames: [spec.home.name, spec.away.name], kickoff: drill ? 0 : undefined };

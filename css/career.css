@@ -1778,7 +1778,7 @@ body:has(#careerScreen:not(.hidden)) #version { display: none; }
 /* Avrupa gecesi: lacivert örtü, yıldız serpintisi, gümüş kupa rozeti; finalde altın */
 #careerScreen .ka-pmx-hero.euro { --cup: #c9d4e8; --cup-ink: #0b1b4d; }
 #careerScreen .ka-pmx-hero.euro.final { --cup: #e7b64a; --cup-ink: #3a2706; }
-#careerScreen .ka-pmx-hero.euro::before {
+#careerScreen .ka-pmx-hero.euro.ucl::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(circle, rgba(255,255,255,0.55) 0 1px, transparent 1.6px) 0 0 / 34px 34px,
@@ -1787,6 +1787,13 @@ body:has(#careerScreen:not(.hidden)) #version { display: none; }
 }
 #careerScreen .ka-pmx-hero.euro { box-shadow: inset 0 0 0 2px var(--cup); }
 #careerScreen .ka-pmx-meta .cup { background: var(--cup); border-color: transparent; color: var(--cup-ink); font-weight: 800; letter-spacing: .5px; }
+#careerScreen .ka-pmx-hero.uel { --cup: #ff6900; --cup-ink: #0d0d0f; }
+#careerScreen .ka-pmx-hero.uel.final { --cup: #ff8a2a; }
+#careerScreen .ka-pmx-hero.euro.uel::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 70% 35% at 50% 105%, rgba(255,105,0,0.35), transparent), linear-gradient(180deg, rgba(13,13,15,0.82), rgba(13,13,15,0.3) 38%, rgba(13,13,15,0.5) 70%, rgba(8,8,10,0.92));
+}
+#careerScreen .ka-comp-ic { width: 18px; height: 18px; margin: -2px 6px -4px 0; vertical-align: -4px; }
 #careerScreen .ka-pmx-cup { width: 64px; height: 64px; margin-bottom: -4px; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.55)); }
 #careerScreen .ka-pmx-vs { display: grid; grid-template-columns: minmax(0, 300px) auto minmax(0, 300px); justify-content: center; align-items: center; gap: clamp(12px, 4vw, 56px); margin-top: 6px; }
 #careerScreen .ka-pmx-side { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
@@ -2283,3 +2290,46 @@ body:has(#careerScreen:not(.hidden)) #version { display: none; }
 #careerScreen .ka-paper-notes .ka-mlist li, #careerScreen .ka-paper-notes .ka-mfacts > div, #careerScreen .ka-paper-notes .ka-mstatline { background: var(--ka-surface); }
 #careerScreen .ka-paper-q .ka-rich { max-width: none; }
 #careerScreen .ka-q-h.nothumb { grid-template-columns: minmax(0, 1fr); }
+
+/* Avrupa finali kupa töreni (maç sonu) */
+#careerScreen .ka-cer {
+  --cer-a: #c9d4e8; --cer-b: #ffd76a; --cer-ink: #0b1b4d;
+  position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: clamp(14px, 3vw, 40px);
+  min-height: 210px; margin-bottom: 14px; padding: 18px clamp(18px, 4vw, 48px); overflow: hidden; border-radius: 18px;
+  background: linear-gradient(90deg, rgba(5,10,28,0.92), rgba(5,10,28,0.45) 55%, rgba(5,10,28,0.15)), var(--cer-bg, none) center / cover, linear-gradient(180deg, #14286a, #0b1b4d);
+  box-shadow: inset 0 0 0 2px var(--cer-b), 0 18px 40px rgba(0,0,0,0.35); color: #fff;
+}
+#careerScreen .ka-cer.uel { --cer-a: #ff6900; --cer-b: #ff8a2a; --cer-ink: #0d0d0f; background: linear-gradient(90deg, rgba(10,10,12,0.92), rgba(10,10,12,0.45) 55%, rgba(10,10,12,0.15)), var(--cer-bg, none) center / cover, linear-gradient(180deg, #26262c, #0d0d0f); }
+#careerScreen .ka-cer::before, #careerScreen .ka-cer::after {
+  content: ''; position: absolute; inset: -40% 0 0; pointer-events: none;
+  background: radial-gradient(circle, var(--cer-a) 0 2px, transparent 2.6px) 0 0 / 46px 52px, radial-gradient(circle, var(--cer-b) 0 2px, transparent 2.6px) 23px 26px / 46px 52px;
+  animation: cerFall 6s linear infinite; opacity: .8;
+}
+#careerScreen .ka-cer::after { background-size: 61px 67px, 61px 67px; animation-duration: 8.5s; opacity: .55; }
+@keyframes cerFall { to { transform: translateY(40%); } }
+#careerScreen .ka-cer-cup { position: relative; z-index: 1; width: clamp(130px, 16vw, 200px); height: auto; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.6)); animation: cerLift 1.2s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes cerLift { from { opacity: 0; transform: translateY(40px) scale(.8); } to { opacity: 1; transform: none; } }
+#careerScreen .ka-cer-txt { position: relative; z-index: 1; display: grid; gap: 2px; font-family: var(--e-display, 'Barlow Condensed', sans-serif); text-transform: uppercase; }
+#careerScreen .ka-cer-txt small { font-weight: 800; font-size: 15px; letter-spacing: 4px; color: var(--cer-a); }
+#careerScreen .ka-cer-txt b { font-weight: 900; font-size: clamp(44px, 7vw, 84px); line-height: .9; letter-spacing: 2px; color: var(--cer-b); text-shadow: 0 4px 18px rgba(0,0,0,0.5); }
+#careerScreen .ka-cer-txt span { font-weight: 700; font-size: 20px; letter-spacing: 1px; }
+/* tören görselinde kupa zaten ortada: metin solda, görsel sağa kayar */
+#careerScreen .ka-cer.has-bg { grid-template-columns: 1fr; min-height: 260px; background-position: 0 0, 62% 40%, 0 0; background-size: auto, cover, auto; }
+#careerScreen .ka-cer.has-bg .ka-cer-cup { display: none; }
+@media (prefers-reduced-motion: reduce) { #careerScreen .ka-cer::before, #careerScreen .ka-cer::after, #careerScreen .ka-cer-cup { animation: none; } }
+
+/* Avrupa Ligi turuncusu: tablo bölgesi, takvim, puan durumu başlığı */
+#careerScreen { --ka-uel: #ff6900; }
+#careerScreen .zk.uel { background: var(--ka-uel); }
+#careerScreen .ka-trow.uel { border-left-color: var(--ka-uel); }
+#careerScreen .ka-trow.uel .pos { background: var(--ka-uel); color: #0d0d0f; }
+#careerScreen .ka-etable tr.uel td.pos i { background: var(--ka-uel); color: #0d0d0f; }
+#careerScreen .ka-cd.eu.uel::before { background: var(--ka-uel); }
+#careerScreen .ka-cdt-comp.eu.uel i { background: var(--ka-uel); }
+#careerScreen .ka-cnx.eu.uel { border-left-color: var(--ka-uel); }
+#careerScreen .ka-euro-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 16px; border-radius: 14px; color: #fff;
+  background: linear-gradient(90deg, #0b1b4d, #14286a); box-shadow: inset 0 0 0 2px #c9d4e8; font-family: var(--e-display, 'Barlow Condensed', sans-serif); text-transform: uppercase; }
+#careerScreen .ka-euro-head.uel { background: linear-gradient(90deg, #0d0d0f, #26262c); box-shadow: inset 0 0 0 2px #ff6900; }
+#careerScreen .ka-euro-head img { width: 40px; height: 40px; }
+#careerScreen .ka-euro-head b { font-size: 24px; font-weight: 800; letter-spacing: 1px; }
+#careerScreen .ka-euro-head small { margin-left: auto; font-weight: 700; font-size: 14px; letter-spacing: 1px; opacity: .8; }

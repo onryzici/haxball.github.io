@@ -123,8 +123,8 @@ html body #scoreboard .sb-time { font-size: 24px; padding: 2px 20px 4px; min-wid
 /* === Avrupa gecesi: lacivert bloklar, gümüş skor kutusu, yıldızlı top, kupa/tur şeridi; finalde altın ===
    Takım (kariyerde taraf) rengi şimşek şeridinde ve rozette kalır: --tc1. */
 #scoreboard .sb-star, #scoreboard .sb-comp { display: none; }
-#hud.venue-euro { --v-navy: #0b1b4d; --v-navy2: #14286a; --v-metal: #c9d4e8; --v-metal-hi: #f4f7fc; --v-metal-lo: #9fb0cc; --v-ink: #0b1b4d; }
-#hud.venue-euro.venue-final { --v-metal: #e7b64a; --v-metal-hi: #fff1c4; --v-metal-lo: #b8862a; --v-ink: #3a2706; }
+#hud.venue-ucl { --v-navy: #0b1b4d; --v-navy2: #14286a; --v-metal: #c9d4e8; --v-metal-hi: #f4f7fc; --v-metal-lo: #9fb0cc; --v-ink: #0b1b4d; }
+#hud.venue-ucl.venue-final { --v-metal: #e7b64a; --v-metal-hi: #fff1c4; --v-metal-lo: #b8862a; --v-ink: #3a2706; }
 #hud.venue-euro #scoreboard .sb-team { background: linear-gradient(180deg, var(--v-navy2), var(--v-navy)); color: #fff; }
 #hud.venue-euro #scoreboard .sb-team::after {
   background: linear-gradient(var(--tc1), var(--tc1)) 0 0 / 7px 100% no-repeat, linear-gradient(var(--v-metal), var(--v-metal)) 12px 0 / 4px 100% no-repeat; opacity: 1;
@@ -142,27 +142,38 @@ html body #scoreboard .sb-time { font-size: 24px; padding: 2px 20px 4px; min-wid
   display: block; padding: 3px 16px 4px; border-radius: 0 0 10px 10px; background: var(--v-metal); color: var(--v-ink);
   font-family: var(--e-display, 'Barlow Condensed', sans-serif); font-weight: 800; font-size: 14px; letter-spacing: 2px; line-height: 1.1; text-transform: uppercase; white-space: nowrap;
 }
-#hud.venue-euro #scoreboard .sb-flash::before {
+#hud.venue-ucl #scoreboard .sb-flash::before {
   background: radial-gradient(circle, var(--v-metal) 0 2px, transparent 2.5px) 0 0 / 22px 22px, repeating-linear-gradient(-62deg, transparent 0 26px, var(--tc2, #fff) 26px 34px, transparent 34px 90px);
+}
+
+/* Avrupa Ligi: siyah-antrasit bloklar, turuncu skor kutusu, turuncu-siyah amblem */
+#hud.venue-uel { --v-navy: #0d0d0f; --v-navy2: #26262c; --v-metal: #ff6900; --v-metal-hi: #ff9a4d; --v-metal-lo: #c44d00; --v-ink: #0d0d0f; }
+#hud.venue-uel.venue-final { --v-metal: #ff7a1a; --v-metal-hi: #ffd3a3; }
+#hud.venue-uel.venue-final #scoreboard .sb-mid { box-shadow: inset 0 2px 0 #e7b64a, inset 0 -2px 0 rgba(0,0,0,0.2); }
+#scoreboard .sb-emb { display: none; }
+#hud.venue-uel #scoreboard .sb-star { display: none; }
+#hud.venue-uel #scoreboard .sb-emb { display: block; width: 36px; height: 36px; flex: none; filter: drop-shadow(0 1px 0 rgba(0,0,0,0.35)); }
+#hud.venue-uel #scoreboard .sb-flash::before {
+  background: repeating-linear-gradient(-62deg, transparent 0 18px, var(--v-metal) 18px 24px, transparent 24px 44px, #0d0d0f 44px 48px, transparent 48px 90px);
 }
 
 /* başlama kartı: kupa + turnuva + tur + eşleşme */
 #venueIntro {
   position: absolute; left: 50%; top: 22%; z-index: 6; display: none; justify-items: center; gap: 2px; min-width: 320px;
   padding: 14px 34px 16px; transform: translateX(-50%); pointer-events: none; text-align: center; color: #fff;
-  background: radial-gradient(circle at 50% 0, rgba(201,212,232,0.22), transparent 60%), linear-gradient(180deg, #14286a, #0b1b4d);
+  background: radial-gradient(circle at 50% 0, color-mix(in srgb, var(--v-metal, #c9d4e8) 24%, transparent), transparent 60%), linear-gradient(180deg, var(--v-navy2, #14286a), var(--v-navy, #0b1b4d));
   border: 2px solid var(--v-metal, #c9d4e8); border-radius: 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.45);
   font-family: var(--e-display, 'Barlow Condensed', sans-serif);
 }
 #venueIntro img { width: 86px; height: 86px; margin-top: -58px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45)); }
 #venueIntro small { font-weight: 800; font-size: 16px; letter-spacing: 4px; text-transform: uppercase; color: var(--v-metal, #c9d4e8); }
 #venueIntro b { font-weight: 800; font-size: 46px; line-height: .95; letter-spacing: 1px; text-transform: uppercase; }
-#venueIntro span { font-weight: 700; font-size: 19px; letter-spacing: 1px; color: #dfe6f3; }
+#venueIntro span { font-weight: 700; font-size: 19px; letter-spacing: 1px; color: #fff; opacity: .88; }
 #hud.venue-final #venueIntro b { color: var(--v-metal); }
 #venueIntro.on { display: grid; animation: viShow 3.6s cubic-bezier(.2,.9,.3,1) both; }
 @keyframes viShow { 0% { opacity: 0; transform: translate(-50%, -18px) scale(.9); } 10%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -10px) scale(.96); } }
 @media (max-width: 760px) {
-  #hud.venue-euro #scoreboard .sb-star { width: 26px; height: 26px; }
+  #hud.venue-euro #scoreboard .sb-star, #hud.venue-uel #scoreboard .sb-emb { width: 26px; height: 26px; }
   #hud.venue-euro #scoreboard .sb-comp { font-size: 11px; letter-spacing: 1px; }
   #venueIntro { min-width: 240px; padding: 10px 20px 12px; }
   #venueIntro img { width: 60px; height: 60px; margin-top: -40px; }

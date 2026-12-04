@@ -141,10 +141,13 @@
   }
   function blankH2H() { return { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, myG: 0, rivG: 0, list: [] }; }
   function blankDerby() { return { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, goals: 0, assists: 0, by: {}, list: [], best: null }; }
+  // kıta kupaları: { ucl, uel } (eski kayıtlarda tek nesne olabilir)
+  const euroList = (S) => !S.euro ? [] : S.euro.groups ? [S.euro] : ['ucl', 'uel'].map(k => S.euro[k]).filter(Boolean);
+  const euroWon = (S, club) => euroList(S).find(o => o.winner === club) || null;
   function seenNow(S) {
     const s = { season: S.season, cups: {}, eg: 0, ek: 0, tg: 0, tk: 0 };
     for (const cid in (S.cups || {})) s.cups[cid] = (S.cups[cid].rounds || []).length;
-    if (S.euro) { s.eg = (S.euro.res || []).length; s.ek = (S.euro.ko || []).length; }
+    for (const o of euroList(S)) { s['eg' + o.id] = (o.res || []).length; s['ek' + o.id] = (o.ko || []).length; }
     if (S.tour) { s.tg = (S.tour.res || []).length; s.tk = (S.tour.ko || []).length; }
     return s;
   }
@@ -273,13 +276,12 @@
         st.seen.cups[cid] = n;
       }
     }
-    if (e.k === 'E' && S.euro) {
-      const o = S.euro;
-      const g = (o.res || []).length, k = (o.ko || []).length;
+    if (e.k === 'E') for (const o of euroList(S)) {
+      const g = (o.res || []).length, k = (o.ko || []).length, eg = 'eg' + o.id, ek = 'ek' + o.id;
       const blocks = [];
-      if (g > st.seen.eg) blocks.push(o.res[g - 1]); if (k > st.seen.ek) blocks.push(o.ko[k - 1]);
-      st.seen.eg = g; st.seen.ek = k;
-      for (const b of blocks) { const row = (b.res || []).find(x => x[0] === id || x[1] === id); if (row) out.push({ h: row[0], a: row[1], gh: row[2], ga: row[3], comp: 'euro', fmt: 5, w: row[4] === row[0] ? 0 : row[4] === row[1] ? 1 : -1 }); }
+      if (g > (st.seen[eg] || 0)) blocks.push(o.res[g - 1]); if (k > (st.seen[ek] || 0)) blocks.push(o.ko[k - 1]);
+      st.seen[eg] = g; st.seen[ek] = k;
+      for (const b of blocks) { const row = (b.res || []).find(x => x[0] === id || x[1] === id); if (row) out.push({ h: row[0], a: row[1], gh: row[2], ga: row[3], comp: 'euro', cid: o.id, fmt: 5, w: row[4] === row[0] ? 0 : row[4] === row[1] ? 1 : -1 }); }
     }
     return out;
   }
@@ -705,7 +707,7 @@
       const champ = (cer.champions || []).find(c => c.club === r.club);
       if (champ && ss.apps > 0) troph.push(I.leagueName(champ.league) + ' Şampiyonluğu');
       for (const cid in (S.cups || {})) if (S.cups[cid].winner === r.club && ss.apps > 0) troph.push(I.cupName(cid));
-      if (S.euro && S.euro.winner === r.club && ss.apps > 0) troph.push(I.cupName(S.euro.id));
+      const ew = euroWon(S, r.club); if (ew && ss.apps > 0) troph.push(I.cupName(ew.id));
       for (const t of troph) r.trophies.push({ name: t, year, club: t === (S.tour && I.cupName(S.tour.id)) ? 'Türkiye' : I.clubName(r.club) });
       // ödül yarışı
       const who = (n) => ({ name: r.name, club: r.club, n, rival: true });
@@ -736,12 +738,12 @@
         else if (avg > myAvg + 0.1) { steal(AW.young); won.push({ name: AW.young, detail: `Ort. not ${avg.toFixed(2)}`, stolen: true }); }
       }
       if (lgInfo(lid).tier === 1 && r.ovr >= 84) {
-        const tw = troph.length, euro = S.euro && S.euro.winner === r.club;
-        const rs = (r.ovr - 80) * 2 + ss.goals * (r.pos === 'FW' ? 0.9 : 1.3) + ss.assists * 0.6 + tw * 6 + (avg - 7) * 12 + (euro ? 15 : 0);
+        const tw = troph.length, ew2 = euroWon(S, r.club), euro = !!ew2;
+        const rs = (r.ovr - 80) * 2 + ss.goals * (r.pos === 'FW' ? 0.9 : 1.3) + ss.assists * 0.6 + tw * 6 + (avg - 7) * 12 + (euro ? (ew2.id === 'uel' ? 7 : 15) : 0);
         const mineB = cer.myAwards.find(a => a.name === AW.ballon);
         if (mineB) {
           const myAvg = S.ss.apps ? S.ss.rsum / S.ss.apps : 0;
-          const ms = ((cer.ovrFrom || myOvr()) - 80) * 2 + S.ss.goals * (S.p.pos === 'FW' ? 0.9 : 1.3) + S.ss.assists * 0.6 + (cer.trophies || []).length * 6 + (myAvg - 7) * 12 + ((cer.trophies || []).includes(I.cupName('elite')) ? 15 : 0);
+          const ms = ((cer.ovrFrom || myOvr()) - 80) * 2 + S.ss.goals * (S.p.pos === 'FW' ? 0.9 : 1.3) + S.ss.assists * 0.6 + (cer.trophies || []).length * 6 + (myAvg - 7) * 12 + ((cer.trophies || []).includes(I.cupName('ucl')) ? 15 : (cer.trophies || []).includes(I.cupName('uel')) ? 7 : 0);
           if (rs > ms + 6) { steal(AW.ballon); cer.awards.push({ key: 'ballon', name: AW.ballon, who: who(null) }); won.push({ name: AW.ballon, detail: 'Dünyanın en iyisi', stolen: true }); }
         } else if (rs > (countryOf(r.club) !== 'TR' ? 64 : 76) + rnd() * 16) {
           const b = (cer.awards || []).find(a => a.key === 'ballon');

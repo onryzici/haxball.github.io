@@ -183,22 +183,43 @@
     chaos() { [440, 554, 659, 880].forEach((f, i) => tone('square', f, f, 0.12, 0.07, ctx && ctx.currentTime + i * 0.1)); roar(0.6, 1.5); },
     pop() { tone('sine', 500, 900, 0.08, 0.12); },
     // Avrupa gecesi marşı: yavaş açılan koro akorları, finalde bir akor daha
-    anthem(final) {
+    // turnuva marşı: ŞL koral ve ağır, AL elektronik ve sürükleyici; finalde çözülen son akor
+    anthem(comp, final) {
       if (!ctx) return;
       const t0 = ctx.currentTime + 0.05;
+      const voice = (f, t, dur, layers, peak, filt) => {
+        for (const [type, det] of layers) {
+          const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(peak, t + 0.18);
+          g.gain.setValueAtTime(peak, t + dur - 0.2);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(filt || master); o.start(t); o.stop(t + dur + 0.05);
+        }
+      };
+      if (comp === 'uel') {
+        const chords = [[147, 175, 220, 294], [117, 147, 175, 233], [175, 220, 262, 349], [131, 165, 196, 262]];
+        if (final) chords.push([147, 185, 220, 294, 370]);
+        const step = 0.48, total = step * chords.length + 1.4;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4;
+        lp.frequency.setValueAtTime(500, t0); lp.frequency.exponentialRampToValueAtTime(2600, t0 + total);
+        lp.connect(master);
+        chords.forEach((ch, i) => {
+          const t = t0 + i * step, last = i === chords.length - 1, dur = last ? 1.8 : 0.56;
+          for (const f of ch) voice(f, t, dur, [['sawtooth', 0], ['square', -7]], 0.016, lp);
+          if (last && final) for (const f of ch) voice(f, t, dur, [['triangle', 0]], 0.03);
+          tone('sine', 95, 40, 0.35, 0.5, t);
+          for (let k = 0; k < (last ? 1 : 2); k++) tone('sine', ch[0] / 2, ch[0] / 2, 0.12, 0.28, t + k * 0.24);
+        });
+        roar(0.4, 3);
+        return;
+      }
       const chords = [[196, 247, 294, 392], [220, 277, 330, 440], [247, 311, 370, 494], [294, 370, 440, 587]];
       if (final) chords.push([392, 494, 587, 784]);
       chords.forEach((ch, i) => {
         const t = t0 + i * 0.62, dur = i === chords.length - 1 ? 1.8 : 0.75;
-        for (const f of ch) for (const [type, det] of [['triangle', 0], ['sine', 3]]) {
-          const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det;
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.035, t + 0.18);
-          g.gain.setValueAtTime(0.035, t + dur - 0.2);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-          o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
-        }
+        for (const f of ch) voice(f, t, dur, [['triangle', 0], ['sine', 3]], 0.035);
       });
       roar(0.35, 3);
     },

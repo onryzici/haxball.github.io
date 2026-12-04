@@ -111,6 +111,8 @@
   function bar(v, max, cls, label) { const p = Math.max(0, Math.min(100, (v / (max || 100)) * 100)); return `<div class="ka-bar ${cls || ''}"${label ? ` title="${esc(label)}"` : ''}><i style="width:${p.toFixed(1)}%"></i></div>`; }
   function meter(label, v, cls) { return `<div class="ka-meter"><span>${label}</span>${bar(v, 100, cls)}<b>${Math.round(v)}</b></div>`; }
   function formChips(form) { if (!form || !form.length) return '<span class="ka-muted">Henüz maç yok</span>'; return form.map(r => `<span class="ka-fchip ${rCls(r)}">${r.toFixed(1)}</span>`).join(''); }
+  // fikstür / oynanan maç → takvim türü; kıta kupaları ŞL ve AL diye ayrılır
+  function euroComp(x) { return !x ? '' : x.comp === 'euro' ? TP.euroKey(x.cid, x.compName) : x.comp; }
   function teamLine(c, right) { return `<span class="ka-team ${right ? 'rt' : ''}">${right ? `<b>${esc(c.name)}</b>${badge(c)}` : `${badge(c)}<b>${esc(c.name)}</b>`}</span>`; }
   function topbar(title, sub, extra) {
     return `<header class="ka-top">
@@ -1271,14 +1273,14 @@
     let cur = cal.findIndex(it => !it.past || it.now); if (cur < 0) cur = cal.length - 1;
     const from = Math.max(0, Math.min(cal.length - 6, cur - 2));   // geniş ekranda 10'a kadar kart görünür (css: .ka-cstrip)
     const mine = [S.club, 'TR'];
-    const COMP = { league: 'Lig', cup: 'Kupa', euro: 'Avrupa', nat: 'Milli', tour: 'Turnuva' };
+    const COMP = { league: 'Lig', cup: 'Kupa', euro: 'Avrupa', ucl: 'ŞL', uel: 'AL', nat: 'Milli', tour: 'Turnuva' };
     const cards = cal.slice(from, from + 10).map(it => {
       const side = mine.includes(it.h) ? 0 : 1;
       const opp = Cr.club(side === 0 ? it.a : it.h), pl = it.played;
       const [mon0, wk] = String(it.label).split(' · '); const mon = String(mon0 || '').slice(0, 3);
       let res = '', cls = '';
       if (pl) { const f = side === 0 ? pl.gh : pl.ga, g = side === 0 ? pl.ga : pl.gh; cls = f > g ? 'G' : f < g ? 'M' : 'B'; res = `${cls} ${f}–${g}`; }
-      const comp = pl ? pl.comp : it.fx ? it.fx.comp : '';
+      const comp = euroComp(pl || it.fx);
       return `<button class="ka-cs ${it.now ? 'now' : ''} ${cls}" data-a="calDay" data-i="${it.i}" data-jump="1">
         <small>${esc(mon)} ${esc(wk || '')} · ${side === 0 ? 'İç saha' : 'Dep.'}</small>${badge(opp, 'lg')}<span class="ka-cs-n">${esc(opp.short || opp.name)}</span>
         <b>${pl ? esc(res) : it.now ? 'Sıradaki' : esc(COMP[comp] || '')}</b></button>`;
@@ -1571,8 +1573,8 @@
   }
 
   // ---------------- Takvim (ay ızgarası + seçili gün + "bu tarihe ilerle")
-  const COMP_CLS = { league: 'lg', cup: 'cup', euro: 'eu', nat: 'nat', tour: 'nat' };
-  const COMP_TAG = { league: 'Lig', cup: 'Kupa', euro: 'Avrupa', nat: 'Milli', tour: 'Turnuva' };
+  const COMP_CLS = { league: 'lg', cup: 'cup', euro: 'eu', ucl: 'eu', uel: 'eu uel', nat: 'nat', tour: 'nat' };
+  const COMP_TAG = { league: 'Lig', cup: 'Kupa', euro: 'Avrupa', ucl: 'Şampiyonlar Ligi', uel: 'Avrupa Ligi', nat: 'Milli', tour: 'Turnuva' };
   const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
   const EVT = { pre: ['transfer', 'Hazırlık kampı', 'Yaz transfer dönemi'], win: ['transfer', 'Devre arası', 'Kış transfer dönemi'], end: ['career', 'Sezon sonu', 'Ödül töreni'],
@@ -1581,7 +1583,7 @@
   function calFx(it, S) {
     if (!(it.h && it.a)) return null;
     const Cr = C(), mine = [S.club, 'TR'], side = mine.includes(it.h) ? 0 : 1, pl = it.played;
-    const comp = pl ? pl.comp : it.fx ? it.fx.comp : '';
+    const comp = euroComp(pl || it.fx);
     let res = '';
     if (pl) { const f = side === 0 ? pl.gh : pl.ga, g = side === 0 ? pl.ga : pl.gh; res = f > g ? 'G' : f < g ? 'M' : 'B'; }
     return { side, pl, comp, res, opp: Cr.club(side === 0 ? it.a : it.h), H: Cr.club(it.h), A: Cr.club(it.a) };
@@ -1658,7 +1660,7 @@
         <div class="ka-cms">${chips}</div>
         <div class="ka-cgrid ka-cgh">${['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map(g => `<span>${g}</span>`).join('')}</div>
         <div class="ka-cgrid">${cells}</div>
-        <div class="ka-zlegend compact"><span><i class="zk lg"></i><b>Lig</b></span><span><i class="zk cup"></i><b>Kupa</b></span><span><i class="zk euro"></i><b>Avrupa</b></span><span><i class="zk nat"></i><b>Milli</b></span><span class="ka-muted"><b class="ka-ha-k">İ</b> iç saha · <b class="ka-ha-k">D</b> deplasman · * uzatma/penaltı</span></div>
+        <div class="ka-zlegend compact"><span><i class="zk lg"></i><b>Lig</b></span><span><i class="zk cup"></i><b>Kupa</b></span><span><i class="zk euro"></i><b>Şampiyonlar Ligi</b></span><span><i class="zk uel"></i><b>Avrupa Ligi</b></span><span><i class="zk nat"></i><b>Milli</b></span><span class="ka-muted"><b class="ka-ha-k">İ</b> iç saha · <b class="ka-ha-k">D</b> deplasman · * uzatma/penaltı</span></div>
       </section>
       <div class="ka-col">
         ${calDetail(sel, S, cal)}
@@ -1678,7 +1680,8 @@
     const it = [];
     if (rows.some(r => /champ/.test(r.zone || ''))) it.push(['champ', 'Şampiyon', '1. sıra kupayı kaldırır']);
     if (n('up')) it.push(['up', 'Yükselme', `İlk ${n('up')} bir üst lige çıkar`]);
-    if (n('euro')) it.push(['euro', 'Avrupa', `İlk ${n('euro')} Avrupa kupasına katılır`]);
+    if (n('euro')) it.push(['euro', 'Şampiyonlar Ligi', `İlk ${n('euro')} Şampiyonlar Ligi'ne katılır`]);
+    if (n('uel')) it.push(['uel', 'Avrupa Ligi', `Sonraki ${n('uel')} sıra ve kupa galibi Avrupa Ligi'ne katılır`]);
     if (n('down')) it.push(['down', 'Düşme', `Son ${n('down')} bir alt lige düşer`]);
     if (!it.length) return '';
     return `<div class="ka-zlegend ${compact ? 'compact' : ''}">${it.map(([z, a, b]) => `<span><i class="zk ${z}"></i><b>${a}</b>${compact ? '' : `<small>${b}</small>`}</span>`).join('')}<span><i class="zk me"></i><b>Senin kulübün</b></span></div>`;
@@ -1687,14 +1690,19 @@
     const Cr = C(), ls = Cr.leagues();
     const extra = [];
     for (const cid of Cr.cups()) extra.push(['cup:' + cid, Cr.cupName(cid)]);
-    if (Cr.euroInfo()) extra.push(['euro', Cr.cupName(Cr.euroInfo().id)]);
+    for (const cid of Cr.euros ? Cr.euros() : []) extra.push(['euro:' + cid, Cr.cupName(cid)]);
+    if (ui.tableSel === 'euro') ui.tableSel = 'euro:ucl';
     if (Cr.tourInfo()) extra.push(['tour', Cr.tourInfo().name]);
     const sel = ui.tableSel = (ls.some(l => l.id === ui.tableSel) || extra.some(([id]) => id === ui.tableSel)) ? ui.tableSel : Cr.myLeague() || ls[0].id;
     let body;
-    if (sel === 'euro' || sel === 'tour') {
-      const inf = sel === 'euro' ? Cr.euroInfo() : Cr.tourInfo();
-      body = `<div class="ka-groups">${inf.groups.map(g => `<div class="ka-card"><div class="ka-h">${esc(g.name)}</div>${groupTable(g.rows)}</div>`).join('')}</div>
-        <div class="ka-zlegend"><span><i class="zk up"></i><b>Gruptan çıkar</b><small>İlk 2 eleme turuna kalır</small></span></div>${koHtml(inf.ko, sel === 'tour')}${inf.winner ? `<div class="ka-alert g">🏆 Şampiyon: ${esc(Cr.clubName(inf.winner))}</div>` : ''}`;
+    if (sel.startsWith('euro:') || sel === 'tour') {
+      const ecid = sel.startsWith('euro:') ? sel.slice(5) : '', inf = ecid ? Cr.euroInfo(ecid) : Cr.tourInfo();
+      const dropTo = ecid === 'ucl' && Cr.euros().includes('uel');
+      const lgd = `<span><i class="zk up"></i><b>Gruptan çıkar</b><small>İlk 2 çeyrek finale kalır</small></span>`
+        + (dropTo ? `<span><i class="zk uel"></i><b>Avrupa Ligi</b><small>Grup 3.sü Avrupa Ligi çeyrek finaline düşer</small></span>` : '')
+        + (ecid === 'uel' ? `<span><i class="zk euro"></i><b>Şampiyonlar Ligi'nden</b><small>4 grup 3.sü çeyrek finalde katılır${inf.drop && inf.drop.length ? ': ' + esc(inf.drop.map(id => Cr.clubName(id)).join(', ')) : ''}</small></span>` : '');
+      body = `${ecid ? `<div class="ka-euro-head ${ecid}"><img src="assets/art/comp-${ecid}.webp" alt=""><b>${esc(inf.name)}</b>${inf.stadium ? `<small>Final · ${esc(inf.stadium)}</small>` : ''}</div>` : ''}<div class="ka-groups">${inf.groups.map(g => `<div class="ka-card"><div class="ka-h">${esc(g.name)}</div>${groupTable(g.rows, dropTo)}</div>`).join('')}</div>
+        <div class="ka-zlegend">${lgd}</div>${koHtml(inf.ko, sel === 'tour')}${inf.winner ? `<div class="ka-alert g">🏆 Şampiyon: ${esc(Cr.clubName(inf.winner))}</div>` : ''}`;
     } else if (sel.startsWith('cup:')) {
       const inf = Cr.cupInfo(sel.slice(4));
       body = inf ? `${koHtml(inf.rounds)}${!inf.rounds.length ? empty('Kura henüz çekilmedi. Takımlar: ' + inf.alive.map(id => Cr.clubName(id)).join(', ')) : ''}${inf.winner ? `<div class="ka-alert g">🏆 Şampiyon: ${esc(Cr.clubName(inf.winner))}</div>` : ''}` : empty('Kupa yok');
@@ -1710,9 +1718,9 @@
         <optgroup label="Kupalar">${extra.map(([id, name]) => `<option value="${esc(id)}" ${sel === id ? 'selected' : ''}>${esc(name)}</option>`).join('')}</optgroup>
       </select></div>${body}`;
   }
-  function legendZones(L) { const p = []; if (L.tier === 1) p.push('<i class="zk euro"></i>Avrupa'); else p.push('<i class="zk up"></i>Yükselme'); if (L.country === 'TR' && L.tier < 5) p.push('<i class="zk down"></i>Düşme'); return p.join(' '); }
-  function groupTable(rows) {
-    return `<div class="ka-table mini">${rows.map((r, i) => `<div class="ka-trow ${r.me ? 'me' : ''} ${i < 2 ? 'up' : ''}"><span class="pos">${i + 1}</span><span class="cl">${badge(r, 'sm')}<b>${esc(r.name)}</b></span><span>${r.p}</span><span>${r.gf}:${r.ga}</span><span class="pts">${r.pts}</span></div>`).join('')}</div>`;
+  function legendZones(L) { const p = []; if (L.tier === 1) p.push('<i class="zk euro"></i>Şampiyonlar Ligi', '<i class="zk uel"></i>Avrupa Ligi'); else p.push('<i class="zk up"></i>Yükselme'); if (L.country === 'TR' && L.tier < 5) p.push('<i class="zk down"></i>Düşme'); return p.join(' '); }
+  function groupTable(rows, dropTo) {
+    return `<div class="ka-table mini">${rows.map((r, i) => `<div class="ka-trow ${r.me ? 'me' : ''} ${i < 2 ? 'up' : dropTo && i === 2 ? 'uel' : ''}"><span class="pos">${i + 1}</span><span class="cl">${badge(r, 'sm')}<b>${esc(r.name)}</b></span><span>${r.p}</span><span>${r.gf}:${r.ga}</span><span class="pts">${r.pts}</span></div>`).join('')}</div>`;
   }
   function koHtml(rounds, nat) {
     if (!rounds || !rounds.length) return '';
@@ -2208,7 +2216,7 @@
     const Cr = C(), u = Cr.upcoming(), p = Cr.player();
     if (!u || !u.fx) { ui.view = 'hub'; return vHub(); }
     const plays = u.role === 'start' || u.role === 'sub';
-    const euro = u.fx.comp === 'euro';
+    const euro = u.fx.comp === 'euro', ek = euro ? TP.euroKey(u.fx.cid, u.compName) : '';
     const first = isFirstLeagueMatch(Cr.state(), u);
     const moments = TP.CxMoments;
     const preferMoments = moments?.mode() === 'moments';
@@ -2244,10 +2252,10 @@
         <small>${t ? t.row.pos + '. sıra · ' : ''}Güç ${c.rating}${u.meSide === i ? ' · <em>Senin takımın</em>' : ''}</small></div>`;
     return topbar(first ? 'İlk Maç Hazırlığı' : 'Maç Önü', u.compName + ' · ' + u.round) + `<main class="ka-main">
       <div class="ka-pmx">
-        <section class="ka-pmx-hero${euro ? ' euro' + (u.round === 'Final' ? ' final' : '') : ''}" style="--hc:${esc(u.home.c1)};--ac:${esc(u.away.c1)}${prematchArt(u)}">
-          <div class="ka-pmx-meta"><span${euro ? ' class="cup"' : ''}>${euro ? '★ ' : ''}${esc(u.compName)} · ${esc(u.round)}</span><span>${u.meSide === 0 ? 'İç saha' : 'Deplasman'}</span>${u.derby ? '<span class="red">Derbi</span>' : ''}${u.allowDraw === false ? '<span class="y">Eleme</span>' : ''}</div>
+        <section class="ka-pmx-hero${euro ? ' euro ' + ek + (u.round === 'Final' ? ' final' : '') : ''}" style="--hc:${esc(u.home.c1)};--ac:${esc(u.away.c1)}${prematchArt(u, ek)}">
+          <div class="ka-pmx-meta"><span${euro ? ' class="cup"' : ''}>${euro ? `<img class="ka-comp-ic" src="assets/art/comp-${ek}.webp" alt="" draggable="false">` : ''}${esc(u.compName)} · ${esc(u.round)}</span>${ek === 'uel' ? '<span>Perşembe gecesi</span>' : ''}<span>${u.meSide === 0 ? 'İç saha' : 'Deplasman'}</span>${u.derby ? '<span class="red">Derbi</span>' : ''}${u.allowDraw === false ? '<span class="y">Eleme</span>' : ''}</div>
           <div class="ka-pmx-vs">${side(u.home, tableRowOf(u.home.id), 0)}
-            <div class="ka-pmx-fmt">${euro ? '<img class="ka-pmx-cup" src="assets/trophy/tro-euro.webp" alt="" draggable="false">' : ''}<b>${u.fmt}v${u.fmt}</b>${u.allowDraw ? '' : '<small>Altın gol</small>'}</div>
+            <div class="ka-pmx-fmt">${euro ? `<img class="ka-pmx-cup" src="assets/trophy/tro-${ek}.webp" alt="" draggable="false">` : ''}<b>${u.fmt}v${u.fmt}</b>${u.allowDraw ? '' : '<small>Altın gol</small>'}</div>
             ${side(u.away, tableRowOf(u.away.id), 1)}</div>
         </section>
         <section class="ka-pmx-brief">
@@ -2274,12 +2282,12 @@
   }
   // maç önü afişi: stadyum görseli ev sahibi (macenta) ve deplasman (camgöbeği) renklerine boyanır
   let pmArt = { key: '', url: '' };
-  function prematchArt(u) {
+  function prematchArt(u, ek) {
     if (!TP.Art?.url) return '';
-    const key = u.home.c1 + '|' + u.away.c1;
+    const name = ek ? ek + '-bg' : 'matchday-bg', key = name + '|' + u.home.c1 + '|' + u.away.c1;
     if (pmArt.key !== key) {
       pmArt = { key, url: '' };
-      TP.Art.url('matchday-bg', u.home.c1, u.away.c1).then(url => {
+      TP.Art.url(name, u.home.c1, u.away.c1).then(url => {
         if (pmArt.key !== key || !url) return;
         pmArt.url = url;
         const el = document.querySelector('#careerScreen .ka-pmx-hero');
@@ -2287,6 +2295,23 @@
       });
     }
     return pmArt.url ? `;--pm-bg:url('${pmArt.url}')` : '';
+  }
+
+  // final kupa töreni: tören görselinin kalabalığı şampiyon kulübün renklerine boyanır
+  let cerArt = { key: '', url: '' };
+  function ceremonyArt(ek, team) {
+    if (!TP.Art?.url || !team) return '';
+    const key = ek + '|' + team.c1 + '|' + team.c2;
+    if (cerArt.key !== key) {
+      cerArt = { key, url: '' };
+      TP.Art.url(ek + '-final-bg', team.c1, team.c2 || team.c1).then(url => {
+        if (cerArt.key !== key || !url) return;
+        cerArt.url = url;
+        const el = document.querySelector('#careerScreen .ka-cer');
+        if (el) { el.style.setProperty('--cer-bg', `url('${url}')`); el.classList.add('has-bg'); }
+      });
+    }
+    return cerArt.url ? `--cer-bg:url('${cerArt.url}')` : '';
   }
 
   // ================================================================ MAÇ SONU
@@ -2314,7 +2339,16 @@
     const nextText = !next ? '' : next.fx
       ? `${esc(next.opp.name)} <small>${next.meSide === 0 ? 'İç saha' : 'Deplasman'} · ${esc(next.compName)} · ${esc(next.round)}</small>`
       : `${esc(next.kindName || next.label)}`;
+    const fxm = m.fx || {}, champ = fxm.comp === 'euro' && m.round === 'Final' && m.outcome > 0;
+    const ek = champ ? TP.euroKey(fxm.cid, m.compName) : '';
+    if (champ && ui.cerShown !== rep) { ui.cerShown = rep; TP.Audio?.anthem?.(ek, true); }
+    const cerStyle = champ ? ceremonyArt(ek, m.side === 1 ? m.away : m.home) : '';
+    const ceremony = !champ ? '' : `<section class="ka-cer ${ek}${cerStyle ? ' has-bg' : ''}" style="${cerStyle}">
+        <img class="ka-cer-cup" src="assets/trophy/tro-${ek}.webp" alt="" draggable="false">
+        <div class="ka-cer-txt"><small>${esc(m.compName)}${fxm.stadium ? ' · ' + esc(fxm.stadium) : ''}</small><b>ŞAMPİYON</b><span>${esc((m.side === 1 ? m.away : m.home).name)}</span></div>
+      </section>`;
     return topbar('Maç Sonu', m.compName + ' · ' + m.round) + `<main class="ka-main"><div class="ka-post">
+      ${ceremony}
       <div class="ka-post-score ${m.outcome > 0 ? 'w' : m.outcome < 0 ? 'l' : 'd'}">
         ${teamLine(m.home)}<div class="ka-post-num">${m.score[0]}<i>–</i>${m.score[1]}</div>${teamLine(m.away, true)}
         <div class="ka-post-outcome">${res}${m.et ? ' · Uzatma' : ''}${m.simulated ? ' · Simüle' : ''}</div>

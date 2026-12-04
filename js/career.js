@@ -119,8 +119,11 @@
     const n = nationStatic(id); return n ? (n.short || n.id) : String(id || '').slice(0, 3).toUpperCase();
   }
   function leagueName(id) { const R = REAL(); if (R && R.leagues && R.leagues[id]) return R.leagues[id]; return lg(id).name; }
-  function cupStatic(id) { return (D().CUPS || []).find(c => c.id === id); }
+  // eski kayıtlarda tek kıta kupası 'elite' idi; artık Şampiyonlar Ligi
+  const CUP_ALIAS = { elite: 'ucl' };
+  function cupStatic(id) { id = CUP_ALIAS[id] || id; return (D().CUPS || []).find(c => c.id === id); }
   function cupName(id) {
+    id = CUP_ALIAS[id] || id;
     const R = REAL(); if (R && R.cups && R.cups[id]) return R.cups[id];
     const c = cupStatic(id); if (c) return c.name;
     const t = (D().INTL || []).find(x => x.id === id); return t ? t.name : String(id);
@@ -128,7 +131,10 @@
   function nationStatic(id) { return (D().NATIONS || []).find(n => n.id === id); }
   function nationName(id) { const n = nationStatic(id); return n ? n.name : id; }
   const MY_NATION = 'TR';
-  const EURO_ID = () => { const e = (D().CUPS || []).find(c => c.euro); return e ? e.id : 'elite'; };
+  const EURO_IDS = () => (D().CUPS || []).filter(c => c.euro).map(c => c.id);
+  const euroComps = () => S && S.euro ? EURO_IDS().map(id => S.euro[id]).filter(Boolean) : [];
+  const inEuro = (o, id) => !!o && (o.teams.includes(id) || (o.drop || []).includes(id));
+  const myEuro = () => euroComps().find(o => inEuro(o, S.club)) || null;
 
   // ---------------------------------------------------------------- fizik çarpanları
   const tt = (v) => clamp((v - 40) / 55, 0, 1);
@@ -210,7 +216,23 @@
       S.p.proGoals = segments.filter(pro).reduce((n, h) => n + (h.goals || 0), 0);
     }
     for (const item of S.inbox) repairNews(item);
+    migrateEuro();
     for (const p of EXT) extInit(p);
+  }
+  // tek kıta kupalı (Avrupa Elit Kupası) eski kayıtlar: kupa Şampiyonlar Ligi olur, Avrupa Ligi sonraki sezon başlar
+  function migrateEuro() {
+    const OLD = ['Avrupa Elit Kupası'], N = cupName('ucl'), fix = (n) => OLD.includes(n) ? N : n, e = S.euro;
+    if (e && e.groups && !('ucl' in e)) {
+      e.id = 'ucl'; e.drop = e.drop || [];
+      e.plan = e.plan || ['G0', 'G1', 'G2', 'G3', 'G4', 'G5'].concat(['QF', 'SF', 'F'].slice(3 - (e.KOR || 3)));
+      S.euro = { ucl: e, uel: null };
+    } else if (!e) S.euro = { ucl: null, uel: null };
+    for (const t of S.trophies) if (t.kind === 'euro' || OLD.includes(t.name)) { t.kind = 'ucl'; t.name = fix(t.name); }
+    if (S.ss && S.ss.trophies) S.ss.trophies = S.ss.trophies.map(fix);
+    for (const h of S.hist) if (h.trophies) h.trophies = h.trophies.map(fix);
+    for (const p of S.played || []) if (p.comp === 'euro') { p.cid = CUP_ALIAS[p.cid] || p.cid || 'ucl'; p.compName = fix(p.compName); }
+    if (S.ceremony && S.ceremony.trophies) S.ceremony.trophies = S.ceremony.trophies.map(fix);
+    S.cupWin = S.cupWin || {}; S.euroHist = S.euroHist || [];
   }
 
   // ---------------------------------------------------------------- oyuncu hesapları
@@ -402,7 +424,7 @@
         xp: 0, level: 1, dp: 0, tokens: 0, fitness: 92, morale: 60, fame: 2, money: 500, trust: 50, injury: null,
         cards: [], deck: [], slots: 1, form: [], training: 'shoot', trainBonus: 1, drillDone: -1, perks: [], peak: 0, proSince: 0, natCalled: false },
       club: null, contract: null, prevClub: null, transferRequest: false,
-      clubs: {}, L: {}, cups: {}, euro: null, tour: null, natFx: null, lastStand: {},
+      clubs: {}, L: {}, cups: {}, euro: null, tour: null, natFx: null, lastStand: {}, cupWin: {}, euroHist: [],
       ss: null, cs: { apps: 0, starts: 0, goals: 0, assists: 0, motm: 0, rsum: 0, mins: 0 }, seg: null,
       nat: { caps: 0, goals: 0, called: false, debut: false, tours: [] },
       inbox: [], offers: [], trophies: [], awards: [], hist: [], played: [],
@@ -535,7 +557,7 @@
       teams = teams.slice(0, n);
       S.cups[c.id] = { alive: teams, R: Math.round(Math.log2(n)), rounds: [], pend: null, winner: null, all: teams.slice() };
     }
-    buildEuro();
+    buildEuros();
     // milli
     const t = tourThisSeason();
     S.tour = t ? buildTour(t) : null;
@@ -551,31 +573,69 @@
     S.p.renewAsked = false;
   }
   function newSeg(id) { return { club: id, league: club(id).league, apps: 0, goals: 0, assists: 0, rsum: 0, motm: 0 }; }
-  function buildEuro() {
-    const tier1 = (D().LEAGUES || []).filter(l => l.tier === 1);
-    if (!tier1.length || !(D().CUPS || []).some(c => c.euro)) { S.euro = null; return; }
+  // kıta kupası kontenjanları: ligler güce göre sıralanır; ŞL 16 (ilk 4 lige 3, diğerlerine 2),
+  // AL 8 (her ülkenin kupa galibi + en güçlü 2 ligin 4.'sü). Kupa galibi zaten ŞL'deyse yeri lig sırasına geçer.
+  function euroOrder() {
     const avg = (lid) => { const ids = leagueClubs(lid); return ids.reduce((a, id) => a + cR(id), 0) / Math.max(1, ids.length); };
-    const order = tier1.slice().sort((a, b) => avg(b.id) - avg(a.id));
-    const size = order.length * 3 >= 16 ? 16 : 8;
-    const q = {}; for (const l of order) q[l.id] = Math.floor(size / order.length);
-    let left = size - order.reduce((a, l) => a + q[l.id], 0);
-    for (let i = 0; left > 0; i = (i + 1) % order.length, left--) q[order[i].id]++;
-    let teams = [];
+    return (D().LEAGUES || []).filter(l => l.tier === 1).sort((a, b) => avg(b.id) - avg(a.id));
+  }
+  function euroSlots(lid) {
+    const order = euroOrder(), i = order.findIndex(l => l.id === lid); if (i < 0) return { ucl: 0, uel: 0 };
+    const ucl = cupStatic('ucl'), size = ucl ? ucl.size || 16 : 0, base = Math.floor(size / order.length);
+    return { ucl: base + (i < size - base * order.length ? 1 : 0), uel: cupStatic('uel') ? (i < 2 ? 2 : 1) : 0 };
+  }
+  function euroQualify() {
+    const ucl = [], uel = [], taken = new Set();
+    const stand = (lid) => S.lastStand[lid] && S.lastStand[lid].every(id => S.clubs[id] && S.clubs[id].l === lid) ? S.lastStand[lid] : leagueClubs(lid).sort((a, b) => cR(b) - cR(a));
+    const order = euroOrder();
+    for (const l of order) for (const id of stand(l.id).slice(0, euroSlots(l.id).ucl)) { ucl.push(id); taken.add(id); }
     for (const l of order) {
-      const st = S.lastStand[l.id] && S.lastStand[l.id].every(id => S.clubs[id] && S.clubs[id].l === l.id) ? S.lastStand[l.id] : leagueClubs(l.id).sort((a, b) => cR(b) - cR(a));
-      teams = teams.concat(st.slice(0, q[l.id]));
+      let need = euroSlots(l.id).uel;
+      const cup = (D().CUPS || []).find(c => !c.euro && (c.leagues || []).includes(l.id));
+      const w = cup && S.cupWin && S.cupWin[cup.id];
+      if (need && w && S.clubs[w] && !taken.has(w)) { uel.push(w); taken.add(w); need--; }
+      for (const id of stand(l.id)) { if (!need) break; if (taken.has(id)) continue; uel.push(id); taken.add(id); need--; }
     }
-    teams.sort((a, b) => cR(b) - cR(a));
-    const G = teams.length / 4;
-    const groups = []; for (let g = 0; g < G; g++) groups.push([]);
-    for (let pot = 0; pot < 4; pot++) { const potT = shuffle(teams.slice(pot * G, pot * G + G)); potT.forEach((id, g) => groups[g].push(id)); }
+    return { ucl, uel };
+  }
+  // torba kurası: aynı ülkeden iki kulüp aynı gruba düşmesin (olmazsa en az çakışanı al)
+  function drawGroups(teams, G) {
+    const ctry = (id) => lg(club(id).league).country;
+    let best = null, bestBad = 1e9;
+    for (let t = 0; t < 80 && bestBad > 0; t++) {
+      const groups = []; for (let g = 0; g < G; g++) groups.push([]);
+      for (let pot = 0; pot < 4; pot++) shuffle(teams.slice(pot * G, pot * G + G)).forEach((id, g) => groups[g].push(id));
+      const bad = groups.reduce((n, gr) => n + gr.length - new Set(gr.map(ctry)).size, 0);
+      if (bad < bestBad) { best = groups; bestBad = bad; }
+    }
+    return best;
+  }
+  function buildComp(cid, teams) {
+    teams = teams.slice().sort((a, b) => cR(b) - cR(a));
+    const G = teams.length / 4, groups = drawGroups(teams, G);
     const gfix = [[], [], [], [], [], []];
     for (const [a, b, c, d] of groups) {
       const md = [[[a, b], [c, d]], [[a, c], [b, d]], [[a, d], [b, c]]];
       for (let r = 0; r < 3; r++) { gfix[r].push(...md[r]); gfix[r + 3].push(...md[r].map(([h, w]) => [w, h])); }
     }
     const tab = {}; for (const id of teams) tab[id] = emptyRow();
-    S.euro = { id: EURO_ID(), teams, groups, gfix, tab, res: [], KOR: Math.round(Math.log2(G * 2)), ko: [], alive: null, pend: null, winner: null };
+    const fin = cupStatic(cid).finals || [];
+    return { id: cid, teams, groups, gfix, tab, res: [], ko: [], alive: null, pend: null, cur: null, winner: null, drop: [],
+      plan: ['G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'QF', 'SF', 'F'], stadium: fin.length ? fin[hashStr(cid + seasonEndYear()) % fin.length] : '' };
+  }
+  function buildEuros() {
+    S.euro = { ucl: null, uel: null };
+    if (!cupStatic('ucl') || !euroOrder().length) return;
+    const q = euroQualify();
+    if (q.ucl.length >= 8) S.euro.ucl = buildComp('ucl', q.ucl.slice(0, q.ucl.length - q.ucl.length % 4));
+    if (cupStatic('uel') && q.uel.length >= 8) S.euro.uel = buildComp('uel', q.uel.slice(0, 8));
+    if (!S.club) return;
+    for (const o of euroComps()) {
+      if (!o.teams.includes(S.club)) continue;
+      const g = o.groups.findIndex(gr => gr.includes(S.club));
+      const rivals = o.groups[g].filter(id => id !== S.club).map(clubName).join(', ');
+      msg('news', `${cupName(o.id)}'ndeyiz!`, `${clubName(S.club)} bu sezon ${cupName(o.id)}'nda. Kura çekildi: Grup ${'ABCDEFGH'[g]} — ${rivals}.\n\nFinal ${o.stadium}'da oynanacak.`, { icon: o.id === 'uel' ? '🟠' : '⭐' });
+    }
   }
   function buildTour(t) {
     let ns = (D().NATIONS || []).slice().sort((a, b) => (b.rating || 0) - (a.rating || 0));
@@ -595,10 +655,10 @@
 
   // ---------------------------------------------------------------- maç simülasyonu
   function lam(r1_, r2_, fmt) { const base = fmt <= 3 ? 1.55 : fmt === 4 ? 1.45 : 1.35; return base * Math.exp((r1_ - r2_) / 15); }
-  function simScore(hr, ar, allowDraw, fmt, frac, start) {
+  function simScore(hr, ar, allowDraw, fmt, frac, start, neutral) {
     frac = frac == null ? 1 : frac;
     const s = start ? start.slice() : [0, 0];
-    s[0] += poisson((lam(hr, ar, fmt) + 0.12) * frac);
+    s[0] += poisson((lam(hr, ar, fmt) + (neutral ? 0 : 0.12)) * frac);
     s[1] += poisson(lam(ar, hr, fmt) * frac);
     let et = false;
     if (!allowDraw && s[0] === s[1]) { const ph = 1 / (1 + Math.exp(-(hr - ar + 2) / 8)); s[rnd() < ph ? 0 : 1]++; et = true; }
@@ -640,12 +700,22 @@
     const first = Math.ceil(m * total / 10), n = Math.ceil((m + 1) * total / 10) - first, k = i - first;
     const y = y0 + (m >= 5 ? 1 : 0), jm = (7 + m) % 12, dim = new Date(y, jm + 1, 0).getDate();
     const ws = n > 1 ? 1 + Math.round(k * (dim - 7) / (n - 1)) : 8;
-    const e = entry(i), dow = KIND_DOW[e && e.k] != null ? KIND_DOW[e.k] : 6;
+    const e = entry(i);
+    let dow = KIND_DOW[e && e.k] != null ? KIND_DOW[e.k] : 6;
+    // Avrupa Ligi perşembe; finaller: Avrupa Ligi çarşamba, Şampiyonlar Ligi cumartesi
+    const eo = e && e.k === 'E' && S.club ? myEuro() : null;
+    if (eo) { const st = euroStage(eo, e.n); dow = st && st.final ? (eo.id === 'uel' ? 3 : 6) : eo.id === 'uel' ? 4 : 3; }
     return at(y, jm, ws + (dow - new Date(y, jm, ws).getDay() + 7) % 7);
   }
   function cupRoundIdx(cup, n) { const r = n - (4 - cup.R); return r >= 0 && r < cup.R ? r : -1; }
   function koName(left) { return left === 2 ? 'Final' : left === 4 ? 'Yarı Final' : left === 8 ? 'Çeyrek Final' : left === 16 ? 'Son 16' : left === 32 ? 'Son 32' : 'Tur'; }
-  function euroStage(n) { if (!S.euro) return null; if (n < 6) return { g: true, md: n }; const k = n - 6 - (3 - S.euro.KOR); return k >= 0 ? { g: false, k } : null; }
+  // kıta kupası haftası planı: G0..G5 grup maçları, QF/SF/F tek maçlık eleme (final tarafsız statta)
+  function euroStage(o, n) {
+    const p = o && o.plan && o.plan[n]; if (!p) return null;
+    if (p[0] === 'G') return { g: true, md: +p.slice(1) };
+    return { g: false, k: n - o.plan.findIndex(x => x[0] !== 'G'), final: p === 'F' };
+  }
+  const euroRound = (o, st) => st.g ? `Grup ${st.md + 1}. maç` : koName((o.pend || []).length * 2 || (o.alive || []).length || o.groups.length * 2);
   function tourStage(n) { if (!S.tour) return null; if (n < 3) return { g: true, md: n }; return { g: false, k: n - 3 }; }
   function koPairsFromGroups(o) {
     const st = o.groups.map(g => sortIds(o.tab, g));
@@ -653,8 +723,33 @@
     for (let g = 0; g < st.length; g += 2) { const A = st[g], B = st[g + 1] || st[g]; pairs.push([A[0], B[1]], [B[0], A[1]]); }
     return pairs;
   }
+  // sıralı grup tablosu: [1.ler, 2.ler, 3.ler] ve 3.lerin kendi arasındaki sırası
+  function groupPlaces(o, place) { return sortIds(o.tab, o.groups.map(g => sortIds(o.tab, g)[place]).filter(Boolean)); }
+  // seribaşı / seribaşı olmayan kura: aynı gruptan ve mümkünse aynı ülkeden eşleşme yok; seribaşı iç sahada
+  function seededDraw(seeds, others, groupOf) {
+    const ctry = (id) => lg(club(id).league).country;
+    let best = null, bestBad = 1e9;
+    for (let t = 0; t < 80 && bestBad > 0; t++) {
+      const o = shuffle(others), pairs = shuffle(seeds).map((id, i) => [id, o[i]]);
+      const bad = pairs.reduce((n, [a, b]) => n + (groupOf(a) != null && groupOf(a) === groupOf(b) ? 10 : 0) + (ctry(a) === ctry(b) ? 1 : 0), 0);
+      if (bad < bestBad) { best = pairs; bestBad = bad; }
+    }
+    return best;
+  }
+  function euroKO0(o) {
+    const gi = (x) => (id) => { const i = x.groups.findIndex(g => g.includes(id)); return i < 0 ? null : x.id + i; };
+    if (o.id !== 'uel') return seededDraw(groupPlaces(o, 0), groupPlaces(o, 1), gi(o));
+    // Avrupa Ligi çeyrek finali: 2 grup birincisi + 2 ikinci + Şampiyonlar Ligi'nden düşen 4 grup üçüncüsü
+    const ucl = S.euro && S.euro.ucl, thirds = ucl && ucl.groups.length ? groupPlaces(ucl, 2) : [];
+    o.drop = thirds.slice();
+    for (const id of thirds) if (!o.tab[id]) o.tab[id] = emptyRow();
+    const w = groupPlaces(o, 0), r = groupPlaces(o, 1);
+    const seeds = w.concat(thirds.slice(0, 2)), others = r.concat(thirds.slice(2));
+    if (seeds.length !== others.length) return seededDraw(w, r, gi(o));
+    return seededDraw(seeds, others, (id) => gi(o)(id) || gi(ucl)(id));
+  }
   function koPairs(o, k) {
-    if (k === 0) return koPairsFromGroups(o);
+    if (k === 0) return o.plan ? euroKO0(o) : koPairsFromGroups(o);
     const a = o.alive || []; const pairs = []; for (let i = 0; i + 1 < a.length; i += 2) pairs.push([a[i], a[i + 1]]); return pairs;
   }
   // hafta başı: kura, milli kadro, rol
@@ -664,7 +759,11 @@
       for (const cid in S.cups) { const cup = S.cups[cid]; const r = cupRoundIdx(cup, e.n); if (r < 0 || cup.winner) { cup.pend = null; continue; }
         const a = shuffle(cup.alive); const pairs = []; for (let i = 0; i + 1 < a.length; i += 2) pairs.push([a[i], a[i + 1]]); cup.pend = pairs; }
     }
-    if (e.k === 'E' && S.euro) { const st = euroStage(e.n); S.euro.pend = !st ? null : st.g ? S.euro.gfix[st.md] : (S.euro.winner ? null : koPairs(S.euro, st.k)); }
+    if (e.k === 'E') for (const o of euroComps()) {
+      const st = euroStage(o, e.n);
+      o.pend = !st ? null : st.g ? o.gfix[st.md] : (o.winner ? null : koPairs(o, st.k));
+      if (st && !st.g && st.k === 0 && o.pend) euroDrawNews(o);
+    }
     if (e.k === 'T' && S.tour) { const st = tourStage(e.n); S.tour.pend = st.g ? S.tour.gfix[st.md] : (S.tour.winner ? null : koPairs(S.tour, st.k)); if (e.n === 0) callUp(true); }
     if (e.k === 'I') {
       callUp(false);
@@ -699,9 +798,11 @@
       for (const cid in S.cups) { const cup = S.cups[cid]; if (!cup.pend) continue; const pr = cup.pend.find(p => p[0] === me || p[1] === me);
         if (pr) return { comp: 'cup', cid, compName: cupName(cid), round: koName(cup.alive.length), h: pr[0], a: pr[1], allowDraw: false, fmt: 5 }; }
     }
-    if (e.k === 'E' && me && isNow && S.euro && S.euro.pend) {
-      const pr = S.euro.pend.find(p => p[0] === me || p[1] === me);
-      if (pr) { const st = euroStage(e.n); return { comp: 'euro', cid: S.euro.id, compName: cupName(S.euro.id), round: st.g ? `Grup ${st.md + 1}. maç` : koName((S.euro.alive || []).length || S.euro.groups.length * 2), h: pr[0], a: pr[1], allowDraw: st.g, fmt: 5 }; }
+    if (e.k === 'E' && me && isNow) for (const o of euroComps()) {
+      const pr = o.pend && o.pend.find(p => p[0] === me || p[1] === me); if (!pr) continue;
+      const st = euroStage(o, e.n);
+      return { comp: 'euro', cid: o.id, compName: cupName(o.id), round: euroRound(o, st), h: pr[0], a: pr[1], allowDraw: st.g, fmt: 5,
+        neutral: !!st.final, stadium: st.final ? o.stadium : '' };
     }
     if (e.k === 'I' && isNow && S.natFx && S.nat.called) return { comp: 'nat', cid: 'nat', compName: 'Milli Maç', round: 'Hazırlık', h: S.natFx[0], a: S.natFx[1], allowDraw: true, fmt: 5, nat: true };
     if (e.k === 'T' && isNow && S.tour && S.tour.pend && S.nat.called) {
@@ -761,7 +862,7 @@
   function matchSpec() {
     const u = upcoming(); if (!u || !u.fx || (u.role !== 'start' && u.role !== 'sub')) return null;
     const fx = u.fx;
-    const spec = { title: u.title, home: teamSpec(fx.h), away: teamSpec(fx.a), fmt: fx.fmt, time: matchDuration(u.role), allowDraw: fx.allowDraw, meSide: u.meSide, comp: fx.comp, compName: fx.compName, round: fx.round,
+    const spec = { title: u.title, home: teamSpec(fx.h), away: teamSpec(fx.a), fmt: fx.fmt, time: matchDuration(u.role), allowDraw: fx.allowDraw, meSide: u.meSide, comp: fx.comp, cid: fx.cid, compName: fx.compName, round: fx.round, stadium: fx.stadium || "",
       player: playerSpec(u.meSide === 0 ? fx.h : fx.a), mateNames: squadNames(u.meSide === 0 ? fx.h : fx.a, fx.fmt - 1), oppNames: squadNames(u.meSide === 0 ? fx.a : fx.h, fx.fmt) };
     if (u.role === 'sub') {
       if (!S.cur.startScore) { const r = fxRatings(fx); S.cur.startScore = simScore(r.hr, r.ar, true, fx.fmt, 1 - SUB_FRAC).score; }
@@ -800,9 +901,9 @@
     let s;
     if (role === 'sub') {
       const st = startScore || simScore(fx.meSide === 0 ? myR : opR, fx.meSide === 0 ? opR : myR, true, fx.fmt, 1 - SUB_FRAC).score;
-      s = simScore(hr, ar, fx.allowDraw, fx.fmt, SUB_FRAC, st);
+      s = simScore(hr, ar, fx.allowDraw, fx.fmt, SUB_FRAC, st, fx.neutral);
       s.before = st.slice();
-    } else s = simScore(hr, ar, fx.allowDraw, fx.fmt, 1);
+    } else s = simScore(hr, ar, fx.allowDraw, fx.fmt, 1, null, fx.neutral);
     const myGoalsInPlay = s.score[fx.meSide] - (s.before ? s.before[fx.meSide] : 0);
     const P = POS[S.p.pos], o = ovr();
     const rel = clamp(1 + (o - myR) / 30, 0.5, 1.8), fmtF = Math.pow(3 / fx.fmt, 0.55);
@@ -826,7 +927,7 @@
     if (fx.comp === 'league') { const L = S.L[fx.cid]; addRow(L.tab, fx.h, fx.a, gh, ga); (L.res[S.week] = L.res[S.week] || []).push([fx.h, fx.a, gh, ga]); return; }
     if (fx.comp === 'cup') { const cup = S.cups[fx.cid]; cup.res = cup.res || {}; (cup.cur = cup.cur || []).push([fx.h, fx.a, gh, ga, winner === 0 ? fx.h : fx.a]); return; }
     if (fx.comp === 'euro' || fx.comp === 'tour') {
-      const o = fx.comp === 'euro' ? S.euro : S.tour;
+      const o = fx.comp === 'euro' ? S.euro[CUP_ALIAS[fx.cid] || fx.cid] : S.tour;
       (o.cur = o.cur || []).push([fx.h, fx.a, gh, ga, winner === 0 ? fx.h : winner === 1 ? fx.a : null]);
       return;
     }
@@ -855,7 +956,7 @@
         if (cup.alive.length === 1) { cup.winner = cup.alive[0]; onCupWin(cid, res[0]); }
       }
     }
-    if (e.k === 'E' && S.euro && S.euro.pend) koOrGroup(S.euro, euroStage(e.n), skip, 'euro');
+    if (e.k === 'E') for (const o of euroComps()) if (o.pend) koOrGroup(o, euroStage(o, e.n), skip, 'euro');
     if (e.k === 'T' && S.tour && S.tour.pend) koOrGroup(S.tour, tourStage(e.n), skip, 'tour');
   }
   function koOrGroup(o, st, skip, kind) {
@@ -863,25 +964,54 @@
     const rating = (id) => kind === 'tour' ? nation(id).rating : cR(id);
     for (const [h, a] of o.pend) {
       if (skip(h, a)) continue;
-      const s = simScore(rating(h), rating(a), st.g, 5);
+      const s = simScore(rating(h), rating(a), st.g, 5, null, null, st.final);
       res.push([h, a, s.score[0], s.score[1], s.winner === 0 ? h : s.winner === 1 ? a : null]);
     }
-    if (st.g) { for (const r of res) addRow(o.tab, r[0], r[1], r[2], r[3]); o.res.push({ name: `Grup ${st.md + 1}. maç`, res }); }
+    if (st.g) {
+      for (const r of res) addRow(o.tab, r[0], r[1], r[2], r[3]); o.res.push({ name: `Grup ${st.md + 1}. maç`, res });
+      if (kind === 'euro' && st.md === 5) euroGroupNews(o);
+    }
     else {
       o.ko.push({ name: koName(o.pend.length * 2), res });
       o.alive = res.map(r => r[4]);
-      if (o.alive.length === 1) { o.winner = o.alive[0]; if (kind === 'euro') onCupWin(o.id, res[0]); else onTourWin(o.winner); }
+      if (kind === 'euro' && S.club && o.alive.length > 1 && res.some(r => (r[0] === S.club || r[1] === S.club) && r[4] !== S.club)) msg('news', `${cupName(o.id)}'na veda`, `${clubName(S.club)}, ${cupName(o.id)} ${koName(o.pend.length * 2)} turunda elendi.`, { icon: '💔' });
+      if (o.alive.length === 1) { o.winner = o.alive[0]; if (kind === 'euro') onEuroWin(o, res[0]); else onTourWin(o.winner); }
     }
     o.cur = null; o.pend = null;
   }
+  // grup aşaması bitti: kulübümün durumu (tur, Avrupa Ligi'ne düşme, veda)
+  function euroGroupNews(o) {
+    if (!S.club || !o.teams.includes(S.club)) return;
+    const g = o.groups.find(gr => gr.includes(S.club)), pos = sortIds(o.tab, g).indexOf(S.club), N = cupName(o.id);
+    if (pos < 2) msg('news', `${N}: gruptan çıktık!`, `${clubName(S.club)} grubu ${pos + 1}. bitirdi ve ${N} çeyrek finalinde.`, { icon: o.id === 'uel' ? '🟠' : '⭐' });
+    else if (pos === 2 && o.id === 'ucl' && S.euro.uel) msg('news', 'Avrupa Ligi\'ne düştük', `${clubName(S.club)} ${N} grubunu 3. sırada bitirdi. Yolculuk Avrupa Ligi çeyrek finalinde sürecek.`, { icon: '🟠' });
+    else msg('news', `${N}'na veda`, `${clubName(S.club)} ${N} grubunu ${pos + 1}. sırada bitirdi ve Avrupa defterini kapattı.`, { icon: '💔' });
+  }
+  // çeyrek final kurası: eşleşmem ve tablo
+  function euroDrawNews(o) {
+    const pr = S.club && o.pend.find(p => p[0] === S.club || p[1] === S.club);
+    if (!pr) return;
+    const opp = pr[0] === S.club ? pr[1] : pr[0];
+    msg('news', `${cupName(o.id)} çeyrek final kurası`, `Rakibimiz ${clubName(opp)} (${pr[0] === S.club ? 'iç sahada' : 'deplasmanda'}).\n\n` + o.pend.map(([h, a]) => `${clubName(h)} — ${clubName(a)}`).join('\n') + `\n\nFinal: ${o.stadium}`, { icon: o.id === 'uel' ? '🟠' : '⭐' });
+  }
+  // kıta kupası finali: herkese haber; benim kulübümse kupa, şöhret ve prim (ŞL ≫ AL)
+  function onEuroWin(o, row) {
+    const [home, away, homeGoals, awayGoals, winner] = row, runner = winner === home ? away : home;
+    const score = winner === home ? `${homeGoals}-${awayGoals}` : `${awayGoals}-${homeGoals}`;
+    S.euroHist = S.euroHist || [];
+    S.euroHist.push({ year: seasonEndYear(), cid: o.id, winner, runner, score, stadium: o.stadium });
+    if (winner === S.club) return onCupWin(o.id, row);
+    msg('news', `${cupName(o.id)} şampiyonu ${clubName(winner)}`, `${o.stadium ? o.stadium + "'daki" : ''} finalde ${clubName(winner)}, ${clubName(runner)}'ı ${score} yenerek ${cupName(o.id)}'nı kazandı.`, { icon: '🏆', fold: true });
+  }
   function onCupWin(cid, [home, away, homeGoals, awayGoals, winner]) {
+    const isEuro = !!(cupStatic(cid) || {}).euro, uel = cid === 'uel';
     if (winner === S.club) {
-      addTrophy(cupName(cid), cid === EURO_ID() ? 'euro' : 'cup');
+      addTrophy(cupName(cid), isEuro ? (uel ? 'uel' : 'ucl') : 'cup');
       const rival = winner === home ? away : home;
       const score = winner === home ? `${homeGoals}-${awayGoals}` : `${awayGoals}-${homeGoals}`;
       msg('news', `${cupName(cid)} şampiyonu!`, newsT('cupWin', vars({ o: clubName(rival), s: score })) + `\n\n${clubName(winner)} ${cupName(cid)}'nı kazandı! Bu senin kariyerine altın harflerle yazıldı.`);
-      S.p.fame = clamp(S.p.fame + (cid === EURO_ID() ? 10 : 4), 0, 100); S.p.morale = clamp(S.p.morale + 10, 0, 100);
-      S.p.money += Math.round((S.contract ? S.contract.wage : 0) * 4); S.p.tokens++;
+      S.p.fame = clamp(S.p.fame + (isEuro ? (uel ? 6 : 10) : 4), 0, 100); S.p.morale = clamp(S.p.morale + 10, 0, 100);
+      S.p.money += Math.round((S.contract ? S.contract.wage : 0) * (isEuro && !uel ? 4 : uel ? 2.5 : 4)); S.p.tokens++;
     }
   }
   function onTourWin(winner) {
@@ -921,10 +1051,10 @@
     } else if (fx) {
       // kulübüm oynuyor ama ben yokum
       const r = fxRatings(fx);
-      const s = simScore(fx.nat ? nation(fx.h).rating : r.hr, fx.nat ? nation(fx.a).rating : r.ar, fx.allowDraw, fx.fmt);
+      const s = simScore(fx.nat ? nation(fx.h).rating : r.hr, fx.nat ? nation(fx.a).rating : r.ar, fx.allowDraw, fx.fmt, 1, null, fx.neutral);
       recordResult(fx, s.score[0], s.score[1], s.winner);
       const myTeam = fx.nat ? MY_NATION : S.club, side = fx.h === myTeam ? 0 : 1;
-      S.played.push({ i: S.week, comp: fx.comp, compName: fx.compName, round: fx.round, h: fx.h, a: fx.a, gh: s.score[0], ga: s.score[1], role: S.cur.role, rating: null, goals: 0, assists: 0, et: s.et });
+      S.played.push({ i: S.week, comp: fx.comp, cid: fx.cid, compName: fx.compName, round: fx.round, h: fx.h, a: fx.a, gh: s.score[0], ga: s.score[1], role: S.cur.role, rating: null, goals: 0, assists: 0, et: s.et });
       rep.clubResult = { h: fx.h, a: fx.a, score: s.score, side, role: S.cur.role, compName: fx.compName };
       if (S.cur.role === 'out' && !fx.nat) { S.p.morale = clamp(S.p.morale - 2, 0, 100); S.p.outStreak = (S.p.outStreak || 0) + 1; }
     }
@@ -1007,7 +1137,7 @@
     S.p.fitness = clamp(S.p.fitness - cost, 5, 100);
     S.p.morale = clamp(S.p.morale + outcome * 3 + (rating - 6.6) * 2.5 + (motm ? 3 : 0), 0, 100);
     if (!fx.nat) S.p.trust = clamp(S.p.trust + (rating - 6.4) * 3.2 + (motm ? 2 : 0), 0, 100);
-    const tierF = fx.nat ? 1.6 : fx.comp === 'euro' ? 1.5 : [0, 1.2, 0.8, 0.55, 0.35, 0.2][lg(club(S.club).league).tier] || 0.3;
+    const tierF = fx.nat ? 1.6 : fx.comp === 'euro' ? (fx.cid === 'uel' ? 1.25 : 1.5) : [0, 1.2, 0.8, 0.55, 0.35, 0.2][lg(club(S.club).league).tier] || 0.3;
     S.p.fame = clamp(S.p.fame + (goals * 0.6 + (motm ? 0.8 : 0) + (rating - 6.5) * 0.3) * tierF, 0, 100);
     // haberler
     const opp = side === 0 ? fx.a : fx.h;
@@ -1025,7 +1155,7 @@
     let inj = null;
     const ir = 0.018 * (S.p.fitness < 60 ? 1 + (60 - S.p.fitness) / 22 : 1) * Math.max(0.2, 1 + fxp.injuryMult) * (S.p.age > 30 ? 1 + (S.p.age - 30) * 0.12 : 1) * frac;
     if (rnd() < ir) inj = injure('maç');
-    S.played.push({ i: S.week, side, comp: fx.comp, compName: fx.compName, round: fx.round, h: fx.h, a: fx.a, gh: res.score[0], ga: res.score[1], role, rating, goals, assists, motm, et: res.et, simulated });
+    S.played.push({ i: S.week, side, comp: fx.comp, cid: fx.cid, compName: fx.compName, round: fx.round, h: fx.h, a: fx.a, gh: res.score[0], ga: res.score[1], role, rating, goals, assists, motm, et: res.et, simulated });
     const report = { fx, home: club(fx.h), away: club(fx.a), side, score: res.score, winner: res.winner, et: !!res.et, outcome, rating, motm, goals, assists, me, xp, role, simulated, injury: inj, nationalDebut, professional: !fx.nat && lg(club(S.club).league).tier < 5, compName: fx.compName, round: fx.round, startScore, ext: res.ext || null, msgId: matchMsg.id };
     fire('match', report, { appRes, fx, role });
     return report;
@@ -1437,10 +1567,13 @@
     // genç oyuncu & altın top (genel)
     if (S.p.age <= 21 && S.ss.apps >= 10 && avg >= 7.0 + (myLid ? (lg(myLid).tier - 1) * 0.12 : 0) && rnd() < 0.75) myAward(AW.young, `Ort. not ${avg.toFixed(2)}`, cer);
     const tier1 = myLid && lg(myLid).tier === 1;
-    const ballonScore = (ovr() - 80) * 2 + S.ss.goals * (S.p.pos === 'FW' ? 0.9 : 1.3) + S.ss.assists * 0.6 + cer.trophies.length * 6 + (avg - 7) * 12 + (S.ss.trophies.some(t => t === cupName(EURO_ID())) ? 15 : 0);
+    const ballonScore = (ovr() - 80) * 2 + S.ss.goals * (S.p.pos === 'FW' ? 0.9 : 1.3) + S.ss.assists * 0.6 + cer.trophies.length * 6 + (avg - 7) * 12 + (S.ss.trophies.some(t => t === cupName('ucl')) ? 15 : S.ss.trophies.some(t => t === cupName('uel')) ? 7 : 0);
     if (tier1 && ovr() >= 84 && ballonScore > (clubCountry(S.club) !== 'TR' ? 55 : 68) + rnd() * 15) myAward(AW.ballon, 'Dünyanın en iyisi!', cer);
     else cer.awards.push({ key: 'ballon', name: AW.ballon, who: { name: rivalName(pick(['EN', 'ES', 'IT', 'DE', 'FR'])), club: pick(Object.keys(S.clubs).filter(id => cR(id) >= 84)) || null } });
-    if (S.euro && S.euro.winner) cer.euroWinner = S.euro.winner;
+    if (S.euro && S.euro.ucl && S.euro.ucl.winner) cer.euroWinner = S.euro.ucl.winner;
+    if (S.euro && S.euro.uel && S.euro.uel.winner) cer.uelWinner = S.euro.uel.winner;
+    // yerel kupa galipleri gelecek sezon Avrupa Ligi'ne gider
+    S.cupWin = {}; for (const cid in S.cups) if (S.cups[cid].winner) S.cupWin[cid] = S.cups[cid].winner;
     // geçmiş satırı
     flushSeg();
     for (const h of S.hist) if (h.season === S.season) { h.trophies = S.ss.trophies.slice(); h.closed = true; }
@@ -1468,6 +1601,8 @@
       const ids = Object.keys(S.clubs).filter(x => S.clubs[x].l === S.clubs[id].l);
       const lavg = ids.reduce((a, x) => a + S.clubs[x].r, 0) / ids.length;
       d += (lavg - S.clubs[id].r) * 0.06;
+      // Avrupa'da ilerlemek kulübü büyütür (ŞL'de AL'nin iki katı)
+      for (const o of euroComps()) if (inEuro(o, id)) d += (o.id === 'uel' ? 0.5 : 1) * (0.2 + 0.2 * o.ko.filter(k => k.res.some(r => r[4] === id)).length + (o.winner === id ? 0.5 : 0));
       S.clubs[id].r = clamp(Math.round((S.clubs[id].r + d) * 10) / 10, 38, 93);
     }
     for (const id in S.clubs) S.clubs[id].r = Math.round(S.clubs[id].r);
@@ -1672,7 +1807,7 @@
     return ids.map((id, i) => {
       const r = L.tab[id]; const c = club(id);
       let zone = '';
-      if (l.tier === 1 && S.euro && i < 3 && l.country !== 'TR' || l.tier === 1 && l.country === 'TR' && i < 2) zone = 'euro';
+      if (l.tier === 1) { const q = euroSlots(lid); zone = i < q.ucl ? 'euro' : i < q.ucl + q.uel - 1 ? 'uel' : ''; }
       if (l.up && i < l.up && l.tier > 1) zone = 'up';
       if (l.down && i >= n - l.down) zone = 'down';
       if (i === 0) zone = zone === 'up' ? 'champ up' : 'champ' + (zone ? ' ' + zone : '');
@@ -1701,7 +1836,11 @@
     const groups = o.groups.map((g, i) => ({ name: 'Grup ' + 'ABCDEFGH'[i], rows: sortIds(o.tab, g).map(id => { const r = o.tab[id]; const c = isNat ? nation(id) : club(id); return { id, name: c.name, short: c.short, c1: c.c1, c2: c.c2, p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts, me: id === (isNat ? MY_NATION : S.club) }; }) }));
     return { id: o.id, name: isNat ? cupName(o.id) : cupName(o.id), groups, ko: o.ko.map(k => ({ name: k.name, res: k.res })), winner: o.winner, mine: o.teams.includes(isNat ? MY_NATION : S.club) };
   }
-  function euroInfo() { return S ? groupInfo(S.euro, false) : null; }
+  function euroInfo(cid) {
+    const o = S && S.euro && S.euro[CUP_ALIAS[cid] || cid || 'ucl']; if (!o) return null;
+    const inf = groupInfo(o, false); inf.mine = inEuro(o, S.club); inf.drop = (o.drop || []).slice(); inf.stadium = o.stadium || ''; return inf;
+  }
+  function euros() { return euroComps().map(o => o.id); }
   function tourInfo() { return S ? groupInfo(S.tour, true) : null; }
   function cupInfo(cid) { const c = S.cups[cid]; if (!c) return null; return { id: cid, name: cupName(cid), rounds: c.rounds, alive: c.alive.slice(), winner: c.winner, mine: c.all.includes(S.club) }; }
   function cups() { return Object.keys(S.cups); }
@@ -1767,7 +1906,7 @@
     trainingAgeFactor, setTraining, trainingDrillSpec, submitTrainingDrill, buyPerk, sellPerk, perkNetPrice, perkTradeIn, setOption, training: () => trainingDef(S.p.training),
     offers, acceptOffer, rejectOffer, offerInterest, dealTerms, openDeal, closeDeal, requestTransfer, value: () => valueOf(), windowOpen: () => !!S && windowOpen(),
     inbox, inboxMessages, unread, markRead, markAllRead, archiveReadMessages, answer, choiceEffects: (fx) => S ? choiceEffects(fx) : [], effectText,
-    table, leagues, myLeague, calendar, played, euroInfo, tourInfo, cupInfo, cups, nationInfo, weekLabel: (i) => weekLabel(i), weekDate: (i) => weekDate(i),
+    table, leagues, myLeague, calendar, played, euroInfo, euros, euroSlots, tourInfo, cupInfo, cups, nationInfo, weekLabel: (i) => weekLabel(i), weekDate: (i) => weekDate(i),
     matchRating, // test/yardımcı
     // eklenti API'si
     use, ext: extSt, fire, addHook, careerSummaryExt: summaryExt,

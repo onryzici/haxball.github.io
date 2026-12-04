@@ -262,7 +262,10 @@
   }
   function koName(left) { return left === 2 ? 'Final' : left === 4 ? 'Yarı Final' : left === 8 ? 'Çeyrek Final' : left === 16 ? 'Son 16' : 'Tur'; }
   const pairsOf = (a) => { const out = []; for (let i = 0; i + 1 < a.length; i += 2) out.push([a[i], a[i + 1]]); return out; };
-  const EURO_ID = () => { const e = (D().CUPS || []).find(c => c.euro); return e ? e.id : 'elite'; };
+  // kıta kupaları: Şampiyonlar Ligi 16 takımla E0'dan, Avrupa Ligi 8 takımla E1'den başlar (tek maçlık eleme)
+  const euroList = (T) => T.w && T.w.euro ? ['ucl', 'uel'].map(k => T.w.euro[k]).filter(Boolean) : [];
+  const myEuroM = (T) => euroList(T).find(o => o.all.includes(T.club)) || null;
+  const finalOf = (cid, year) => { const f = (Cr.cupStatic ? Cr.cupStatic(cid) : (D().CUPS || []).find(c => c.id === cid) || {}).finals || []; let h = 0; for (const ch of cid + year) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return f.length ? f[h % f.length] : ''; };
 
   function newWorld(T) {
     const S = S0();
@@ -295,22 +298,23 @@
     if (T.club) setObjective(T);
     prepWeek(T);
   }
+  function euroSlotsM(T, order, i) { const base = Math.floor(16 / order.length); return { ucl: base + (i < 16 - base * order.length ? 1 : 0), uel: i < 2 ? 2 : 1 }; }
   function buildEuro(T) {
     const tier1 = LGS().filter(l => l.tier === 1);
-    if (!tier1.length || !(D().CUPS || []).some(c => c.euro)) { T.w.euro = null; return; }
+    T.w.euro = { ucl: null, uel: null };
+    if (!tier1.length || !(D().CUPS || []).some(c => c.euro)) return;
     const avg = (lid) => { const ids = leagueClubs(T, lid); return ids.reduce((a, id) => a + rating(T, id), 0) / Math.max(1, ids.length); };
     const order = tier1.slice().sort((a, b) => avg(b.id) - avg(a.id));
-    const size = 16;
-    const q = {}; for (const l of order) q[l.id] = Math.floor(size / order.length);
-    let left = size - order.reduce((a, l) => a + q[l.id], 0);
-    for (let i = 0; left > 0; i = (i + 1) % order.length, left--) q[order[i].id]++;
-    let teams = [];
-    for (const l of order) {
+    const ucl = [], uel = [], year = yearStart(T) + 1;
+    order.forEach((l, i) => {
       const ls = T.w.lastStand[l.id];
       const st = ls && ls.length && ls.every(id => wc(T, id) && wc(T, id).l === l.id) ? ls : leagueClubs(T, l.id).sort((a, b) => rating(T, b) - rating(T, a));
-      teams = teams.concat(st.slice(0, q[l.id]));
-    }
-    T.w.euro = { id: EURO_ID(), alive: shuffle(teams), all: teams.slice(), rounds: [], pend: null, winner: null, R: 4 };
+      const q = euroSlotsM(T, order, i);
+      ucl.push(...st.slice(0, q.ucl)); uel.push(...st.slice(q.ucl, q.ucl + q.uel));
+    });
+    const mk = (id, teams, start) => ({ id, alive: shuffle(teams), all: teams.slice(), rounds: [], pend: null, winner: null, R: Math.round(Math.log2(teams.length)), start, stadium: finalOf(id, year) });
+    T.w.euro.ucl = mk('ucl', ucl.slice(0, 16), 0);
+    if ((D().CUPS || []).some(c => c.id === 'uel') && uel.length >= 8) T.w.euro.uel = mk('uel', uel.slice(0, 8), 1);
   }
   function prepWeek(T) {
     const e = entry(T); if (!e) return;
@@ -318,7 +322,7 @@
       const cup = T.w.cups[cid]; const r = e.n - (4 - cup.R);
       cup.pend = (r >= 0 && r < cup.R && !cup.winner && cup.alive.length > 1) ? pairsOf(shuffle(cup.alive)) : null;
     }
-    if (e.k === 'E' && T.w.euro) { const eu = T.w.euro; eu.pend = !eu.winner && eu.alive.length > 1 ? pairsOf(e.n === 0 ? eu.alive : shuffle(eu.alive)) : null; }
+    if (e.k === 'E') for (const eu of euroList(T)) eu.pend = !eu.winner && e.n >= (eu.start || 0) && eu.alive.length > 1 ? pairsOf(e.n === (eu.start || 0) ? eu.alive : shuffle(eu.alive)) : null;
     if (e.k === 'pre' || e.k === 'win') openWindow(T);
   }
   function myFixture(T) {
@@ -333,15 +337,16 @@
       const pr = cup.pend.find(p => p[0] === me || p[1] === me);
       if (pr) return { comp: 'cup', cid, compName: Cr.cupName(cid), round: koName(cup.alive.length), h: pr[0], a: pr[1], allowDraw: false, fmt: 5 };
     }
-    if (e.k === 'E' && T.w.euro && T.w.euro.pend) {
-      const pr = T.w.euro.pend.find(p => p[0] === me || p[1] === me);
-      if (pr) return { comp: 'euro', cid: T.w.euro.id, compName: Cr.cupName(T.w.euro.id), round: koName(T.w.euro.alive.length), h: pr[0], a: pr[1], allowDraw: false, fmt: 5 };
+    if (e.k === 'E') for (const eu of euroList(T)) {
+      const pr = eu.pend && eu.pend.find(p => p[0] === me || p[1] === me); if (!pr) continue;
+      const fin = eu.alive.length === 2;
+      return { comp: 'euro', cid: eu.id, compName: Cr.cupName(eu.id), round: koName(eu.alive.length), h: pr[0], a: pr[1], allowDraw: false, fmt: 5, neutral: fin, stadium: fin ? eu.stadium : '' };
     }
     return null;
   }
   function recordResult(T, fx, gh, ga, winner) {
     if (fx.comp === 'league') { const L = T.w.L[fx.cid]; addRow(L.tab, fx.h, fx.a, gh, ga); const n = entry(T).n; (L.res[n] = L.res[n] || []).push([fx.h, fx.a, gh, ga]); return; }
-    const o = fx.comp === 'cup' ? T.w.cups[fx.cid] : T.w.euro; if (!o) return;
+    const o = fx.comp === 'cup' ? T.w.cups[fx.cid] : T.w.euro && T.w.euro[fx.cid === 'elite' ? 'ucl' : fx.cid]; if (!o) return;
     (o.cur = o.cur || []).push([fx.h, fx.a, gh, ga, winner === 0 ? fx.h : fx.a]);
   }
   function simulateWeek(T, myFx) {
@@ -367,10 +372,13 @@
         if (mine && mine[4] !== T.club) { if (isEuro) T.ss.euroOut = koName(o.alive.length); else T.ss.cupOut = koName(o.alive.length); }
       }
       o.alive = res.map(r => r[4]); o.cur = null; o.pend = null;
-      if (o.alive.length === 1) { o.winner = o.alive[0]; cupWon(T, isEuro ? o.id : cid, o.winner, isEuro); }
+      if (o.alive.length === 1) {
+        o.winner = o.alive[0]; cupWon(T, isEuro ? o.id : cid, o.winner, isEuro);
+        if (isEuro && o.winner !== T.club) { const f = res[0], ru = f[4] === f[0] ? f[1] : f[0]; news(T, `${Cr.cupName(o.id)} şampiyonu ${cName(o.winner)}`, `${o.stadium ? o.stadium + "'daki " : ''}finalde ${cName(o.winner)}, ${cName(ru)}'ı ${f[4] === f[0] ? f[2] + '-' + f[3] : f[3] + '-' + f[2]} yendi.`, '🏆'); }
+      }
     };
     if (e.k === 'C') for (const cid in T.w.cups) ko(T.w.cups[cid], cid, false);
-    if (e.k === 'E') ko(T.w.euro, null, true);
+    if (e.k === 'E') for (const eu of euroList(T)) ko(eu, null, true);
   }
   function tierW(T, lid) { const l = lgOf(lid); return l.country !== 'TR' ? 1.2 : [0, 1, 0.7, 0.5, 0.35, 0.25][l.tier] || 0.25; }
   function addTrophy(T, name, kind) {
@@ -379,10 +387,11 @@
   }
   function cupWon(T, cid, winner, isEuro) {
     if (!T.club || winner !== T.club) return;
-    addTrophy(T, Cr.cupName(cid), isEuro ? 'euro' : 'cup');
-    T.rep = clamp(T.rep + (isEuro ? 12 : 4 * tierW(T, leagueOf(T, T.club)) + 2), 0, 100);
-    T.board = clamp(T.board + (isEuro ? 25 : 12), 0, 100); T.fans = clamp(T.fans + 12, 0, 100);
-    T.budget += Math.round(budgetBase(rating(T, T.club)) * (isEuro ? 0.6 : 0.25));
+    const uel = cid === 'uel';
+    addTrophy(T, Cr.cupName(cid), isEuro ? (uel ? 'uel' : 'ucl') : 'cup');
+    T.rep = clamp(T.rep + (isEuro ? (uel ? 7 : 12) : 4 * tierW(T, leagueOf(T, T.club)) + 2), 0, 100);
+    T.board = clamp(T.board + (isEuro ? (uel ? 18 : 25) : 12), 0, 100); T.fans = clamp(T.fans + 12, 0, 100);
+    T.budget += Math.round(budgetBase(rating(T, T.club)) * (isEuro ? (uel ? 0.35 : 0.6) : 0.25));
     news(T, `${Cr.cupName(cid)} bizim!`, `${cName(T.club)}, ${Cr.cupName(cid)}'nı kazandı! ${T.name} kupayı havaya kaldırırken tribünler yıkılıyordu.`, '🏆');
   }
 
@@ -410,7 +419,8 @@
     const o = objectiveFor(T, T.club, relax);
     const cupIn = Object.keys(T.w.cups).find(cid => T.w.cups[cid].all.includes(T.club));
     o.cup = cupIn ? (o.exp <= 2 ? 'Kupada final' : 'Kupada çeyrek final') : null;
-    o.euro = T.w.euro && T.w.euro.all.includes(T.club) ? 'Avrupa\'da tur atlamak' : null;
+    const me = myEuroM(T);
+    o.euro = me ? (me.id === 'uel' ? 'Avrupa Ligi\'nde tur atlamak' : 'Şampiyonlar Ligi\'nde tur atlamak') : null;
     T.obj = o;
   }
   function myPos(T, any) { if (!T.club) return null; const lid = leagueOf(T, T.club); const L = T.w.L[lid]; if (!L || !L.tab[T.club] || (!any && !L.tab[T.club].p)) return null; return sortIds(T, L.tab, Object.keys(L.tab)).indexOf(T.club) + 1; }
@@ -757,7 +767,7 @@
     const head = tx(outcome > 0 ? 'win' : outcome < 0 ? 'loss' : 'draw', v);
     const quote = pick(outcome > 0 ? TX.quoteW : outcome < 0 ? TX.quoteL : TX.quoteD);
     news(T, `${cName(fx.h)} ${score[0]}-${score[1]} ${cName(fx.a)}`, head + (injuries.length ? `\n\nSakatlık: ${injuries.map(x => `${x.name} (${x.w} hf)`).join(', ')}` : ''), outcome > 0 ? '✅' : outcome < 0 ? '❌' : '➖');
-    const row = { i: T.w.week, comp: fx.comp, compName: fx.compName, round: fx.round, h: fx.h, a: fx.a, gh: score[0], ga: score[1], et, sim: simulated, o: outcome };
+    const row = { i: T.w.week, comp: fx.comp, cid: fx.cid, compName: fx.compName, round: fx.round, h: fx.h, a: fx.a, gh: score[0], ga: score[1], et, sim: simulated, o: outcome };
     ss.played.push(row);
     return { fx, side, home: clubObj(T, fx.h), away: clubObj(T, fx.a), score, winner, outcome, et, simulated, rows, motm, injuries, boardDelta: r1(dB),
       scorers: scorers.map(i => lu.players[i] ? lu.players[i].name : '?'), quote, head, compName: fx.compName, round: fx.round, tac: Object.assign({}, T.tac), form: lu.form.id, p: { w: pW, d: pD } };
@@ -810,7 +820,7 @@
       if (cer.pos === 1 || (cer.pos <= 3 && cer.pos <= o.exp - 3)) giveAward(T, cer, `Yılın Teknik Direktörü · ${lName(lid)}`, cer.pos === 1 ? 'Şampiyonluk' : `Beklenti ${o.exp}., bitiriş ${cer.pos}.`);
       const L = lgOf(lid);
       if (L.up && L.tier > 1 && cer.pos <= L.up && o.exp >= L.up + 3) giveAward(T, cer, 'Mucize Adam', `${o.exp}. sıra beklenirken yükseldi`);
-      if (T.w.euro && T.w.euro.winner === T.club && cer.pos === 1) giveAward(T, cer, 'Altın Kulübe', 'Avrupa ve lig aynı sezonda');
+      if (euroList(T).some(o => o.winner === T.club) && cer.pos === 1) giveAward(T, cer, 'Altın Kulübe', 'Avrupa ve lig aynı sezonda');
       if (T.ss.ga <= T.ss.w + T.ss.d + T.ss.l - 4 && T.ss.w + T.ss.d + T.ss.l >= 10) giveAward(T, cer, 'Beton Savunma Ödülü', `${T.ss.w + T.ss.d + T.ss.l} maçta ${T.ss.ga} gol`);
       // para ödülü
       const base = budgetBase(rating(T, T.club));
@@ -930,7 +940,8 @@
     return ids.map((id, i) => {
       const r = L.tab[id], c = clubObj(T, id);
       let zone = '';
-      if (l.tier === 1 && (l.country === 'TR' ? i < 2 : i < 3)) zone = 'euro';
+      if (l.tier === 1) { const order = LGS().filter(x => x.tier === 1).sort((a, b) => { const av = (lid) => { const ids = leagueClubs(T, lid); return ids.reduce((s2, id) => s2 + rating(T, id), 0) / Math.max(1, ids.length); }; return av(b.id) - av(a.id); });
+        const q = euroSlotsM(T, order, order.findIndex(x => x.id === l.id)); zone = i < q.ucl ? 'euro' : i < q.ucl + q.uel ? 'uel' : ''; }
       if (l.up && i < l.up && l.tier > 1) zone = 'up';
       if (l.down && i >= n - l.down) zone = 'down';
       if (i === 0) zone = zone === 'up' ? 'champ up' : 'champ' + (zone ? ' ' + zone : '');
@@ -971,7 +982,7 @@
     const S = S0();
     const names = lu.players.map(p => shortName(p.name));
     const mates = names.slice(1); mates[-1] = names[0]; // izleme modunda App takım arkadaşı adlarını k-1 ile okur
-    const spec = { title: fx.compName + ' · ' + fx.round, home: mk(fx.h, side === 0), away: mk(fx.a, side === 1), fmt: fx.fmt, time: (T.opt && T.opt.time) || 180, allowDraw: fx.allowDraw, comp: fx.comp, compName: fx.compName, round: fx.round,
+    const spec = { title: fx.compName + ' · ' + fx.round, home: mk(fx.h, side === 0), away: mk(fx.a, side === 1), fmt: fx.fmt, time: (T.opt && T.opt.time) || 180, allowDraw: fx.allowDraw, comp: fx.comp, cid: fx.cid, compName: fx.compName, round: fx.round, stadium: fx.stadium || "",
       meSide: side, spectate: true, player: { char: Object.assign({}, S.p.char, { name: S.p.name }), attr: Object.assign({}, S.p.attr), fitness: 90, morale: 60, deck: (S.p.deck || []).slice(0, 1) },
       mateNames: mates, oppNames: oppNames(T, side === 0 ? fx.a : fx.h, fx.fmt) };
     const live = { tac: Object.assign({}, T.tac), bots: null, idx: [], effs: st.effs.slice(), goals: [], touch: [], changes: [] };
@@ -1059,7 +1070,7 @@
   function fmtsNeeded(T) {
     const out = []; if (!T.club) return [5];
     const lf = fmtOfClub(T, T.club); out.push(lf);
-    const inCup = Object.values(T.w.cups || {}).some(c => c.all.includes(T.club)) || (T.w.euro && T.w.euro.all.includes(T.club));
+    const inCup = Object.values(T.w.cups || {}).some(c => c.all.includes(T.club)) || !!myEuroM(T);
     if (inCup && !out.includes(5)) out.push(5);
     return out;
   }
@@ -1074,6 +1085,12 @@
         st.tac = Object.assign({ m: 'den', p: 'orta', t: 'normal' }, st.tac || {}); st.lu = st.lu || {}; st.opt = Object.assign({ time: 180 }, st.opt || {}); st.clubs = st.clubs || []; st.hist = st.hist || [];
         st.tot = Object.assign({ w: 0, d: 0, l: 0, gf: 0, ga: 0 }, st.tot || {}); st.squad = st.squad || [];
         if (!st.w || !st.w.clubs || !st.w.cal) { st.w = null; newWorld(st); buildSeason(st); }
+        // eski tek kıta kupası (Avrupa Elit Kupası) → Şampiyonlar Ligi
+        if (st.w.euro && st.w.euro.alive) { st.w.euro.id = 'ucl'; st.w.euro.start = 0; st.w.euro = { ucl: st.w.euro, uel: null }; }
+        const fixN = (n) => n === 'Avrupa Elit Kupası' ? Cr.cupName('ucl') : n;
+        for (const t of st.trophies) if (t.kind === 'euro' || t.name === 'Avrupa Elit Kupası') { t.kind = 'ucl'; t.name = fixN(t.name); }
+        if (st.ss && st.ss.trophies) st.ss.trophies = st.ss.trophies.map(fixN);
+        for (const h of st.hist) if (h.trophies) h.trophies = h.trophies.map(fixN);
         if (!st.ss) buildSeason(st);
       } catch (e) { log(e); }
     },
@@ -1393,9 +1410,10 @@
     if (!mui.tsel) mui.tsel = T.club ? leagueOf(T, T.club) : 'tr1';
     const subs = ls.map(l => [l.id, lName(l.id)]);
     for (const cid in T.w.cups) subs.push(['cup:' + cid, Cr.cupName(cid)]);
-    if (T.w.euro) subs.push(['euro', Cr.cupName(T.w.euro.id)]);
+    for (const eu of euroList(T)) subs.push(['euro:' + eu.id, Cr.cupName(eu.id)]);
+    if (mui.tsel === 'euro') mui.tsel = 'euro:ucl';
     const sel = mui.tsel; let body;
-    if (sel === 'euro') { const eu = T.w.euro; body = koHtml(eu.rounds) + (!eu.rounds.length ? H.empty('Eleme turları henüz başlamadı. Katılımcılar: ' + eu.all.map(cName).join(', ')) : '') + (eu.winner ? `<div class="ka-alert g">🏆 Şampiyon: ${esc(cName(eu.winner))}</div>` : ''); }
+    if (sel.startsWith('euro:') && T.w.euro && T.w.euro[sel.slice(5)]) { const eu = T.w.euro[sel.slice(5)]; body = koHtml(eu.rounds) + (!eu.rounds.length ? H.empty('Eleme turları henüz başlamadı. Katılımcılar: ' + eu.all.map(cName).join(', ')) : '') + (eu.winner ? `<div class="ka-alert g">🏆 Şampiyon: ${esc(cName(eu.winner))}</div>` : ''); }
     else if (sel.startsWith('cup:')) { const c = T.w.cups[sel.slice(4)]; body = c ? koHtml(c.rounds) + (!c.rounds.length ? H.empty('Kura henüz çekilmedi. Takımlar: ' + c.all.map(cName).join(', ')) : '') + (c.winner ? `<div class="ka-alert g">🏆 Şampiyon: ${esc(cName(c.winner))}</div>` : '') : H.empty('Kupa yok.'); }
     else body = `<section class="ka-card"><div class="ka-h">${esc(lName(sel))}</div>${tableHtml(tableRows(T, sel))}</section>`;
     return `<div class="ka-subtabs">${subs.map(([id, n]) => `<button class="${sel === id ? 'on' : ''}" data-a="cxmgrTSel" data-id="${esc(id)}">${esc(n)}</button>`).join('')}</div>${body}`;

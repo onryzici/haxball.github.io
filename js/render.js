@@ -364,16 +364,27 @@
   // =====================================================================
   const PEN_D = 112, BOX_D = 38, SPOT_D = 80, ARC_R = 58, CORNER_R = 11;
 
-  // Avrupa gecesi: kıta kupasına özel stat. venue = { kind: 'euro', name, final }
-  const EURO = {
+  // Avrupa gecesi: kıta kupalarına özel stat. venue = { kind: 'euro', comp: 'ucl'|'uel', name, round, final, stadium }
+  // Şampiyonlar Ligi: lacivert tribün, gümüş kupa, yıldızlı top; finalde altın öne çıkar
+  const UCL = {
     grass: ['#2f8b3c', '#379441', '#2b8237', '#338d3d'],
     ground: '#060b1d', rowA: '#0e1c47', rowB: '#132459', wall: '#081131', stair: '#1d3474', roof: '#040919',
     trim: '#c9d4e8', lamp: '#e8f1ff', bench: '#0a1330', boardBg: '#071233', boardFg: ['#ffffff', '#c9d4e8'],
-    ballStar: '#0b1b4d', confetti: ['#ffffff', '#c9d4e8', '#8fa3c7'],
+    ballInk: '#0b1b4d', confetti: ['#ffffff', '#c9d4e8', '#8fa3c7'], mark: 'star', ball: 'star', tag: '★',
   };
-  // kupanın renkleri: gümüş gövde, altın yıldızlar; finalde altın öne çıkar
-  const EURO_FINAL = Object.assign({}, EURO, { trim: '#f0c55a', boardFg: ['#ffd76a', '#ffffff'], ballStar: '#c8921c', confetti: ['#ffd76a', '#f0c55a', '#ffffff', '#c9d4e8'] });
-  const venuePal = (v) => v && v.kind === 'euro' ? (v.final ? EURO_FINAL : EURO) : null;
+  const UCL_FINAL = Object.assign({}, UCL, { trim: '#f0c55a', boardFg: ['#ffd76a', '#ffffff'], ballInk: '#c8921c', confetti: ['#ffd76a', '#f0c55a', '#ffffff', '#c9d4e8'] });
+  // Avrupa Ligi: siyah-antrasit tribün, turuncu kimlik, kavisli panelli top
+  const UEL = {
+    grass: ['#2c8738', '#348f3d', '#287f34', '#30893a'],
+    ground: '#0a0a0c', rowA: '#18181c', rowB: '#202026', wall: '#0f0f12', stair: '#2e2e35', roof: '#050506',
+    trim: '#ff6900', lamp: '#fff1e0', bench: '#121214', boardBg: '#0d0d0f', boardFg: ['#ff6900', '#ffffff'],
+    ballInk: '#ff6900', confetti: ['#ff6900', '#ff8f3a', '#ffffff', '#3a3a40'], mark: 'swoosh', ball: 'swirl', tag: '●',
+  };
+  const UEL_FINAL = Object.assign({}, UEL, { boardBg: '#140a03', boardFg: ['#ffffff', '#ffb066'], ballInk: '#e85a00', confetti: ['#ff6900', '#ffffff', '#ffd28a', '#c9ced6'] });
+  const VENUE_PAL = { ucl: [UCL, UCL_FINAL], uel: [UEL, UEL_FINAL] };
+  const venuePal = (v) => v && v.kind === 'euro' ? (VENUE_PAL[v.comp] || VENUE_PAL.ucl)[v.final ? 1 : 0] : null;
+  // eski kayıtlar ('elite') ve isimden tanıma: Avrupa Ligi değilse Şampiyonlar Ligi
+  TP.euroKey = (cid, name) => cid === 'uel' || /avrupa ligi/i.test(name || '') ? 'uel' : 'ucl';
   function starPath(g, x, y, r, rot = -Math.PI / 2) {
     g.moveTo(x + Math.cos(rot) * r, y + Math.sin(rot) * r);
     for (let i = 1; i < 10; i++) {
@@ -474,16 +485,26 @@
         line(() => g.arc(gx, sy * FH, CORNER_R, a0 - Math.PI / 4, a0 + Math.PI / 4), 2.5);
       }
     }
-    // yıldızlı top: orta yuvarlağa boyanmış sekiz yıldız
+    // turnuva amblemi orta yuvarlağa boyanır: ŞL'de sekiz yıldızlı top, AL'de üç turuncu kavis
     if (vp) {
       g.save();
-      g.fillStyle = venue.final ? 'rgba(255,226,140,0.5)' : 'rgba(255,255,255,0.42)';
-      g.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const a = i * TAU / 8 - Math.PI / 2;
-        starPath(g, Math.cos(a) * CENTER_R * 0.56, Math.sin(a) * CENTER_R * 0.56, CENTER_R * 0.2, a + Math.PI / 2);
+      if (vp.mark === 'star') {
+        g.fillStyle = venue.final ? 'rgba(255,226,140,0.5)' : 'rgba(255,255,255,0.42)';
+        g.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = i * TAU / 8 - Math.PI / 2;
+          starPath(g, Math.cos(a) * CENTER_R * 0.56, Math.sin(a) * CENTER_R * 0.56, CENTER_R * 0.2, a + Math.PI / 2);
+        }
+        g.fill();
+      } else {
+        g.strokeStyle = venue.final ? 'rgba(255,140,40,0.65)' : 'rgba(255,105,0,0.5)';
+        g.lineWidth = CENTER_R * 0.14; g.lineCap = 'round';
+        for (let k = 0; k < 3; k++) {
+          g.beginPath(); g.arc(0, 0, CENTER_R * 0.58, k * TAU / 3 - 0.25, k * TAU / 3 + 1.45); g.stroke();
+        }
+        g.fillStyle = 'rgba(255,255,255,0.3)';
+        g.beginPath(); g.arc(0, 0, CENTER_R * 0.22, 0, TAU); g.fill();
       }
-      g.fill();
       g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 1.5;
       g.beginPath(); g.arc(0, 0, CENTER_R * 0.82, 0, TAU); g.stroke();
       g.restore();
@@ -557,9 +578,10 @@
     // çatı saçağında yıldız dizisi
     if (venue) {
       const ro = o2 + 12;
+      const mk = vp.mark === 'star' ? (x, y) => starPath(g, x, y, 4.5) : (x, y) => g.arc(x, y, 3.2, 0, TAU);
       g.fillStyle = vp.trim; g.beginPath();
-      for (let x = -OW + 40; x <= OW - 40; x += 46) { starPath(g, x, -OH - ro, 4.5); starPath(g, x, OH + ro, 4.5); }
-      for (let y = -OH + 50; y <= OH - 50; y += 46) { starPath(g, -OW - ro, y, 4.5); starPath(g, OW + ro, y, 4.5); }
+      for (let x = -OW + 40; x <= OW - 40; x += 46) { g.moveTo(x, -OH - ro); mk(x, -OH - ro); g.moveTo(x, OH + ro); mk(x, OH + ro); }
+      for (let y = -OH + 50; y <= OH - 50; y += 46) { g.moveTo(-OW - ro, y); mk(-OW - ro, y); g.moveTo(OW + ro, y); mk(OW + ro, y); }
       g.fill();
     }
     // ışık kuleleri (köşelerde)
@@ -619,7 +641,7 @@
 
     // stat kimliği; setTheme'den önce çağrılır, yeniden çizimi o yapar
     setVenue(v) {
-      const key = v ? [v.kind, v.name, v.final ? 1 : 0].join('|') : '';
+      const key = v ? [v.kind, v.comp, v.name, v.stadium, v.final ? 1 : 0].join('|') : '';
       if (key === this.venueKey) return;
       this.venue = v || null; this.venueKey = key; this.bakedScale = 0;
     }
@@ -1436,11 +1458,13 @@
         { x: OW + o, y: -OH - o, w: bw, h: 2 * (OH + o), horiz: false },
       ];
       const vp = venuePal(this.venue), vname = this.venue ? String(this.venue.name || '').toLocaleUpperCase('tr') : '';
-      const msg = vp ? `  ${vname}   ★   ${this.venue.final ? 'FİNAL' : 'AVRUPA GECESİ'}   ★  ` : '  ROUNDIES   ●   SERT ŞUT   ●   1v1 • 2v2 • 3v3   ●  ';
+      const V = this.venue, up = (t) => String(t || '').toLocaleUpperCase('tr');
+      const vtail = !vp ? '' : V.final ? 'FİNAL' + (V.stadium ? `   ${vp.tag}   ${up(V.stadium)}` : '') : V.comp === 'uel' ? 'PERŞEMBE GECESİ' : up(V.round) || 'AVRUPA GECESİ';
+      const msg = vp ? `  ${vname}   ${vp.tag}   ${vtail}   ${vp.tag}  ` : '  ROUNDIES   ●   SERT ŞUT   ●   1v1 • 2v2 • 3v3   ●  ';
       ctx.font = '900 9px Rubik, system-ui, sans-serif'; ctx.textBaseline = 'middle';
       const mw = ctx.measureText(msg).width;
       const cols = vp ? vp.boardFg : ['#ffd23f', '#ffffff', this.teamColors[0], this.teamColors[1]];
-      const side = vp ? '★ ' + vname + ' ★' : 'ROUNDIES', sideGap = vp ? ctx.measureText(side).width + 34 : 110;
+      const side = vp ? vp.tag + ' ' + vname + ' ' + vp.tag : 'ROUNDIES', sideGap = vp ? ctx.measureText(side).width + 34 : 110;
       for (let k = 0; k < boards.length; k++) {
         const B = boards[k];
         ctx.save();
@@ -1470,7 +1494,7 @@
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
         const x = sx * FW, y = sy * FH;
         const vp = venuePal(this.venue);
-        const col = vp ? vp.boardBg : this.teamColors[sx < 0 ? 0 : 1];
+        const col = vp ? (vp.mark === 'star' ? vp.boardBg : vp.trim) : this.teamColors[sx < 0 ? 0 : 1];
         // gölge
         ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 10, y + 7); ctx.stroke();
@@ -1484,7 +1508,11 @@
         ctx.quadraticCurveTo(x + 6, y - 19 + w1, x + 12, y - 15 + w2);
         ctx.quadraticCurveTo(x + 6, y - 12 + w1, x, y - 11);
         ctx.closePath(); ctx.fill(); ctx.stroke();
-        if (vp) { ctx.fillStyle = vp.trim; ctx.beginPath(); starPath(ctx, x + 5, y - 15 + w1 * 0.5, 2.6); ctx.fill(); }
+        if (vp) {
+          ctx.fillStyle = vp.mark === 'star' ? vp.trim : '#0d0d0f'; ctx.beginPath();
+          if (vp.mark === 'star') starPath(ctx, x + 5, y - 15 + w1 * 0.5, 2.6); else ctx.arc(x + 5, y - 15 + w1 * 0.5, 2.2, 0, TAU);
+          ctx.fill();
+        }
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, TAU); ctx.fill();
       }
     }
@@ -1579,7 +1607,7 @@
       ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.clip();
       ctx.rotate(ang);
       const vp = venuePal(this.venue), starBall = !!vp && !(b.fire > 0) && !bomb && !rubber;
-      ctx.fillStyle = b.fire > 0 ? '#d00000' : bomb ? '#ff4d00' : rubber ? '#7a3200' : starBall ? vp.ballStar : '#1b1f24';
+      ctx.fillStyle = b.fire > 0 ? '#d00000' : bomb ? '#ff4d00' : rubber ? '#7a3200' : starBall ? vp.ballInk : '#1b1f24';
       const D = r * 1.35;
       const roll = (this.ballRot * r) % D;
       for (let row = 0; row < 2; row++) {
@@ -1589,7 +1617,13 @@
           if (Math.abs(px) > r * 1.25) continue;
           const sq = Math.max(0.25, Math.cos(Math.min(1.45, Math.abs(px) / r * 1.15)));
           ctx.beginPath();
-          if (starBall) { ctx.save(); ctx.translate(px, py); ctx.scale(sq, 1); starPath(ctx, 0, 0, r * 0.44); ctx.restore(); ctx.fill(); continue; }
+          if (starBall) {
+            ctx.save(); ctx.translate(px, py); ctx.scale(sq, 1);
+            // ŞL topu yıldızlı; AL topu hilal biçimli kavisli paneller
+            if (vp.ball === 'star') starPath(ctx, 0, 0, r * 0.44);
+            else { ctx.arc(0, 0, r * 0.46, -1.1, 1.9); ctx.arc(-r * 0.14, -r * 0.05, r * 0.34, 1.9, -1.1, true); }
+            ctx.restore(); ctx.fill(); continue;
+          }
           for (let i = 0; i < 5; i++) {
             const a = i / 5 * TAU - Math.PI / 2;
             const rx = px + Math.cos(a) * r * 0.34 * sq, ry = py + Math.sin(a) * r * 0.34;

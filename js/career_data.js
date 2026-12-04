@@ -124,7 +124,11 @@ TP.CareerData = {
     { id: 'itcup', name: 'İtalya Kupası', country: 'IT', leagues: ['ita'] },
     { id: 'decup', name: 'Almanya Kupası', country: 'DE', leagues: ['ger'] },
     { id: 'frcup', name: 'Fransa Kupası', country: 'FR', leagues: ['fra'] },
-    { id: 'elite', name: 'Avrupa Elit Kupası', country: 'EU', euro: true },
+    // kıta kupaları: finaller tarafsız statta, stat her sezon listeden seçilir
+    { id: 'ucl', name: 'Şampiyonlar Ligi', country: 'EU', euro: true, size: 16,
+      finals: ['Wembley · Londra', 'Allianz Arena · Münih', 'Atatürk Olimpiyat · İstanbul', 'Metropolitano · Madrid', 'San Siro · Milano', 'Puskás Aréna · Budapeşte', 'Stade de France · Paris', 'Estádio da Luz · Lizbon'] },
+    { id: 'uel', name: 'Avrupa Ligi', country: 'EU', euro: true, size: 8,
+      finals: ['Aviva Stadium · Dublin', 'San Mamés · Bilbao', 'Puskás Aréna · Budapeşte', 'Şükrü Saracoğlu · İstanbul', 'Johan Cruijff ArenA · Amsterdam', 'Olympiastadion · Berlin', 'Estadio de la Cerámica · Villarreal', 'Stadio Olimpico · Roma'] },
   ],
 
   NATIONS: [

@@ -1892,13 +1892,15 @@
   // ---------------------------------------------------------------- kupa odası verisi
   // görseller: assets/trophy/<img>.webp (şeffaf, tam önden, dipleri aynı hizada)
   const TRO_KIND = {
+    ucl: { n: 'Şampiyonlar Ligi', ghost: 'Şampiyonlar Ligi', img: 'tro-ucl', hint: 'Ligi ilk sıralarda bitirip Şampiyonlar Ligi\'ne katıl ve finali kazan.' },
+    uel: { n: 'Avrupa Ligi', ghost: 'Avrupa Ligi', img: 'tro-uel', hint: 'Ligi Avrupa Ligi sırasında bitir ya da kupayı kazan, sonra Avrupa Ligi finalini kazan.' },
     euro: { n: 'Avrupa kupası', ghost: 'Avrupa kupası', img: 'tro-euro', hint: 'Ligi zirvede bitirip Avrupa kupasına katıl ve finali kazan.' },
     intl: { n: 'Milli takım kupası', ghost: 'Milli turnuva', img: 'tro-intl', hint: 'Milli takıma çağrıl ve büyük turnuvayı kazan.' },
     league: { n: 'Lig şampiyonluğu', ghost: 'Lig şampiyonluğu', img: 'tro-league', hint: 'Ligini birinci sırada bitir.' },
     cup: { n: 'Ulusal kupa', ghost: 'Ulusal kupa', img: 'tro-cup', hint: 'Ülkendeki kupa turnuvasında finali kazan.' },
     promo: { n: 'Lig yükselmesi', ghost: 'Yükselme', img: 'tro-promo', hint: 'Ligini yükselme hattında bitir.' },
   };
-  const TRO_ORDER = ['euro', 'intl', 'league', 'cup', 'promo'];
+  const TRO_ORDER = ['ucl', 'euro', 'uel', 'intl', 'league', 'cup', 'promo'];
   const AW_KIND = {
     ballon: { ghost: 'Altın Top', img: 'aw-ballon', hint: 'Üst ligde 84+ güçle olağanüstü bir sezon geçir; dünyanın en iyisi seçil.' },
     boot: { ghost: 'Gol Kralı', img: 'aw-boot', hint: 'Liginde sezonu en çok gol atan oyuncu olarak bitir.' },
@@ -2186,7 +2188,7 @@
     const AW_ORDER = ['ballon', 'boot', 'best', 'young', 'assist', 'goal', 'medal'];
     aw.sort((a, b) => (AW_ORDER.indexOf(a.kind) - AW_ORDER.indexOf(b.kind)) || b.items.length - a.items.length);
     for (const g of [...tro, ...aw]) g.items.sort((a, b) => a.year - b.year);
-    const troGhost = ['league', 'cup', 'euro', 'intl'].filter(k => !tro.some(g => g.kind === k))
+    const troGhost = ['league', 'cup', 'ucl', 'uel', 'intl'].filter(k => !tro.some(g => g.kind === k))
       .map(k => ({ id: 'g:' + k, type: 't', name: TRO_KIND[k].ghost, kind: k, items: [], locked: true }));
     const awGhost = ['ballon', 'boot', 'best', ...(s.p.age <= 21 ? ['young'] : [])].filter(k => !aw.some(g => g.kind === k))
       .map(k => ({ id: 'h:' + k, type: 'a', name: AW_KIND[k].ghost, kind: k, items: [], locked: true }));
