@@ -128,6 +128,11 @@
     const c = cupStatic(id); if (c) return c.name;
     const t = (D().INTL || []).find(x => x.id === id); return t ? t.name : String(id);
   }
+  // Türkçe ek: son ünlüye göre A→a/e, I→ı/i/u/ü ("Şampiyonlar Ligi'nde", "Türkiye Kupası'nı")
+  function sfx(name, form) {
+    const v = (String(name).toLocaleLowerCase('tr').match(/[aeıioöuü](?=[^aeıioöuü]*$)/) || ['a'])[0];
+    return "'" + form.replace(/A/g, 'eiöü'.includes(v) ? 'e' : 'a').replace(/I/g, { a: 'ı', ı: 'ı', o: 'u', u: 'u', e: 'i', i: 'i', ö: 'ü', ü: 'ü' }[v]);
+  }
   function nationStatic(id) { return (D().NATIONS || []).find(n => n.id === id); }
   function nationName(id) { const n = nationStatic(id); return n ? n.name : id; }
   const MY_NATION = 'TR';
@@ -634,7 +639,7 @@
       if (!o.teams.includes(S.club)) continue;
       const g = o.groups.findIndex(gr => gr.includes(S.club));
       const rivals = o.groups[g].filter(id => id !== S.club).map(clubName).join(', ');
-      msg('news', `${cupName(o.id)}'ndeyiz!`, `${clubName(S.club)} bu sezon ${cupName(o.id)}'nda. Kura çekildi: Grup ${'ABCDEFGH'[g]} — ${rivals}.\n\nFinal ${o.stadium}'da oynanacak.`, { icon: o.id === 'uel' ? '🟠' : '⭐' });
+      msg('news', `${cupName(o.id)}${sfx(cupName(o.id), 'ndAyIz')}!`, `${clubName(S.club)} bu sezon ${cupName(o.id)}${sfx(cupName(o.id), 'ndA')}. Kura çekildi: Grup ${'ABCDEFGH'[g]} — ${rivals}.\n\nFinal: ${o.stadium}`, { icon: o.id === 'uel' ? '🟠' : '⭐' });
     }
   }
   function buildTour(t) {
@@ -974,7 +979,7 @@
     else {
       o.ko.push({ name: koName(o.pend.length * 2), res });
       o.alive = res.map(r => r[4]);
-      if (kind === 'euro' && S.club && o.alive.length > 1 && res.some(r => (r[0] === S.club || r[1] === S.club) && r[4] !== S.club)) msg('news', `${cupName(o.id)}'na veda`, `${clubName(S.club)}, ${cupName(o.id)} ${koName(o.pend.length * 2)} turunda elendi.`, { icon: '💔' });
+      if (kind === 'euro' && S.club && o.alive.length > 1 && res.some(r => (r[0] === S.club || r[1] === S.club) && r[4] !== S.club)) msg('news', `${cupName(o.id)}${sfx(cupName(o.id), 'nA')} veda`, `${clubName(S.club)}, ${cupName(o.id)} ${koName(o.pend.length * 2)} turunda elendi.`, { icon: '💔' });
       if (o.alive.length === 1) { o.winner = o.alive[0]; if (kind === 'euro') onEuroWin(o, res[0]); else onTourWin(o.winner); }
     }
     o.cur = null; o.pend = null;
@@ -985,7 +990,7 @@
     const g = o.groups.find(gr => gr.includes(S.club)), pos = sortIds(o.tab, g).indexOf(S.club), N = cupName(o.id);
     if (pos < 2) msg('news', `${N}: gruptan çıktık!`, `${clubName(S.club)} grubu ${pos + 1}. bitirdi ve ${N} çeyrek finalinde.`, { icon: o.id === 'uel' ? '🟠' : '⭐' });
     else if (pos === 2 && o.id === 'ucl' && S.euro.uel) msg('news', 'Avrupa Ligi\'ne düştük', `${clubName(S.club)} ${N} grubunu 3. sırada bitirdi. Yolculuk Avrupa Ligi çeyrek finalinde sürecek.`, { icon: '🟠' });
-    else msg('news', `${N}'na veda`, `${clubName(S.club)} ${N} grubunu ${pos + 1}. sırada bitirdi ve Avrupa defterini kapattı.`, { icon: '💔' });
+    else msg('news', `${N}${sfx(N, 'nA')} veda`, `${clubName(S.club)} ${N} grubunu ${pos + 1}. sırada bitirdi ve Avrupa defterini kapattı.`, { icon: '💔' });
   }
   // çeyrek final kurası: eşleşmem ve tablo
   function euroDrawNews(o) {
@@ -1001,7 +1006,7 @@
     S.euroHist = S.euroHist || [];
     S.euroHist.push({ year: seasonEndYear(), cid: o.id, winner, runner, score, stadium: o.stadium });
     if (winner === S.club) return onCupWin(o.id, row);
-    msg('news', `${cupName(o.id)} şampiyonu ${clubName(winner)}`, `${o.stadium ? o.stadium + "'daki" : ''} finalde ${clubName(winner)}, ${clubName(runner)}'ı ${score} yenerek ${cupName(o.id)}'nı kazandı.`, { icon: '🏆', fold: true });
+    msg('news', `${cupName(o.id)} şampiyonu ${clubName(winner)}`, `Finalde ${clubName(winner)}, ${clubName(runner)} karşısında ${score} kazanarak ${cupName(o.id)} kupasını kaldırdı.${o.stadium ? `\n\nFinal: ${o.stadium}` : ''}`, { icon: '🏆', fold: true });
   }
   function onCupWin(cid, [home, away, homeGoals, awayGoals, winner]) {
     const isEuro = !!(cupStatic(cid) || {}).euro, uel = cid === 'uel';
@@ -1009,7 +1014,7 @@
       addTrophy(cupName(cid), isEuro ? (uel ? 'uel' : 'ucl') : 'cup');
       const rival = winner === home ? away : home;
       const score = winner === home ? `${homeGoals}-${awayGoals}` : `${awayGoals}-${homeGoals}`;
-      msg('news', `${cupName(cid)} şampiyonu!`, newsT('cupWin', vars({ o: clubName(rival), s: score })) + `\n\n${clubName(winner)} ${cupName(cid)}'nı kazandı! Bu senin kariyerine altın harflerle yazıldı.`);
+      msg('news', `${cupName(cid)} şampiyonu!`, newsT('cupWin', vars({ o: clubName(rival), s: score })) + `\n\n${clubName(winner)} ${cupName(cid)}${sfx(cupName(cid), 'nI')} kazandı! Bu senin kariyerine altın harflerle yazıldı.`);
       S.p.fame = clamp(S.p.fame + (isEuro ? (uel ? 6 : 10) : 4), 0, 100); S.p.morale = clamp(S.p.morale + 10, 0, 100);
       S.p.money += Math.round((S.contract ? S.contract.wage : 0) * (isEuro && !uel ? 4 : uel ? 2.5 : 4)); S.p.tokens++;
     }

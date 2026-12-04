@@ -1574,7 +1574,7 @@
 
   // ---------------- Takvim (ay ızgarası + seçili gün + "bu tarihe ilerle")
   const COMP_CLS = { league: 'lg', cup: 'cup', euro: 'eu', ucl: 'eu', uel: 'eu uel', nat: 'nat', tour: 'nat' };
-  const COMP_TAG = { league: 'Lig', cup: 'Kupa', euro: 'Avrupa', ucl: 'Şampiyonlar Ligi', uel: 'Avrupa Ligi', nat: 'Milli', tour: 'Turnuva' };
+  const COMP_TAG = { league: 'Lig', cup: 'Kupa', euro: 'Avrupa', ucl: 'ŞL', uel: 'AL', nat: 'Milli', tour: 'Turnuva' };
   const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
   const EVT = { pre: ['transfer', 'Hazırlık kampı', 'Yaz transfer dönemi'], win: ['transfer', 'Devre arası', 'Kış transfer dönemi'], end: ['career', 'Sezon sonu', 'Ödül töreni'],

@@ -374,7 +374,7 @@
       o.alive = res.map(r => r[4]); o.cur = null; o.pend = null;
       if (o.alive.length === 1) {
         o.winner = o.alive[0]; cupWon(T, isEuro ? o.id : cid, o.winner, isEuro);
-        if (isEuro && o.winner !== T.club) { const f = res[0], ru = f[4] === f[0] ? f[1] : f[0]; news(T, `${Cr.cupName(o.id)} şampiyonu ${cName(o.winner)}`, `${o.stadium ? o.stadium + "'daki " : ''}finalde ${cName(o.winner)}, ${cName(ru)}'ı ${f[4] === f[0] ? f[2] + '-' + f[3] : f[3] + '-' + f[2]} yendi.`, '🏆'); }
+        if (isEuro && o.winner !== T.club) { const f = res[0], ru = f[4] === f[0] ? f[1] : f[0]; news(T, `${Cr.cupName(o.id)} şampiyonu ${cName(o.winner)}`, `Finalde ${cName(o.winner)}, ${cName(ru)} karşısında ${f[4] === f[0] ? f[2] + '-' + f[3] : f[3] + '-' + f[2]} kazandı.${o.stadium ? ' Final: ' + o.stadium : ''}`, '🏆'); }
       }
     };
     if (e.k === 'C') for (const cid in T.w.cups) ko(T.w.cups[cid], cid, false);
@@ -392,7 +392,7 @@
     T.rep = clamp(T.rep + (isEuro ? (uel ? 7 : 12) : 4 * tierW(T, leagueOf(T, T.club)) + 2), 0, 100);
     T.board = clamp(T.board + (isEuro ? (uel ? 18 : 25) : 12), 0, 100); T.fans = clamp(T.fans + 12, 0, 100);
     T.budget += Math.round(budgetBase(rating(T, T.club)) * (isEuro ? (uel ? 0.35 : 0.6) : 0.25));
-    news(T, `${Cr.cupName(cid)} bizim!`, `${cName(T.club)}, ${Cr.cupName(cid)}'nı kazandı! ${T.name} kupayı havaya kaldırırken tribünler yıkılıyordu.`, '🏆');
+    news(T, `${Cr.cupName(cid)} bizim!`, `${cName(T.club)}, ${Cr.cupName(cid)} şampiyonu oldu! ${T.name} kupayı havaya kaldırırken tribünler yıkılıyordu.`, '🏆');
   }
 
   // ---------------------------------------------------------------- finans & hedefler
