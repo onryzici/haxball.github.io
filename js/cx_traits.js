@@ -469,6 +469,15 @@
   // ================================================================ EKLENTİ
   CR.use({
     id: 'traits',
+    // Devam sırası: harcanabilir ÖP ve yükseltmeye hazır kartlar
+    todos() {
+      const out = [], up = nextUnlock(), pts = ST()?.pts || 0, ready = readyCards();
+      if (up) out.push({ key: 'op:' + pts, lv: 'should', n: pts, tab: 'cxtraits', go: { a: 'cxtrGo', s: 'tree', id: up },
+        label: pts + ' ÖP harca', warn: pts + ' ÖP harcanmadı', hint: 'Özellik ağacından yeni bir özellik aç.' });
+      if (ready.length) out.push({ key: 'card:' + ready.join(','), lv: 'should', n: ready.length, tab: 'cxtraits', go: { a: 'cxtrGo', s: 'cards', k: ready[0] },
+        label: ready.length > 1 ? ready.length + ' kartı yükselt' : 'Kartı yükselt', warn: 'Yükseltmeye hazır kart var', hint: 'Ustalığı dolan kartı bir seviye yükselt.' });
+      return out;
+    },
     init(s, st) {
       const first = !st.v;
       fresh(st);

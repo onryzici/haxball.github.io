@@ -505,3 +505,92 @@ test('yaşam tarzı: moral tabanı dengeyi taşır, 100e kilitlemez', () => {
   // denge: 60 + taban; eski "haftalık +moral" modeli 100'e kilitliyordu
   assert.ok(60 + C.player().perkFx.moraleBase < 100);
 });
+
+test('devam sırası: süresi bu hafta biten soru en başta, zorunlu işler geçilemez', () => {
+  const { Career: C } = game();
+  const state = signed(C);
+  state.inbox.forEach(m => { if (m.choices && m.done == null) m.done = 0; });
+  state.offers = [];
+  state.p.dp = 0;
+  state.opt.drillTodo = false;
+  C.ext('traits').pts = 0;
+  assert.equal(C.todos().length, 0);
+  const later = C._int.msg('event', 'Kişisel', '', { choices: [{ t: 'Tamam', fx: {} }], ttl: 3 });
+  const derby = C._int.msg('press', 'Derbi öncesi basın', '', { choices: [{ t: 'Cevap', fx: {} }], ttl: 1 });
+  const [first] = C.todos();
+  assert.equal(first.lv, 'must');
+  assert.equal(first.go.id, derby.id);
+  assert.equal(first.expiring, true);
+  assert.equal(first.label, '2 mesajı yanıtla');
+  assert.equal(C.skipTodo(first.key), false);
+  assert.equal(C.answer(derby.id, 0).ok, true);
+  assert.equal(C.todos()[0].go.id, later.id);
+  assert.equal(C.answer(later.id, 0).ok, true);
+  assert.equal(C.todos().length, 0);
+});
+
+test('devam sırası: geçilen iş o hâliyle düşer, yeni puan gelince yeniden sorulur', () => {
+  const { Career: C } = game();
+  const state = signed(C);
+  state.inbox.forEach(m => { if (m.choices && m.done == null) m.done = 0; });
+  state.offers = [];
+  state.opt.drillTodo = false;
+  C.ext('traits').pts = 0;
+  state.p.dp = 5;
+  const gp = C.todos().find(t => t.key.startsWith('gp:'));
+  assert.equal(gp.lv, 'should');
+  assert.equal(C.skipTodo(gp.key), true);
+  assert.equal(C.todos().some(t => t.key.startsWith('gp:')), false);
+  assert.equal(C.todos(true).find(t => t.key === gp.key).skipped, true);
+  state.p.dp = 6;
+  assert.equal(C.todos().some(t => t.key === 'gp:6'), true);
+});
+
+test('devam sırası: haftalık antrenman ayarla açılıp kapanır, oynanınca düşer', () => {
+  const { Career: C } = game();
+  const state = signed(C);
+  state.p.injury = null;
+  C.setTraining('shoot');
+  const drill = () => C.todos().some(t => t.key.startsWith('drill:'));
+  assert.equal(drill(), true);
+  C.setOption('drillTodo', false);
+  assert.equal(drill(), false);
+  C.setOption('drillTodo', true);
+  C.submitTrainingDrill({ drillScore: 4 });
+  assert.equal(drill(), false);
+  C.setTraining('rest');
+  state.p.drillDone = -1;
+  assert.equal(drill(), false);
+});
+
+test('cevabı karşılanamayan soru maçı engellemez ve takvimde düşecek sorular sayılır', () => {
+  const { Career: C } = game();
+  const state = signed(C);
+  state.inbox.forEach(m => { if (m.choices && m.done == null) m.done = 0; });
+  state.p.money = 0;
+  C._int.msg('event', 'Pahalı', '', { choices: [{ t: 'Öde', fx: { money: -1e9 } }], ttl: 2 });
+  assert.equal(C.todos().find(t => t.key.startsWith('msg:')).lv, 'should');
+  assert.equal(C.expiringWithin(1), 0);
+  assert.equal(C.expiringWithin(2), 1);
+});
+
+test('antrenman simülesi rastgele puanla haftanın verimini belirler, haftada bir kez', () => {
+  for (const [random, score] of [[0, 1], [0.5, 4], [0.999, 7]]) {
+    const { Career: C } = game(random);
+    const state = signed(C);
+    state.p.injury = null;
+    C.setTraining('shoot');
+    const r = C.simulateTrainingDrill();
+    assert.equal(Math.round(r.score), score);
+    assert.equal(r.bonus, 1 + r.score / 8);
+    assert.equal(C.todos().some(t => t.key.startsWith('drill:')), false);
+    assert.equal(C.simulateTrainingDrill(), null);
+  }
+  const { Career: C } = game();
+  const state = signed(C);
+  C.setTraining('rest');
+  assert.equal(C.simulateTrainingDrill(), null);
+  C.setTraining('shoot');
+  state.p.injury = { name: 'Burkulma', weeks: 2 };
+  assert.equal(C.simulateTrainingDrill(), null);
+});
